@@ -8,7 +8,15 @@ from app.modules.stress.engine import Level
 from app.modules.stress.shocks import LIMITS, YEARS, Factor
 
 Text = Annotated[str, Field(min_length=1, max_length=100)]
-Group = Literal["capital", "bad_loans", "profitability", "holdings", "business_model"]
+Group = Literal[
+    "capital",
+    "bad_loans",
+    "profitability",
+    "holdings",
+    "rate_link",
+    "risk_sharing",
+    "partnerships",
+]
 Severity = Literal["10", "20", "100"]
 
 

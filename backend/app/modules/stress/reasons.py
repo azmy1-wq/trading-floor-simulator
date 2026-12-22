@@ -15,17 +15,15 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "bad_loans": ("gross_financing", "npl_ratio", "provisions", "cost_of_risk"),
     "profitability": ("operating_income", "operating_costs", "net_income", "tax_share"),
     "holdings": ("liquid_assets", "fixed_income", "equities", "duration"),
-    "business_model": (
-        "category",
-        "deposits",
-        "floating_share",
-        "deposit_sensitivity",
+    # The business model, in three parts: their effects are often opposite.
+    "rate_link": ("deposits", "floating_share", "deposit_sensitivity"),
+    "risk_sharing": (
         "investment_accounts",
         "distributed_profit",
         "profit_reserve",
         "risk_reserve",
-        "partnerships",
     ),
+    "partnerships": ("partnerships",),
 }
 NOT_AMOUNTS = {
     "category",
@@ -92,7 +90,10 @@ def split_by_characteristic(
     first: Bank, second: Bank, scenario: Shocks, model: BorrowerModel, assumptions: Assumptions
 ) -> dict[str, float]:
     """What makes the impact on `first` differ from the impact on `second`."""
-    first, second = same_size(first), same_size(second)
+    # One set of rules for every mixed bank. It includes those of the conventional category.
+    first, second = (
+        replace(same_size(bank), category="non_conventional") for bank in (first, second)
+    )
 
     def outcome(taken: tuple[bool, ...]) -> list[float]:
         values = {

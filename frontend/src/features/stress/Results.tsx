@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FormMessage } from "../../lib/forms";
 import { percent } from "../portfolio/format";
 import {
-  CATEGORIES, CAUSES, FACTORS, GROUPS, impact, INDICATOR_LIST, INDICATORS, LEVELS, points, share, signed, useDifference,
+  BUSINESS_MODEL, CATEGORIES, CAUSES, FACTORS, GROUPS, impact, INDICATOR_LIST, INDICATORS, LEVELS, points, share, signed, useDifference,
   type Bank, type Category, type Cause, type Factor, type Group, type Level, type Run, type StressTest,
 } from "./api";
 import { Effect, Effects } from "./Effects";
@@ -280,6 +280,8 @@ function WhyDifferent({ test, scenario, bank }: { test: StressTest; scenario: st
   const [first, setFirst] = useState(String(bank.id));
   const [second, setSecond] = useState<string>(other);
   const { data, error } = useDifference(test.id, scenario, first, second);
+  const isAverage = categories.some((category) => category === first || category === second);
+  const model = data?.effects.filter(({ group }) => BUSINESS_MODEL.includes(group)).reduce((sum, { effect }) => sum + effect, 0);
   return (
     <>
       <div className="row">
@@ -301,6 +303,15 @@ function WhyDifferent({ test, scenario, bank }: { test: StressTest; scenario: st
             end={{ label: `Impact on ${data.first}`, value: points(data.first_impact) }}
             rows={data.effects.map(({ group, effect }) => ({ key: group, label: GROUPS[group as Group], value: effect }))}
           />
+          <p>
+            The three parts of the business model give <strong>{points(model ?? 0)}</strong> together. They can cancel each
+            other out: sharing losses with depositors protects a bank, while partnerships lose value with the markets.
+          </p>
+          {isAverage && test.bank_details.some((item) => item.is_synthetic) && (
+            <p className="muted">
+              The average includes the invented bank, the only one with partnerships. Compare two real banks to leave it out.
+            </p>
+          )}
           <p className="muted">
             Red: this characteristic makes the impact worse for {data.first}. Banks are first brought to the same size, then
             their characteristics are exchanged one group at a time, in every order.

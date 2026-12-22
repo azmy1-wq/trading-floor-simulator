@@ -85,7 +85,7 @@ export interface StressTest extends TestSummary {
   runs: Run[];
 }
 
-export type Group = "capital" | "bad_loans" | "profitability" | "holdings" | "business_model";
+export type Group = "capital" | "bad_loans" | "profitability" | "holdings" | "rate_link" | "risk_sharing" | "partnerships";
 
 export interface Difference {
   first: string;
@@ -152,8 +152,12 @@ export const GROUPS: Record<Group, string> = {
   bad_loans: "Size and quality of the loans",
   profitability: "Usual profit",
   holdings: "Bonds, shares and cash held",
-  business_model: "Business model: contracts, depositors, link to interest rates",
+  rate_link: "Business model: link to interest rates",
+  risk_sharing: "Business model: depositors who share profits and losses",
+  partnerships: "Business model: partnerships with clients",
 };
+
+export const BUSINESS_MODEL: Group[] = ["rate_link", "risk_sharing", "partnerships"];
 
 /** A difference between two ratios, in points, with its sign. */
 export function signed(value: number): string {

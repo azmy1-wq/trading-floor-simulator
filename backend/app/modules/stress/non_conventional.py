@@ -30,7 +30,12 @@ def share_losses(bank: Bank, stress: Stress, assumptions: Assumptions, reserves:
     # Depositors could leave for a better rate elsewhere: the bank gives up income to match it.
     healthy = bank.gross_financing * (1 - bank.npl_ratio)
     earned = stress.rate_rise * (bank.floating_share * healthy + bank.liquid_assets)
-    paid = stress.rate_rise * assumptions.alpha * bank.investment_accounts
+    paid = stress.rate_rise * (
+        assumptions.alpha * bank.investment_accounts
+        # Ordinary deposits earn nothing here, so their sensitivity is zero. With the figures of
+        # a conventional bank, these rules give the same result as those of its own category.
+        + bank.deposit_sensitivity * bank.deposits
+    )
     margin = max(0.0, paid - earned)
     from_profit_reserve = min(margin, reserves.profit)
     reserves.profit -= from_profit_reserve

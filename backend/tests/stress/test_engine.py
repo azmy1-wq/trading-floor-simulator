@@ -167,6 +167,15 @@ def test_the_shares_of_the_shocks_add_up(bank: Bank) -> None:
     assert set(reasons.split_by_shock(bank, {"gdp": [4, 0, 0]}, MODEL, RULES)) == {"gdp"}
 
 
+def test_both_rules_agree_on_a_conventional_bank() -> None:
+    other = replace(CONVENTIONAL, category="non_conventional")
+    expected = after(CONVENTIONAL, CRISIS)
+    result = after(other, CRISIS)
+    assert result.losses == pytest.approx(expected.losses)
+    assert result.losses["margin"] > 0
+    assert result.years[-1]["capital_ratio"] == pytest.approx(expected.years[-1]["capital_ratio"])
+
+
 def test_the_reasons_of_a_difference_add_up() -> None:
     def impact(bank: Bank) -> float:
         return reasons.capital_impact(bank, CRISIS, MODEL, RULES)
@@ -174,7 +183,10 @@ def test_the_reasons_of_a_difference_add_up() -> None:
     effects = reasons.split_by_characteristic(NON_CONVENTIONAL, CONVENTIONAL, CRISIS, MODEL, RULES)
     assert sum(effects.values()) == pytest.approx(impact(NON_CONVENTIONAL) - impact(CONVENTIONAL))
     # These two banks differ only by their business model.
-    assert [group for group, effect in effects.items() if abs(effect) > 1e-12] == ["business_model"]
+    moving = {group for group, effect in effects.items() if abs(effect) > 1e-12}
+    assert moving == {"rate_link", "risk_sharing", "partnerships"}
+    # Its depositors protect the bank, its partnerships expose it.
+    assert effects["risk_sharing"] > 0 > effects["partnerships"]
     # The size of a bank changes nothing.
     larger = replace(
         CONVENTIONAL, **{name: getattr(CONVENTIONAL, name) * 7 for name in reasons.AMOUNTS}

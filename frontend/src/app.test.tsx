@@ -552,7 +552,7 @@ test("runs a stress test, then explains a result and a difference", async () => 
     "POST /stress/tests": [201, stressTest],
     "GET /stress/tests/3/difference?scenario=Recession&first=1&second=non_conventional": [200, {
       first: "North Bank", second: "Average non-conventional bank", scenario: "Recession", first_impact: -0.06, second_impact: 0,
-      effects: [{ group: "business_model", effect: -0.06 }, { group: "capital", effect: 0 }],
+      effects: [{ group: "risk_sharing", effect: -0.08 }, { group: "partnerships", effect: 0.02 }, { group: "capital", effect: 0 }],
     }],
   });
   open("/stress");
@@ -564,6 +564,7 @@ test("runs a stress test, then explains a result and a difference", async () => 
   expect(screen.getByText(/loses 400 million TND more/)).toHaveTextContent("40%");
   expect(screen.getByText("▼ −4.0 points")).toBeInTheDocument();
   expect(await screen.findByText(/changes the total capital ratio of North Bank/)).toHaveTextContent("▼ −6.0 points");
+  expect(screen.getByText(/three parts of the business model/)).toHaveTextContent("▼ −6.0 points together");
 
   fireEvent.change(screen.getByLabelText("Indicator"), { target: { value: "npl_ratio" } });
   // A rise of bad loans is bad news.
