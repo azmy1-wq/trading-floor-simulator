@@ -1,0 +1,133 @@
+from collections.abc import Callable
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.cli import make_admin
+from app.core.errors import NotFoundError
+from app.core.permissions import Permission as Code
+from app.main import create_app
+from app.modules.users.models import Permission, User
+
+SignUp = Callable[..., dict[str, str]]
+API = "/api/v1"
+PUBLIC = {
+    ("GET", f"{API}/health/live"),
+    ("GET", f"{API}/health/ready"),
+    ("POST", f"{API}/auth/register"),
+    ("POST", f"{API}/auth/sign-in"),
+    ("POST", f"{API}/auth/refresh"),
+    ("POST", f"{API}/auth/sign-out"),
+}
+# Open to every signed-in user. Any other address must refuse a basic account.
+PERSONAL = {
+    ("GET", f"{API}/users/me"),
+    ("PUT", f"{API}/users/me"),
+    ("PUT", f"{API}/auth/password"),
+    ("GET", f"{API}/parameters"),
+    ("GET", f"{API}/parameters/{{key}}"),
+}
+
+
+def all_operations() -> set[tuple[str, str]]:
+    paths = create_app().openapi()["paths"]
+    return {(method.upper(), path) for path, item in paths.items() for method in item}
+
+
+def call(client: TestClient, method: str, path: str, headers: dict[str, str]) -> int:
+    url = path.replace("{user_id}", "1").replace("{role_id}", "1").replace("{key}", "x")
+    bodies = {
+        f"{API}/users/{{user_id}}": {},
+        f"{API}/roles/{{role_id}}/permissions": {"permissions": []},
+        f"{API}/parameters/{{key}}": {"value": "0.1"},
+    }
+    body = bodies.get(path) if method != "GET" else None
+    return client.request(method, url, headers=headers, json=body).status_code
+
+
+def test_every_address_is_protected(client: TestClient, sign_up: SignUp) -> None:
+    """A new address fails this test until it is protected or listed above."""
+    operations = all_operations()
+    assert operations > PUBLIC | PERSONAL
+    user = sign_up("sami")
+    for method, path in operations - PUBLIC:
+        assert call(client, method, path, {}) == 401, (method, path)
+    for method, path in operations - PUBLIC - PERSONAL:
+        assert call(client, method, path, user) == 403, (method, path)
+
+
+def test_permissions_in_code_exist_in_the_database(session: Session) -> None:
+    assert set(session.scalars(select(Permission.code))) == {code.value for code in Code}
+
+
+def test_locking_an_account_takes_effect_at_once(client: TestClient, sign_up: SignUp) -> None:
+    user = sign_up("sami")
+    user_id = client.get(f"{API}/users/me", headers=user).json()["id"]
+    token = client.cookies["refresh_token"]
+    admin = sign_up("boss", "administrator")
+    url = f"{API}/users/{user_id}"
+    assert client.patch(url, json={"status": "locked"}, headers=admin).json()["status"] == "locked"
+    assert client.get(f"{API}/users/me", headers=user).status_code == 401
+    client.cookies.clear()
+    answer = client.post(f"{API}/auth/refresh", headers={"Cookie": f"refresh_token={token}"})
+    assert answer.status_code == 401
+    # A locked account is not a stolen token.
+    actions = [entry["action"] for entry in client.get(f"{API}/audit", headers=admin).json()]
+    assert "auth.token_reused" not in actions
+    client.patch(url, json={"status": "active"}, headers=admin)
+    assert client.get(f"{API}/users/me", headers=user).status_code == 200
+
+
+def test_role_change_is_effective_and_recorded(client: TestClient, sign_up: SignUp) -> None:
+    user = sign_up("sami")
+    user_id = client.get(f"{API}/users/me", headers=user).json()["id"]
+    admin = sign_up("boss", "administrator")
+    client.patch(f"{API}/users/{user_id}", json={"role": "administrator"}, headers=admin)
+    assert client.get(f"{API}/audit", headers=user).status_code == 200
+    entry = client.get(f"{API}/audit", headers=admin).json()[0]
+    assert (entry["username"], entry["entity_name"]) == ("boss", "sami")
+    assert entry["before_data"] == {"role": "user", "status": "active"}
+    assert entry["after_data"] == {"role": "administrator", "status": "active"}
+
+
+def test_removing_a_permission_blocks_the_action(client: TestClient, sign_up: SignUp) -> None:
+    user, admin = sign_up("sami"), sign_up("boss", "administrator")
+    roles = {role["name"]: role["id"] for role in client.get(f"{API}/roles", headers=admin).json()}
+    assert client.get(f"{API}/parameters", headers=user).status_code == 200
+    url = f"{API}/roles/{roles['user']}/permissions"
+    assert client.put(url, json={"permissions": []}, headers=admin).status_code == 200
+    assert client.get(f"{API}/parameters", headers=user).status_code == 403
+    assert client.put(url, json={"permissions": ["nope"]}, headers=admin).status_code == 422
+    own = f"{API}/roles/{roles['administrator']}/permissions"
+    assert client.put(own, json={"permissions": ["audit.read"]}, headers=admin).status_code == 409
+
+
+def test_administrators_cannot_lock_themselves_out(client: TestClient, sign_up: SignUp) -> None:
+    admin = sign_up("boss", "administrator")
+    own_id = client.get(f"{API}/users/me", headers=admin).json()["id"]
+    answer = client.patch(f"{API}/users/{own_id}", json={"role": "user"}, headers=admin)
+    assert answer.status_code == 409
+
+
+def test_user_list_hides_personal_data(client: TestClient, sign_up: SignUp) -> None:
+    admin = sign_up("boss", "administrator")
+    sign_up("sami")
+    answer = client.get(f"{API}/users", params={"search": "SAM"}, headers=admin)
+    assert answer.json()["total"] == 1
+    assert "example.com" not in answer.text and "Test Person" not in answer.text
+
+
+def test_profile_update(client: TestClient, sign_up: SignUp) -> None:
+    body = {"full_name": "  New Name ", "experience_level": "professional"}
+    profile = client.put(f"{API}/users/me", json=body, headers=sign_up("sami")).json()
+    assert (profile["full_name"], profile["experience_level"]) == ("New Name", "professional")
+
+
+def test_make_admin_command(session: Session, sign_up: SignUp) -> None:
+    sign_up("sami")
+    make_admin(session, "Sami")
+    assert session.scalars(select(User)).one().role.name == "administrator"
+    with pytest.raises(NotFoundError):
+        make_admin(session, "nobody")

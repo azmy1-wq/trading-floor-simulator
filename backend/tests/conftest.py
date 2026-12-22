@@ -1,12 +1,13 @@
 """Tests run on a real PostgreSQL database, separate from the development one."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 # Must be set before the application reads its settings.
 os.environ["DB_NAME"] = os.environ.get("DB_NAME", "trading").removesuffix("_test") + "_test"
 os.environ["ENVIRONMENT"] = "test"
+os.environ["APP_SECRET"] = "used-by-automated-tests-only-" + "x" * 16
 
 import psycopg
 import pytest
@@ -19,6 +20,8 @@ from alembic import command
 from app.core.config import get_settings
 from app.core.database import get_engine, get_session
 from app.main import create_app
+from app.modules.users.models import User
+from app.modules.users.service import get_role
 
 
 @pytest.fixture(scope="session")
@@ -61,3 +64,30 @@ def client(session: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
     with TestClient(app) as client:
         yield client
+
+
+PASSWORD = "correct horse battery"
+
+
+@pytest.fixture
+def sign_up(client: TestClient, session: Session) -> Callable[..., dict[str, str]]:
+    """Create an account and return the headers that identify it."""
+
+    def create(username: str, role: str = "user") -> dict[str, str]:
+        answer = client.post(
+            "/api/v1/auth/register",
+            json={
+                "username": username,
+                "email": f"{username}@example.com",
+                "password": PASSWORD,
+                "full_name": "Test Person",
+            },
+        )
+        assert answer.status_code == 201, answer.text
+        if role != "user":
+            user = session.get_one(User, answer.json()["user"]["id"])
+            user.role = get_role(session, role)
+            session.commit()
+        return {"Authorization": f"Bearer {answer.json()['access_token']}"}
+
+    return create

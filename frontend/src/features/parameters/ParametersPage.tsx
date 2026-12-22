@@ -1,4 +1,7 @@
-import { useParameters, type Parameter } from "./api";
+import { useState } from "react";
+import { FormMessage, text } from "../../lib/forms";
+import { useAuth } from "../auth/AuthContext";
+import { useParameters, useUpdateParameter, type Parameter } from "./api";
 
 const GROUPS = [
   { prefix: "trading.", title: "Trading" },
@@ -6,20 +9,75 @@ const GROUPS = [
   { prefix: "stress.", title: "Bank stress testing" },
 ];
 
+const isAmount = (key: string) => key === "trading.initial_cash";
+
 /** Rates and shares are stored as fractions: 0.0010 is shown as 0.1%. */
 export function formatValue({ key, value }: Parameter): string {
   const number = Number(value);
-  if (key === "trading.initial_cash") {
-    return number.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  if (isAmount(key)) return number.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  return number.toLocaleString("en-US", { style: "percent", maximumFractionDigits: 6 });
+}
+
+/** The value as typed in the form, in percent for rates and shares. */
+function toInput({ key, value }: Parameter): string {
+  return isAmount(key) ? value : String(Number((Number(value) * 100).toFixed(6)));
+}
+
+function toStored(key: string, input: string): string {
+  return isAmount(key) ? input : String(Number((Number(input) / 100).toFixed(8)));
+}
+
+function ParameterRow({ parameter, editable }: { parameter: Parameter; editable: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const update = useUpdateParameter();
+  const { key, description } = parameter;
+
+  if (!editing) {
+    return (
+      <tr>
+        <td>{description}</td>
+        <td className="number">{formatValue(parameter)}</td>
+        {editable && (
+          <td className="number">
+            <button type="button" className="secondary" aria-label={`Edit: ${description}`} onClick={() => setEditing(true)}>
+              Edit
+            </button>
+          </td>
+        )}
+      </tr>
+    );
   }
-  return number.toLocaleString("en-US", { style: "percent", maximumFractionDigits: 3 });
+  return (
+    <tr>
+      <td colSpan={3}>
+        <form
+          className="inline"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = toStored(key, text(new FormData(event.currentTarget), "value"));
+            update.mutate({ key, value }, { onSuccess: () => setEditing(false) });
+          }}
+        >
+          <label className="field">
+            <span>{description} ({isAmount(key) ? "USD" : "%"})</span>
+            <input name="value" type="number" step="any" min="0" required autoFocus defaultValue={toInput(parameter)} />
+          </label>
+          <button type="submit" disabled={update.isPending}>Save</button>
+          <button type="button" className="secondary" onClick={() => setEditing(false)}>Cancel</button>
+          <FormMessage error={update.error} />
+        </form>
+      </td>
+    </tr>
+  );
 }
 
 export function ParametersPage() {
+  const { can } = useAuth();
   const { data, error, isPending } = useParameters();
+  const editable = can("parameters.manage");
 
   if (isPending) return <p role="status">Loading parameters…</p>;
-  if (error) return <p role="alert">{error.message}</p>;
+  if (error) return <FormMessage error={error} />;
 
   return (
     <section>
@@ -33,16 +91,14 @@ export function ParametersPage() {
               <tr>
                 <th scope="col">Parameter</th>
                 <th scope="col" className="number">Value</th>
+                {editable && <th scope="col" className="number">Action</th>}
               </tr>
             </thead>
             <tbody>
               {data
                 .filter((parameter) => parameter.key.startsWith(prefix))
                 .map((parameter) => (
-                  <tr key={parameter.key}>
-                    <td>{parameter.description}</td>
-                    <td className="number">{formatValue(parameter)}</td>
-                  </tr>
+                  <ParameterRow key={parameter.key} parameter={parameter} editable={editable} />
                 ))}
             </tbody>
           </table>

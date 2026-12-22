@@ -1,0 +1,85 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { api } from "../../lib/api";
+import { FormMessage } from "../../lib/forms";
+
+interface Entry {
+  id: number;
+  created_at: string;
+  username: string | null;
+  action: string;
+  entity_type: string;
+  entity_name: string | null;
+  before_data: Record<string, unknown> | null;
+  after_data: Record<string, unknown> | null;
+}
+
+const ACTIONS: Record<string, string> = {
+  "auth.password_changed": "Changed the password",
+  "auth.sign_in_blocked": "Sign-in blocked after repeated failures",
+  "auth.sign_in_failed": "Sign-in failed",
+  "auth.signed_in": "Signed in",
+  "auth.signed_out": "Signed out",
+  "auth.token_reused": "Session ended: old token used twice",
+  "parameter.updated": "Changed a parameter",
+  "role.permissions_changed": "Changed the permissions of a role",
+  "user.registered": "Created an account",
+  "user.updated": "Changed an account",
+};
+const PAGE = 50;
+
+function describe(data: Record<string, unknown> | null): string {
+  return Object.entries(data ?? {})
+    .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") || "none" : String(value)}`)
+    .join("; ");
+}
+
+export function AuditPage() {
+  const audit = useInfiniteQuery({
+    queryKey: ["audit"],
+    queryFn: ({ pageParam }) =>
+      api<Entry[]>(`/audit?limit=${PAGE}${pageParam ? `&before_id=${pageParam}` : ""}`),
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.length === PAGE ? last.at(-1)?.id : undefined),
+  });
+
+  return (
+    <section>
+      <h1>Audit trail</h1>
+      <p className="muted">Important operations, newest first. Entries cannot be changed or deleted.</p>
+      <FormMessage error={audit.error} />
+      {audit.data && (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Author</th>
+                <th scope="col">Operation</th>
+                <th scope="col">Account</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              {audit.data.pages.flat().map((entry) => (
+                <tr key={entry.id}>
+                  <td className="nowrap">{new Date(entry.created_at).toLocaleString("en-GB")}</td>
+                  <td>{entry.username ?? "Not signed in"}</td>
+                  <td>{ACTIONS[entry.action] ?? entry.action}</td>
+                  <td>{entry.entity_name}</td>
+                  <td>{describe(entry.before_data)}</td>
+                  <td>{describe(entry.after_data)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {audit.hasNextPage && (
+        <button type="button" className="secondary" disabled={audit.isFetching} onClick={() => audit.fetchNextPage()}>
+          Load older entries
+        </button>
+      )}
+    </section>
+  );
+}

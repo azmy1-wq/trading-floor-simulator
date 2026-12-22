@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI
 
 from app.core.config import get_settings
+from app.core.encryption import master_secret
 from app.core.errors import register_error_handlers
 from app.modules.registry import api_router
 
@@ -10,6 +11,7 @@ from app.modules.registry import api_router
 def create_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("alembic").setLevel(logging.WARNING)
+    master_secret()  # Stops here, with a clear message, when the secret is missing.
     is_production = get_settings().environment == "production"
     app = FastAPI(
         title="Trading Floor Simulator API",

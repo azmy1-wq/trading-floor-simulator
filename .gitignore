@@ -1,4 +1,5 @@
 .env
+.app-secret
 __pycache__/
 .venv/
 .pytest_cache/

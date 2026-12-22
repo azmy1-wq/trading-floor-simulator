@@ -15,20 +15,54 @@ interface ErrorBody {
   error?: { code?: string; message?: string };
 }
 
-/** `accept` lists error statuses whose body is still a normal answer. */
-export async function apiGet<T>(path: string, accept: number[] = []): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`/api/v1${path}`, { headers: { Accept: "application/json" } });
-  } catch {
-    throw new ApiError(0, "network", "The server cannot be reached.");
+interface Options {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  /** Error statuses whose body is still a normal answer. */
+  accept?: number[];
+}
+
+// Kept in memory only: a script injected in the page finds no stored token.
+let accessToken: string | null = null;
+let renewAccess: (() => Promise<boolean>) | null = null;
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+
+/** Called once when a request is refused because the access token has expired. */
+export function onAccessExpired(renew: (() => Promise<boolean>) | null) {
+  renewAccess = renew;
+}
+
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  let response = await send(path, options);
+  const canRenew = accessToken !== null && !path.startsWith("/auth/refresh");
+  if (response.status === 401 && canRenew && renewAccess && (await renewAccess())) {
+    response = await send(path, options);
   }
+  if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => null);
-  if (body !== null && (response.ok || accept.includes(response.status))) return body as T;
+  if (body !== null && (response.ok || options.accept?.includes(response.status))) return body as T;
   const error = (body as ErrorBody | null)?.error;
   throw new ApiError(
     response.status,
     error?.code ?? "unexpected",
     error?.message ?? "The server cannot be reached.",
   );
+}
+
+async function send(path: string, { method = "GET", body }: Options): Promise<Response> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  try {
+    return await fetch(`/api/v1${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "network", "The server cannot be reached.");
+  }
 }

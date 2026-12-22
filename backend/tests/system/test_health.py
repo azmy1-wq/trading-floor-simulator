@@ -35,6 +35,6 @@ def test_database_down_is_reported() -> None:
     ready = client.get("/api/v1/health/ready")
     assert ready.status_code == 503
     assert ready.json()["database"] == "unreachable"
-    parameters = client.get("/api/v1/parameters")
-    assert parameters.status_code == 503
-    assert parameters.json()["error"]["code"] == "database_unavailable"
+    sign_in = client.post("/api/v1/auth/sign-in", json={"email": "a@example.com", "password": "x"})
+    assert sign_in.status_code == 503
+    assert sign_in.json()["error"]["code"] == "database_unavailable"

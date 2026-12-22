@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiGet } from "../../lib/api";
+import { api } from "../../lib/api";
 
 export interface Readiness {
   status: "ok" | "unavailable";
@@ -11,7 +11,7 @@ export interface Readiness {
 export function useReadiness() {
   return useQuery({
     queryKey: ["system", "ready"],
-    queryFn: () => apiGet<Readiness>("/health/ready", [503]),
+    queryFn: () => api<Readiness>("/health/ready", { accept: [503] }),
     refetchInterval: 10_000,
     retry: false,
   });

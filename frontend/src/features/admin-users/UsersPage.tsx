@@ -1,0 +1,134 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { api } from "../../lib/api";
+import { FormMessage } from "../../lib/forms";
+import { useRoles } from "../admin-roles/api";
+import { useAuth } from "../auth/AuthContext";
+
+interface UserRow {
+  id: number;
+  username: string;
+  role: string;
+  experience_level: string;
+  status: "active" | "locked" | "deleted";
+  created_at: string;
+}
+
+const PAGE = 50;
+
+export function UsersPage() {
+  const { user: me } = useAuth();
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [offset, setOffset] = useState(0);
+  const roles = useRoles();
+  const users = useQuery({
+    queryKey: ["users", search, offset],
+    queryFn: () =>
+      api<{ total: number; items: UserRow[] }>(
+        `/users?${new URLSearchParams({ search, offset: String(offset), limit: String(PAGE) })}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+  const change = useMutation({
+    mutationFn: ({ id, ...body }: { id: number; role?: string; status?: string }) =>
+      api<UserRow>(`/users/${id}`, { method: "PATCH", body }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["users"] }),
+  });
+
+  return (
+    <section>
+      <h1>Users</h1>
+      <p className="muted">Changes apply immediately and are recorded in the audit trail.</p>
+      <label className="field narrow">
+        <span>Search by username</span>
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setOffset(0);
+          }}
+        />
+      </label>
+      <FormMessage error={change.error ?? users.error ?? roles.error} />
+      {users.data && (
+        <>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Username</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Experience</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Registered</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.data.items.map((row) => {
+                  const fixed = row.id === me?.id || row.status === "deleted" || change.isPending;
+                  return (
+                    <tr key={row.id}>
+                      <th scope="row">{row.username}{row.id === me?.id && " (you)"}</th>
+                      <td>
+                        <select
+                          aria-label={`Role of ${row.username}`}
+                          value={row.role}
+                          disabled={fixed}
+                          onChange={(event) => change.mutate({ id: row.id, role: event.target.value })}
+                        >
+                          {(roles.data ?? [{ name: row.role }]).map(({ name }) => (
+                            <option key={name}>{name}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>{row.experience_level}</td>
+                      <td>
+                        <span className={row.status === "active" ? "badge badge-good" : "badge badge-bad"}>
+                          {row.status}
+                        </span>
+                      </td>
+                      <td>{new Date(row.created_at).toLocaleDateString("en-GB")}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="secondary"
+                          disabled={fixed}
+                          aria-label={`${row.status === "active" ? "Lock" : "Unlock"} ${row.username}`}
+                          onClick={() =>
+                            change.mutate({ id: row.id, status: row.status === "active" ? "locked" : "active" })
+                          }
+                        >
+                          {row.status === "active" ? "Lock" : "Unlock"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="pager">
+            <span>{users.data.total} {users.data.total === 1 ? "account" : "accounts"}</span>
+            {users.data.total > PAGE && (
+              <>
+                <button type="button" className="secondary" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>
+                  Previous
+                </button>
+                <button
+                  type="button" className="secondary"
+                  disabled={offset + PAGE >= users.data.total}
+                  onClick={() => setOffset(offset + PAGE)}
+                >
+                  Next
+                </button>
+              </>
+            )}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

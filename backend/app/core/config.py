@@ -1,6 +1,7 @@
 """Application settings, read from environment variables."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr
@@ -17,6 +18,16 @@ class Settings(BaseSettings):
     db_user: str
     db_password: SecretStr
     db_name: str
+
+    # Master secret, at least 32 characters. Required in production. In
+    # development, one is created in `app_secret_file` when it is missing.
+    app_secret: SecretStr | None = None
+    app_secret_file: Path = Path(".app-secret")
+
+    access_token_minutes: int = 15
+    refresh_token_days: int = 7
+    max_failed_logins: int = 5
+    lockout_minutes: int = 15
 
     @property
     def database_url(self) -> URL:

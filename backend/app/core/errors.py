@@ -3,6 +3,7 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
@@ -25,6 +26,26 @@ class NotFoundError(AppError):
     code = "not_found"
 
 
+class UnauthorizedError(AppError):
+    status_code = 401
+    code = "unauthorized"
+
+
+class ForbiddenError(AppError):
+    status_code = 403
+    code = "forbidden"
+
+
+class ConflictError(AppError):
+    status_code = 409
+    code = "conflict"
+
+
+class InvalidValueError(AppError):
+    status_code = 422
+    code = "invalid_value"
+
+
 def _response(status_code: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(
         status_code=status_code, content={"error": {"code": code, "message": message}}
@@ -35,6 +56,15 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(_: Request, error: AppError) -> JSONResponse:
         return _response(error.status_code, error.code, error.message)
+
+    @app.exception_handler(RequestValidationError)
+    def handle_validation_error(_: Request, error: RequestValidationError) -> JSONResponse:
+        # The default answer repeats the submitted values, passwords included.
+        problems = []
+        for item in error.errors():
+            field = str(item["loc"][-1]).replace("_", " ") if item["loc"] else "request"
+            problems.append(f"{field}: {item['msg'].removeprefix('Value error, ')}")
+        return _response(422, "invalid_value", "; ".join(problems))
 
     @app.exception_handler(OperationalError)
     def handle_database_error(_: Request, error: OperationalError) -> JSONResponse:
