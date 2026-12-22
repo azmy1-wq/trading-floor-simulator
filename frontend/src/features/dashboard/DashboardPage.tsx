@@ -3,6 +3,9 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
+import { usePredictions } from "../ai/api";
+import { ModelNotice } from "../ai/Notes";
+import { PredictionTable } from "../ai/PredictionsPage";
 import type { Market } from "../market/api";
 import { Change, formatPrice } from "../market/format";
 import { ArticleList } from "../news/ArticleList";
@@ -42,6 +45,21 @@ function Movers({ market }: { market: Market }) {
   );
 }
 
+/** The predictions furthest from one half. */
+function TopPredictions({ marketTime }: { marketTime: string }) {
+  const { data, error, isPending } = usePredictions(marketTime.slice(0, 10));
+  if (isPending) return <p role="status">Loading…</p>;
+  if (!data) return <FormMessage error={error} />;
+  if (!data.model) return <p>The models are being trained.</p>;
+  return (
+    <>
+      <ModelNotice model={data.model} />
+      <PredictionTable predictions={data.predictions.slice(0, 5)} />
+      <p><Link to="/predictions">All predictions</Link></p>
+    </>
+  );
+}
+
 const PANELS: Record<string, { title: string; wide?: boolean; show: (context: Context) => ReactNode }> = {
   value: { title: "Portfolio value", wide: true, show: ({ portfolio }) => <Summary portfolio={portfolio} /> },
   performance: {
@@ -55,6 +73,7 @@ const PANELS: Record<string, { title: string; wide?: boolean; show: (context: Co
     title: "Recent orders", wide: true,
     show: ({ portfolio, marketTime }) => <Orders id={portfolio.id} marketTime={marketTime} limit={5} />,
   },
+  predictions: { title: "AI predictions", wide: true, show: ({ marketTime }) => <TopPredictions marketTime={marketTime} /> },
   news: { title: "News", wide: true, show: () => <ArticleList pageSize={5} /> },
 };
 const ALL = Object.keys(PANELS);

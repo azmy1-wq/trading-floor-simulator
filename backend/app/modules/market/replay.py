@@ -76,8 +76,8 @@ def _next_day(session: Session, day: date) -> date | None:
     )
 
 
-def restart(session: Session) -> MarketClock:
-    """Go back to the first day of the replay window."""
+def first_day(session: Session) -> date | None:
+    """The first day of the replay window, where a restart begins."""
     window = int(get_decimal(session, "market.replay_days"))
     days = session.scalars(
         select(PriceBar.bar_date)
@@ -85,14 +85,20 @@ def restart(session: Session) -> MarketClock:
         .order_by(PriceBar.bar_date.desc())
         .limit(window)
     ).all()
-    if not days:
+    return days[-1] if days else None
+
+
+def restart(session: Session) -> MarketClock:
+    """Go back to the first day of the replay window."""
+    day = first_day(session)
+    if day is None:
         raise ConflictError("Import market data first.")
     clock = session.get(MarketClock, 1, with_for_update=True, populate_existing=True)
     if clock is None:
-        clock = MarketClock(id=1, market_date=days[-1], step=0, status="running")
+        clock = MarketClock(id=1, market_date=day, step=0, status="running")
         session.add(clock)
     else:
-        clock.market_date, clock.step, clock.status = days[-1], 0, "running"
+        clock.market_date, clock.step, clock.status = day, 0, "running"
     session.flush()
     publish(session)
     session.commit()

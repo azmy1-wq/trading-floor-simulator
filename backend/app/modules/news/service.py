@@ -10,6 +10,7 @@ from app.modules.market.models import Asset
 from app.modules.market.providers.base import Article
 from app.modules.news.models import NewsArticle, news_assets
 from app.modules.news.schemas import ArticleRead
+from app.modules.sentiment import service as sentiment
 from app.modules.users.models import User
 
 
@@ -51,6 +52,8 @@ def list_articles(
         query = query.where(NewsArticle.is_visible)
     if symbol:
         query = query.where(NewsArticle.assets.any(Asset.symbol == symbol.upper()))
+    articles = session.scalars(query.offset(offset).limit(limit)).all()
+    tones = sentiment.read_tones(session, [article.id for article in articles])
     return [
         ArticleRead(
             id=article.id,
@@ -61,8 +64,9 @@ def list_articles(
             published_at=article.published_at,
             is_visible=article.is_visible,
             symbols=sorted(asset.symbol for asset in article.assets),
+            tone=tones.get(article.id),
         )
-        for article in session.scalars(query.offset(offset).limit(limit))
+        for article in articles
     ]
 
 

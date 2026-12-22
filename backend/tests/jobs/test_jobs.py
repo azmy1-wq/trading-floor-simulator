@@ -17,7 +17,7 @@ def test_a_failed_job_does_not_block_the_next_one(session: Session) -> None:
     assert jobs.is_pending(session, "test")
     while jobs.run_next(session, {"test": handler}):
         pass
-    second, first = jobs.list_recent(session)
+    second, first = jobs.list_recent(session, "test")
     assert (first.status, first.error) == ("failed", "RuntimeError: broken")
     assert (second.status, second.result) == ("done", {"ok": True})
     assert not jobs.is_pending(session, "test")

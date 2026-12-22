@@ -1,6 +1,8 @@
 import { Link, Navigate, type RouteObject } from "react-router";
 import { RolesPage } from "./features/admin-roles/RolesPage";
 import { UsersPage } from "./features/admin-users/UsersPage";
+import { ModelsPage } from "./features/ai/ModelsPage";
+import { PredictionsPage } from "./features/ai/PredictionsPage";
 import { AuditPage } from "./features/audit/AuditPage";
 import { useAuth } from "./features/auth/AuthContext";
 import { RegisterPage } from "./features/auth/RegisterPage";
@@ -69,6 +71,8 @@ export const routes: RouteObject[] = [
         children: [
           { path: "market", element: <MarketPage /> },
           { path: "market/:symbol", element: <AssetPage /> },
+          { path: "predictions", element: <PredictionsPage /> },
+          { path: "models", element: <ModelsPage /> },
           { path: "economy", element: <EconomyPage /> },
           { path: "news", element: <NewsPage /> },
         ],

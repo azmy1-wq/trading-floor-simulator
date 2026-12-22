@@ -49,8 +49,9 @@ def last_attempt(session: Session, job_type: str) -> datetime | None:
     return session.scalar(select(func.max(Job.created_at)).where(Job.job_type == job_type))
 
 
-def list_recent(session: Session, limit: int = 10) -> Sequence[Job]:
-    return session.scalars(select(Job).order_by(Job.id.desc()).limit(limit)).all()
+def list_recent(session: Session, job_type: str, limit: int = 10) -> Sequence[Job]:
+    query = select(Job).where(Job.job_type == job_type).order_by(Job.id.desc()).limit(limit)
+    return session.scalars(query).all()
 
 
 def run_next(session: Session, handlers: dict[str, Handler]) -> bool:

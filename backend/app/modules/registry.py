@@ -13,11 +13,15 @@ from app.modules.backtests.router import router as backtests_router
 from app.modules.market.live import router as live_router
 from app.modules.market.router import admin_router as market_admin_router
 from app.modules.market.router import router as market_router
+from app.modules.ml.router import admin_router as models_admin_router
+from app.modules.ml.router import router as models_router
 from app.modules.news.router import router as news_router
 from app.modules.orders.router import router as orders_router
 from app.modules.parameters.router import router as parameters_router
 from app.modules.portfolio.router import router as portfolio_router
+from app.modules.predictions.router import router as predictions_router
 from app.modules.risk.router import router as risk_router
+from app.modules.sentiment.router import router as sentiment_router
 from app.modules.system.router import router as system_router
 from app.modules.users.router import router as users_router
 
@@ -36,3 +40,7 @@ api_router.include_router(orders_router)
 api_router.include_router(risk_router)
 api_router.include_router(analysis_router)
 api_router.include_router(backtests_router)
+api_router.include_router(predictions_router)
+api_router.include_router(sentiment_router)
+api_router.include_router(models_router)
+api_router.include_router(models_admin_router)

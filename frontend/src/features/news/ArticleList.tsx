@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { Link } from "react-router";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
+import { ToneBadge, type Tone } from "../ai/Tone";
 import { useAuth } from "../auth/AuthContext";
 
 interface Article {
@@ -13,6 +14,7 @@ interface Article {
   published_at: string;
   is_visible: boolean;
   symbols: string[];
+  tone: Tone | null;
 }
 
 export function ArticleList({ symbol, pageSize = 20 }: { symbol?: string; pageSize?: number }) {
@@ -47,6 +49,7 @@ export function ArticleList({ symbol, pageSize = 20 }: { symbol?: string; pageSi
           <li key={article.id}>
             <a href={article.url} target="_blank" rel="noreferrer">{article.title}</a>
             {article.summary && <p>{article.summary}</p>}
+            {article.tone && <p><ToneBadge tone={article.tone} /></p>}
             <p className="muted">
               {article.source}, {new Date(article.published_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
               {article.symbols.map((name) => <Link key={name} to={`/market/${name}`}>{name}</Link>)}

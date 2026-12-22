@@ -108,3 +108,9 @@ summary { cursor: pointer; color: var(--accent); }
 .wide-form > button { justify-self: start; }
 .choices { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); }
 .choices .field { margin-top: 0.5rem; }
+.effect { min-width: 14rem; }
+.effect > .bar, .balance { display: inline-block; width: min(12rem, 55%); margin-right: 0.75rem; vertical-align: middle; }
+.balance { position: relative; height: 10px; border-radius: 3px; background: linear-gradient(var(--muted), var(--muted)) center / 1px 100% no-repeat, var(--line); }
+.balance > span { position: absolute; inset-block: 0; border-radius: 3px; }
+.rising { background: light-dark(#2a78d6, #5b9ef0); }
+.falling { background: light-dark(#c23b22, #e8705a); }

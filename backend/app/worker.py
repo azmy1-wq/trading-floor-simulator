@@ -18,12 +18,13 @@ from app.core.database import get_engine
 from app.modules import models  # noqa: F401  (registers every table)
 from app.modules.jobs import service as jobs
 from app.modules.market import importer, replay
+from app.modules.ml import service as ml
 from app.modules.orders import service as orders
 from app.modules.parameters.service import get_decimal
 
 logger = logging.getLogger("app.worker")
 
-HANDLERS: dict[str, jobs.Handler] = {importer.JOB_TYPE: importer.run}
+HANDLERS: dict[str, jobs.Handler] = {importer.JOB_TYPE: importer.run, ml.JOB_TYPE: ml.update}
 IMPORT_INTERVAL = timedelta(hours=24)
 RETRY_INTERVAL = timedelta(minutes=30)
 ONLY_ONE_WORKER = 72_001
@@ -54,8 +55,16 @@ def schedule_import(session: Session) -> None:
         session.commit()
 
 
+def schedule_models(session: Session) -> None:
+    """Train missing models, and give them each new import."""
+    if ml.update_is_due(session, RETRY_INTERVAL):
+        jobs.enqueue(session, ml.JOB_TYPE)
+        session.commit()
+
+
 def run_jobs(session: Session) -> float:
     schedule_import(session)
+    schedule_models(session)
     return 0.0 if jobs.run_next(session, HANDLERS) else 2.0
 
 

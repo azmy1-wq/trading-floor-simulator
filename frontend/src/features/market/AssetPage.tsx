@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Forecast } from "../ai/Forecast";
 import { useAnalysis } from "../analysis/api";
 import { Fundamental } from "../analysis/Fundamental";
 import { OverlayPicker, Technical, useOverlay, type Overlay } from "../analysis/Technical";
@@ -188,6 +189,7 @@ export function AssetPage() {
       {can("trading.use") && <OrderTicket quote={quote} marketTime={clock.market_time} />}
       <Technical points={points} quote={quote} period={analysis.isPlaceholderData ? null : `${symbol} ${days}`} />
       {analysis.data?.ratios && <Fundamental ratios={analysis.data.ratios} />}
+      {!isBond && <Forecast symbol={symbol} marketDate={marketDate} />}
       {details.data.bond && <Bond bond={details.data.bond} />}
       <Accounts accounts={details.data.accounts} />
       {quote.asset_class !== "bond" && (

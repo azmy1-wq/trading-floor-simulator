@@ -235,7 +235,7 @@ def read_status(session: Session) -> DataStatus:
         clock=_to_clock(replay.get_clock(session)),
         worker_alive=jobs.worker_is_alive(session),
         assets=assets,
-        jobs=[JobRead.model_validate(job) for job in jobs.list_recent(session)],
+        jobs=[JobRead.model_validate(job) for job in jobs.list_recent(session, importer.JOB_TYPE)],
     )
 
 

@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from app.modules.sentiment.schemas import Tone
+
 
 class ArticleRead(BaseModel):
     id: int
@@ -12,6 +14,8 @@ class ArticleRead(BaseModel):
     published_at: datetime
     is_visible: bool
     symbols: list[str]
+    # Empty until the worker has read the article.
+    tone: Tone | None
 
 
 class ArticleUpdate(BaseModel):

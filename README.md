@@ -2,7 +2,7 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D4, analysis and strategies.** Users read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
+**Current phase: D5, artificial intelligence.** Users see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
 
 ## Start
 
@@ -21,7 +21,7 @@ The API documentation is at <http://localhost:8000/api/docs>. Stop with `Ctrl+C`
 
 1. Create an account in the application.
 2. In a second terminal: `docker compose exec backend python -m app.cli make-admin YOUR_USERNAME`
-3. Reload the page. The menu now shows *Users*, *Roles*, *Audit* and *Data*.
+3. Reload the page. The menu now shows *Users*, *Roles*, *Audit* and *Data*, and the *AI models* page has a *Train again* button.
 
 Later administrators are named from the *Users* screen.
 
@@ -97,6 +97,26 @@ Costs and limits are on the *Parameters* page. A sale is never refused for risk 
 
 **Limits.** Dividends are not counted. Bonds cannot be tested, because their stored prices leave out the coupons. Trying many settings until one wins gives a result that will probably not repeat.
 
+## Artificial intelligence
+
+The worker trains the models after the first import, in about a minute. No external AI service is called, and nothing leaves your computer.
+
+| Task | Method | Compared with |
+|---|---|---|
+| Will the asset be higher five trading days later? | Gradient boosting on 15 variables: past changes, volatility, indicators, S&P 500, interest rate, fear index | Always the same answer, and logistic regression |
+| Which days are unusual? | Isolation Forest on the size of the move, the volume and the distance from low to high, against the 60 days before | Moves above three standard deviations |
+| Is an article positive or negative? | List of financial words, with negations | Not measured on articles labelled by people |
+
+**No view of the future.** A variable uses only what was known at the close of its day. Economic figures count from their publication. The models learn only from results known before the first day of the replay, so every day of the simulation is new to them. The tests are of the walk-forward kind: learn from the past, test on the following months, move forward, five times.
+
+**Reading the quality.** Prices are close to unpredictable over a few days. A ROC-AUC between 0.50 and 0.55 is normal, and the interface shows a warning when the model does not beat a constant answer. Do not hide this result: it is the honest one.
+
+**Explanations.** SHAP values start from the average answer of the model and add the effect of each variable, up to the prediction. The effects are shown in points of probability, the largest first. They explain the model, not the causes of price moves. The *AI models* page shows the variables that count most in general, with a second method as a check.
+
+**Versions.** Each training makes a new version, with its settings, its results and the fingerprint of its data. The same data gives the same results. An administrator can go back to an earlier version. The trained models are stored in the database, encrypted: the application only loads models that it wrote itself.
+
+**Limits.** Bonds have no prediction, because their prices are calculated from interest rates. The tone of the news is not a variable of the model: articles from past years are missing, so it could not learn from them. The word list reads English only and misses irony and context.
+
 ## Organisation
 
 ```
@@ -119,6 +139,10 @@ backend/
     risk/            limits and indicators
     analysis/        technical indicators, company ratios
     backtests/       strategies and their tests on past prices
+    ml/              variables, training, tests and versions of the models
+    predictions/     predictions of trend, unusual days
+    explanations/    SHAP values: why a model gave its answer
+    sentiment/       tone of the news
     news/            articles linked to assets
     jobs/            long tasks, run by the worker
   alembic/versions/  database changes, in order
@@ -146,7 +170,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0006 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0007 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

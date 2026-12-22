@@ -49,15 +49,24 @@ def derive_key(purpose: str) -> bytes:
     )
 
 
-def encrypt(text: str, context: str) -> bytes:
+def encrypt_bytes(data: bytes, context: str) -> bytes:
     """AES-256-GCM. The context ties the value to its column."""
     nonce = os.urandom(NONCE_BYTES)
-    return nonce + AESGCM(derive_key("encryption")).encrypt(nonce, text.encode(), context.encode())
+    return nonce + AESGCM(derive_key("encryption")).encrypt(nonce, data, context.encode())
+
+
+def decrypt_bytes(data: bytes, context: str) -> bytes:
+    """Fails when the value was not written by this application."""
+    nonce, ciphertext = data[:NONCE_BYTES], data[NONCE_BYTES:]
+    return AESGCM(derive_key("encryption")).decrypt(nonce, ciphertext, context.encode())
+
+
+def encrypt(text: str, context: str) -> bytes:
+    return encrypt_bytes(text.encode(), context)
 
 
 def decrypt(data: bytes, context: str) -> str:
-    nonce, ciphertext = data[:NONCE_BYTES], data[NONCE_BYTES:]
-    return AESGCM(derive_key("encryption")).decrypt(nonce, ciphertext, context.encode()).decode()
+    return decrypt_bytes(data, context).decode()
 
 
 def lookup_hash(text: str) -> bytes:

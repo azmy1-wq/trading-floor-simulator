@@ -441,3 +441,72 @@ test("runs chosen strategies with their settings and compares them", async () =>
   expect(drawn.line).toEqual([{ time: "2025-01-02", value: 10000 }, { time: "2025-01-03", value: 10000 }]);
   expect(await screen.findByRole("link", { name: "AAPL" })).toHaveAttribute("href", "/strategies/9");
 });
+
+const trendModel = { version: 1, trained_until: "2026-01-05", horizon_days: 5, is_synthetic: false, is_useful: false };
+const forecast = {
+  as_of: "2026-01-05", probability: 0.56, base_probability: 0.52,
+  steps: [
+    { name: "rsi", value: 71.4, effect: 0.05 },
+    { name: "return_5", value: -0.031, effect: -0.02 },
+    ...["return_1", "return_20", "return_60", "volatility", "fear_index"].map((name) => ({ name, value: 0.1, effect: 0.002 })),
+  ],
+  past: [
+    { as_of: "2026-01-05", probability: 0.56, actual_return: null },
+    { as_of: "2025-12-29", probability: 0.56, actual_return: -0.02 },
+  ],
+  record: { count: 40, right_share: 0.525, up_share: 0.55 },
+  model: trendModel,
+};
+
+test("explains a prediction, with its warning and its past results", async () => {
+  serve({
+    "POST /auth/refresh": asTrader,
+    "GET /market": [200, market],
+    "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
+    "GET /market/assets/AAPL/bars?days=365": [200, []],
+    "GET /market/assets/AAPL/analysis?days=365": [200, analysis],
+    "GET /news?limit=20&offset=0&symbol=AAPL": [200, []],
+    "GET /predictions/AAPL": [200, forecast],
+    "GET /anomalies?days=365&symbol=AAPL": [200, [
+      { symbol: "AAPL", name: "Apple", date: "2025-12-01", daily_return: -0.08, move: 4.2, volume: 3.1, range: 1 },
+    ]],
+  });
+  open("/market/AAPL");
+  expect(await screen.findByText(/probability of a rise in the 5 trading/)).toHaveTextContent("56.0%");
+  expect(screen.getByText(/not better than always giving the same answer/)).toBeInTheDocument();
+  expect(screen.getByText("▲ +5.0 points")).toBeInTheDocument();
+  expect(screen.getByText("▼ −2.0 points")).toBeInTheDocument();
+  expect(screen.queryByText("Fear index (VIX)")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Show all 7 variables" }));
+  expect(screen.getByText("Fear index (VIX)")).toBeInTheDocument();
+  expect(screen.getByText(/52.5% gave the right direction/)).toBeInTheDocument();
+  expect(screen.getByText("Wrong")).toBeInTheDocument();
+  expect(await screen.findByText("4.2 times")).toBeInTheDocument();
+});
+
+test("an administrator goes back to an earlier model", async () => {
+  const scores = { accuracy: 0.51, balanced_accuracy: 0.5, roc_auc: 0.5, brier: 0.25 };
+  const version = {
+    algorithm: "gradient_boosting", settings: {}, trained_until: "2026-01-05", created_at: "2026-12-22T10:00:00Z", dataset: null,
+    metrics: { scores: { always_same: scores, gradient_boosting: { ...scores, roc_auc: 0.531 } }, periods: [{ start: "2024-01-02", end: "2025-12-30" }] },
+  };
+  const answer = {
+    last_training: null,
+    models: [{
+      code: "trend", name: "Trend prediction", description: "", importance: [{ name: "rsi", size: 0.04, loss: 0.01 }],
+      versions: [{ ...version, id: 8, version: 2, status: "active" }, { ...version, id: 7, version: 1, status: "archived" }],
+    }],
+  };
+  const calls = serve({
+    "POST /auth/refresh": [200, { access_token: "token", user: { ...user, permissions: ["market.read", "models.manage"] } }],
+    "GET /models": [200, answer],
+    "POST /admin/models/versions/7/activate": [200, null],
+  });
+  open("/models");
+  expect(await screen.findByText("0.531")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Versions (2)"));
+  fireEvent.click(screen.getByRole("button", { name: "Use version 1 of Trend prediction" }));
+  await waitFor(() =>
+    expect(calls).toHaveBeenCalledWith("/api/v1/admin/models/versions/7/activate", expect.objectContaining({ method: "POST" })),
+  );
+});
