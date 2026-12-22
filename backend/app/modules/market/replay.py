@@ -152,7 +152,8 @@ def publish(session: Session) -> None:
     before = _closes_before(session, clock.market_date)
     now = datetime.now(UTC)
     rows = []
-    for asset in session.scalars(select(Asset).where(Asset.is_active)).unique():
+    # Hidden assets too: portfolios may still hold them.
+    for asset in session.scalars(select(Asset)).unique():
         bar, previous = today.get(asset.id), before.get(asset.id)
         if bar is not None:
             seen = day_path(asset.symbol, bar)[: clock.step + 1]

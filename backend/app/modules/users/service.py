@@ -129,3 +129,8 @@ def set_role_permissions(
     )
     session.commit()
     return role
+
+
+def save_dashboard(session: Session, user: User, panels: list[str]) -> None:
+    user.dashboard_config = {"panels": list(dict.fromkeys(panels))}
+    session.commit()

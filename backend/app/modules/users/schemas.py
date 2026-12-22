@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 ExperienceLevel = Literal["beginner", "professional"]
 FullName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=150)]
@@ -38,6 +38,14 @@ class ProfileRead(BaseModel):
 class ProfileUpdate(BaseModel):
     full_name: FullName | None
     experience_level: ExperienceLevel
+
+
+class DashboardLayout(BaseModel):
+    """Panels in display order. The interface knows what each name means."""
+
+    panels: list[Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}$")]] = Field(
+        max_length=30
+    )
 
 
 class UserRead(BaseModel):

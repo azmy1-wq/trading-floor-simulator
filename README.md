@@ -2,7 +2,7 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D2, market data and news.** Users follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
+**Current phase: D3, trading, portfolio and risk.** Users receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
 
 ## Start
 
@@ -52,6 +52,26 @@ Backend tests use a separate database, `trading_test`, recreated at each run.
 
 **No view of the future.** The API only gives prices up to the simulated date. Accounts appear 90 days after the end of the year, and economic figures after their usual publication delay. Two limits remain: economic figures include later revisions, and news keeps its real date.
 
+## Trading rules
+
+The browser never sends a price. The server uses its own, inside one database transaction that locks the portfolio.
+
+| Rule | Detail |
+|---|---|
+| Price paid | Last price, plus half the spread and the slippage for a purchase, minus them for a sale. Commission is added |
+| Limit order | Carried out when the price including the spread reaches the limit. No slippage. The risk is checked again at that moment |
+| Stop-loss, take-profit | Checked at each market update. The sale uses the price of that moment, which can be worse than the stop-loss |
+| Refused purchase | Not enough cash, or a limit exceeded: 25% in one asset, 60% in one class, 5% of daily Value at Risk. A warning appears from 80% of a limit |
+| Average cost | Includes commissions. A sale takes out its share of the cost |
+| Bonds | The buyer pays the accrued interest and receives the coupons |
+| Reset | Archives the portfolio and opens a new one. Past trades are never erased |
+
+Costs and limits are on the *Parameters* page. A sale is never refused for risk reasons. After a restart of the replay, positions and cash stay, values follow the prices of the first day, and performance curves start again.
+
+**Risk.** Value at Risk and expected shortfall are historical: the last 250 daily changes of prices are applied to what is held today, at the 95% level, for one day. The formulas are those of Excel: `PERCENTILE.INC` and `STDEV.S`.
+
+**Simplifications.** No short selling, no borrowing, no dividends, no taxes. Orders always find a counterpart, whatever their size. Everything is in US dollars, and holding euros counts as exposure to the euro. The Sharpe ratio needs 20 market days.
+
 ## Organisation
 
 ```
@@ -69,6 +89,9 @@ backend/
     parameters/      simulation settings
     market/          assets, prices, economy, replay, live quotes
       providers/     one file per data source
+    portfolio/       cash, positions, daily values
+    orders/          orders, costs, executions, automatic sales
+    risk/            limits and indicators
     news/            articles linked to assets
     jobs/            long tasks, run by the worker
   alembic/versions/  database changes, in order
@@ -96,11 +119,13 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0004 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0005 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.
 
 For a long calculation, add a job: write a function that receives a session and parameters, list it in `HANDLERS` in `app/worker.py`, and call `jobs.service.enqueue(...)`. Restart the worker after changing its code: `docker compose restart worker`.
+
+Every change of cash is a line in `cash_movements`, and the balance is their sum. The database refuses to change or delete these lines and the transactions.
 
 Amounts of money use `Decimal` in Python and `NUMERIC` or text in the database, never floating point. Statistical models may use floating point and are rounded when stored.

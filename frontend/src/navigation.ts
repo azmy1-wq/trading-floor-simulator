@@ -1,5 +1,8 @@
 /** Each phase adds its screens here and in routes.tsx. */
 export const navigation: { path: string; label: string; permission?: string }[] = [
+  { path: "/dashboard", label: "Dashboard", permission: "trading.use" },
+  { path: "/portfolio", label: "Portfolio", permission: "trading.use" },
+  { path: "/risk", label: "Risk", permission: "trading.use" },
   { path: "/market", label: "Market", permission: "market.read" },
   { path: "/economy", label: "Economy", permission: "market.read" },
   { path: "/news", label: "News", permission: "market.read" },

@@ -8,8 +8,8 @@ import {
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Bar } from "./api";
 
-const LIGHT = { text: "#5a6575", grid: "#e9edf2", up: "#2a78d6", down: "#c23b22" };
-const DARK = { text: "#9aa6b6", grid: "#262e39", up: "#5b9ef0", down: "#e8705a" };
+const LIGHT = { text: "#5a6575", grid: "#e9edf2", up: "#2a78d6", down: "#c23b22", other: "#7a8494" };
+const DARK = { text: "#9aa6b6", grid: "#262e39", up: "#5b9ef0", down: "#e8705a", other: "#8b96a6" };
 
 const dark = window.matchMedia?.("(prefers-color-scheme: dark)");
 
@@ -27,6 +27,8 @@ function useColors() {
 interface Props {
   label: string;
   bars: Bar[];
+  /** A second line, in grey, on the same scale. */
+  comparison?: Bar[];
   kind: "candles" | "line";
   digits: number;
   height: number;
@@ -37,11 +39,14 @@ interface Props {
   onHover?: (date: string | null) => void;
 }
 
+const closes = (bars: Bar[]) => bars.map(({ date, close }) => ({ time: date, value: close }));
+
 /** Daily prices, or a line drawn through the closing values. */
-export function Chart({ label, bars, kind, digits, height, period, logo = true, onHover }: Props) {
+export function Chart({ label, bars, comparison, kind, digits, height, period, logo = true, onHover }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<"Candlestick"> | ISeriesApi<"Line"> | null>(null);
+  const other = useRef<ISeriesApi<"Line"> | null>(null);
   const shownPeriod = useRef<string | null>(null);
   const colors = useColors();
 
@@ -59,6 +64,10 @@ export function Chart({ label, bars, kind, digits, height, period, logo = true, 
       handleScale: { mouseWheel: false },
     });
     const priceFormat = { type: "price" as const, precision: digits, minMove: 10 ** -digits };
+    // First, so that the main line is drawn above it.
+    other.current = created.addSeries(LineSeries, {
+      priceFormat, color: colors.other, lineWidth: 2, lastValueVisible: false, priceLineVisible: false,
+    });
     series.current =
       kind === "candles"
         ? created.addSeries(CandlestickSeries, {
@@ -78,13 +87,14 @@ export function Chart({ label, bars, kind, digits, height, period, logo = true, 
         time: date, open: bar.open, high: bar.high, low: bar.low, close: bar.close,
       })));
     } else {
-      (series.current as ISeriesApi<"Line">).setData(bars.map(({ date, close }) => ({ time: date, value: close })));
+      (series.current as ISeriesApi<"Line">).setData(closes(bars));
     }
+    other.current?.setData(closes(comparison ?? []));
     if (bars.length > 0 && period !== null && shownPeriod.current !== period) {
       chart.current?.timeScale().fitContent();
       shownPeriod.current = period;
     }
-  }, [bars, kind, period, colors, digits, logo, onHover]);
+  }, [bars, comparison, kind, period, colors, digits, logo, onHover]);
 
   return <div ref={container} className="chart" role="img" aria-label={label} style={{ height }} />;
 }

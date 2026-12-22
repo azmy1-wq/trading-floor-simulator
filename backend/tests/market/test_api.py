@@ -7,7 +7,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app.modules.jobs import service as jobs
 from app.modules.market import importer, live, service
-from tests.market.conftest import FakeSources
+from tests.market.fake_sources import FakeSources
 
 SignUp = Callable[..., dict[str, str]]
 API = "/api/v1"

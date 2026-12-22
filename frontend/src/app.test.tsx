@@ -6,10 +6,10 @@ import { AuthProvider } from "./features/auth/AuthContext";
 import { api, setAccessToken } from "./lib/api";
 import { routes } from "./routes";
 
-// The test browser cannot draw. The mock keeps what the chart receives.
+// The test browser cannot draw. The mock keeps what the chart receives, except empty lines.
 const drawn = vi.hoisted(() => ({ data: [] as unknown[] }));
 vi.mock("lightweight-charts", () => {
-  const series = { setData: (data: unknown[]) => { drawn.data = data; } };
+  const series = { setData: (data: unknown[]) => { if (data.length > 0) drawn.data = data; } };
   return {
     CandlestickSeries: "candles",
     LineSeries: "line",
@@ -86,6 +86,7 @@ beforeEach(() => vi.stubGlobal("WebSocket", FakeSocket));
 afterEach(() => {
   cleanup();
   setAccessToken(null);
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -238,4 +239,108 @@ test("a data manager pauses the market", async () => {
     const sent = calls.mock.calls.find(([url]) => url.endsWith("/admin/data/replay"));
     expect(sent?.[1]?.body).toBe(JSON.stringify({ action: "pause" }));
   });
+});
+
+const holding = {
+  id: 7, symbol: "AAPL", name: "Apple", asset_class: "stock", quantity: 10, average_cost: 100.2, price: 102,
+  value: 1020, unrealised_pnl: 18, realised_pnl: 0, stop_loss: null, take_profit: null,
+  opened_at: "2026-01-05T10:00:00", closed_at: null,
+};
+const portfolio = {
+  id: 4, name: "Main", initial_cash: 100000, cash: 98998, total_value: 100018, total_pnl: 18, total_return: 0.00018,
+  day_pnl: 20, realised_pnl: 0, unrealised_pnl: 18, open_positions: [holding], closed_positions: [],
+};
+const investor = { ...user, permissions: ["market.read", "trading.use"] };
+const withPortfolio: Server = {
+  "POST /auth/refresh": [200, { access_token: "token", user: investor }],
+  "GET /market": [200, market],
+  "GET /portfolios": [200, [{ id: 4, name: "Main" }]],
+  "GET /portfolios/4": [200, portfolio],
+};
+const bodies = (calls: ReturnType<typeof serve>, end: string) =>
+  calls.mock.calls.filter(([url, init]) => url.endsWith(end) && init?.body).map(([, init]) => JSON.parse(String(init?.body)));
+
+test("a new user opens a portfolio from the start page", async () => {
+  let list: unknown[] = [];
+  const calls = serve({
+    ...withPortfolio,
+    "GET /portfolios": () => [200, list],
+    "POST /portfolios": () => {
+      list = [{ id: 4, name: "Main" }];
+      return [201, portfolio];
+    },
+    "GET /users/me/dashboard": [200, { panels: ["value"] }],
+  });
+  open("/");
+  fireEvent.change(await screen.findByLabelText("Name of the new portfolio"), { target: { value: "Main" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create portfolio" }));
+  expect(await screen.findByText("$100,018.00")).toBeInTheDocument();
+  expect(bodies(calls, "/portfolios")).toEqual([{ name: "Main" }]);
+});
+
+test("the dashboard saves the chosen panels", async () => {
+  const calls = serve({
+    ...withPortfolio,
+    "GET /users/me/dashboard": [200, { panels: ["value", "market", "removed_panel"] }],
+    "PUT /users/me/dashboard": [200, null],
+  });
+  open("/dashboard");
+  expect(await screen.findByRole("region", { name: "Largest moves today" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "News" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Customise this page" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Move down" })[0] as HTMLElement);
+  await waitFor(() => expect(bodies(calls, "/dashboard")).toEqual([{ panels: ["market", "value"] }]));
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0] as HTMLElement);
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Largest moves today" })).not.toBeInTheDocument());
+});
+
+test("the portfolio value follows the live market", async () => {
+  let value = 100018;
+  serve({
+    ...withPortfolio,
+    "GET /portfolios/4": () => [200, { ...portfolio, total_value: value }],
+    "GET /portfolios/4/orders?limit=20": [200, []],
+    "GET /portfolios/4/performance": [200, []],
+    "GET /portfolios/4/transactions?limit=25&offset=0": [200, { total: 0, items: [] }],
+  });
+  open("/portfolio");
+  expect(await screen.findByText("$100,018.00")).toBeInTheDocument();
+  value = 100100;
+  const later = { ...market, clock: { ...market.clock, market_time: "2026-01-06T10:17:00" } };
+  act(() => FakeSocket.last.onmessage?.({ data: JSON.stringify(later) }));
+  expect(await screen.findByText("$100,100.00")).toBeInTheDocument();
+});
+
+test("an order is checked before it is confirmed", async () => {
+  const preview = {
+    waiting: false, price: 102.1, amount: 510.5, accrued_interest: 0, fees: 0.51, cash_after: 98486.99,
+    decision: "warn", reasons: ["AAPL is close to its limit."],
+  };
+  const calls = serve({
+    ...withPortfolio,
+    "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
+    "GET /market/assets/AAPL/bars?days=365": [200, []],
+    "GET /news?limit=20&offset=0&symbol=AAPL": [200, []],
+    "POST /portfolios/4/orders/preview": [200, preview],
+    "POST /portfolios/4/orders": [201, {
+      id: 1, symbol: "AAPL", side: "buy", quantity: 5, status: "filled", reasons: preview.reasons,
+    }],
+  });
+  open("/market/AAPL");
+  fireEvent.change(await screen.findByLabelText("Quantity"), { target: { value: "5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Check the order" }));
+  expect(await screen.findByText("AAPL is close to its limit.")).toBeInTheDocument();
+  expect(bodies(calls, "/orders")).toEqual([]);
+
+  // Another quantity needs another check.
+  fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "6" } });
+  expect(screen.queryByRole("button", { name: "Confirm the purchase" })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Check the order" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirm the purchase" }));
+  expect(await screen.findByText("Done: bought 5 AAPL.")).toBeInTheDocument();
+  const [order] = bodies(calls, "/orders") as Record<string, unknown>[];
+  expect(order).toMatchObject({ symbol: "AAPL", side: "buy", order_type: "market", quantity: "5", limit_price: null });
+  expect(order?.idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
+  expect(order).not.toHaveProperty("price");
 });

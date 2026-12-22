@@ -53,6 +53,10 @@ export function DataPage() {
               Restart from the first day
             </button>
           </div>
+          <p className="muted">
+            A restart keeps everyone’s positions and cash, but values them at the prices of the first day and
+            starts their performance curves again.
+          </p>
         </>
       ) : (
         <p>Starts after the first import.</p>

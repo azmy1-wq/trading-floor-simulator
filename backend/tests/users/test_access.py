@@ -14,6 +14,7 @@ from app.modules.users.models import Permission, User
 
 SignUp = Callable[..., dict[str, str]]
 API = "/api/v1"
+PORTFOLIO = f"{API}/portfolios/{{portfolio_id}}"
 PUBLIC = {
     ("GET", f"{API}/health/live"),
     ("GET", f"{API}/health/ready"),
@@ -34,6 +35,22 @@ PERSONAL = {
     ("GET", f"{API}/market/assets/{{symbol}}"),
     ("GET", f"{API}/market/assets/{{symbol}}/bars"),
     ("GET", f"{API}/news"),
+    ("GET", f"{API}/users/me/dashboard"),
+    ("PUT", f"{API}/users/me/dashboard"),
+    # Portfolio addresses only reach the caller's own portfolios.
+    ("GET", f"{API}/portfolios"),
+    ("POST", f"{API}/portfolios"),
+    ("GET", f"{PORTFOLIO}"),
+    ("PATCH", f"{PORTFOLIO}"),
+    ("GET", f"{PORTFOLIO}/performance"),
+    ("PUT", f"{PORTFOLIO}/positions/{{position_id}}/protection"),
+    ("GET", f"{PORTFOLIO}/orders"),
+    ("POST", f"{PORTFOLIO}/orders"),
+    ("POST", f"{PORTFOLIO}/orders/preview"),
+    ("POST", f"{PORTFOLIO}/orders/{{order_id}}/cancel"),
+    ("GET", f"{PORTFOLIO}/transactions"),
+    ("GET", f"{PORTFOLIO}/risk"),
+    ("POST", f"{PORTFOLIO}/reset"),
 }
 
 

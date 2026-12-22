@@ -86,3 +86,15 @@ summary { cursor: pointer; color: var(--accent); }
 /* The chart library builds its layout with a table. */
 .chart table { background: none; border: 0; }
 .chart td { padding: 0; border: 0; }
+.card h3 { margin: 0; font-size: 1rem; }
+.wide { grid-column: 1 / -1; }
+.picker { display: inline-block; margin-bottom: 0.75rem; }
+.key { display: inline-block; width: 1rem; height: 3px; vertical-align: middle; }
+.key-value { background: light-dark(#2a78d6, #5b9ef0); }
+.key-benchmark { background: light-dark(#7a8494, #8b96a6); }
+.exposure { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; padding: 0.4rem 0; }
+.bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: light-dark(#2a78d6, #5b9ef0); }
+.bar > .over { background: var(--bad); }
+.panels { grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); }
+.exposure .number { white-space: normal; }

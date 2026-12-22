@@ -46,9 +46,10 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     response = await send(path, options);
   }
   if (response.status === 204) return undefined as T;
-  const body: unknown = await response.json().catch(() => null);
-  if (body !== null && (response.ok || options.accept?.includes(response.status))) return body as T;
-  const error = (body as ErrorBody | null)?.error;
+  const body: unknown = await response.json().catch(() => undefined);
+  // "null" is a normal answer. Undefined means that the answer is not JSON.
+  if (body !== undefined && (response.ok || options.accept?.includes(response.status))) return body as T;
+  const error = (body as ErrorBody | null | undefined)?.error;
   throw new ApiError(
     response.status,
     error?.code ?? "unexpected",

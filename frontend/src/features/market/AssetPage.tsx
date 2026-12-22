@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { useAuth } from "../auth/AuthContext";
 import { ArticleList } from "../news/ArticleList";
+import { OrderTicket } from "../orders/OrderTicket";
 import { useAssetDetails, useBars, useMarket, type AssetDetails, type Bar } from "./api";
 import { Chart } from "./Chart";
 import { Change, ClockBanner, decimals, formatDate, formatPrice, SimulatedNotice, Source } from "./format";
@@ -75,6 +77,7 @@ export function AssetPage() {
   const symbol = (useParams().symbol ?? "").toUpperCase();
   const [days, setDays] = useState(365);
   const [hovered, setHovered] = useState<string | null>(null);
+  const { can } = useAuth();
   const market = useMarket();
   const clock = market.data?.clock;
   const marketDate = clock?.market_time.slice(0, 10);
@@ -132,7 +135,7 @@ export function AssetPage() {
         kind={kind}
         digits={decimals(quote.asset_class)}
         height={380}
-        period={history.isPlaceholderData ? null : `${symbol} ${days}`}
+        period={history.data && !history.isPlaceholderData ? `${symbol} ${days}` : null}
         onHover={onHover}
       />
       <p className="muted">
@@ -167,6 +170,7 @@ export function AssetPage() {
           </table>
         </div>
       </details>
+      {can("trading.use") && <OrderTicket quote={quote} marketTime={clock.market_time} />}
       {details.data.bond && <Bond bond={details.data.bond} />}
       <Accounts accounts={details.data.accounts} />
       {quote.asset_class !== "bond" && (

@@ -7,6 +7,7 @@ from app.core.permissions import ClientIp, CurrentUser, Permission, require
 from app.modules.users import service
 from app.modules.users.models import User
 from app.modules.users.schemas import (
+    DashboardLayout,
     PermissionRead,
     ProfileRead,
     ProfileUpdate,
@@ -31,6 +32,20 @@ def read_profile(user: CurrentUser) -> ProfileRead:
 @router.put("/users/me")
 def update_profile(data: ProfileUpdate, user: CurrentUser, session: SessionDep) -> ProfileRead:
     return service.to_profile(service.update_profile(session, user, data))
+
+
+@router.get("/users/me/dashboard")
+def read_dashboard(user: CurrentUser) -> DashboardLayout | None:
+    """Empty until the user changes the default layout."""
+    return DashboardLayout(**user.dashboard_config) if user.dashboard_config else None
+
+
+@router.put("/users/me/dashboard")
+def save_dashboard(
+    data: DashboardLayout, user: CurrentUser, session: SessionDep
+) -> DashboardLayout:
+    service.save_dashboard(session, user, data.panels)
+    return data
 
 
 @router.get("/users")

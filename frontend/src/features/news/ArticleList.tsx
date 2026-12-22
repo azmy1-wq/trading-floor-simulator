@@ -15,17 +15,15 @@ interface Article {
   symbols: string[];
 }
 
-const PAGE = 20;
-
-export function ArticleList({ symbol }: { symbol?: string }) {
+export function ArticleList({ symbol, pageSize = 20 }: { symbol?: string; pageSize?: number }) {
   const { can } = useAuth();
   const queryClient = useQueryClient();
   const articles = useInfiniteQuery({
-    queryKey: ["news", symbol ?? ""],
+    queryKey: ["news", symbol ?? "", pageSize],
     queryFn: ({ pageParam }) =>
-      api<Article[]>(`/news?limit=${PAGE}&offset=${pageParam}${symbol ? `&symbol=${encodeURIComponent(symbol)}` : ""}`),
+      api<Article[]>(`/news?limit=${pageSize}&offset=${pageParam}${symbol ? `&symbol=${encodeURIComponent(symbol)}` : ""}`),
     initialPageParam: 0,
-    getNextPageParam: (last, pages) => (last.length === PAGE ? pages.length * PAGE : undefined),
+    getNextPageParam: (last, pages) => (last.length === pageSize ? pages.length * pageSize : undefined),
   });
   const change = useMutation({
     mutationFn: ({ id, is_visible }: Pick<Article, "id" | "is_visible">) =>

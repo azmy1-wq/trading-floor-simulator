@@ -11,7 +11,7 @@ from app.modules.market.models import (
     PriceBar,
 )
 from app.modules.news.models import NewsArticle
-from tests.market.conftest import FakeSources
+from tests.market.fake_sources import FakeSources
 
 
 def count(session: Session, table: type[Base]) -> int:

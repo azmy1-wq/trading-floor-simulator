@@ -8,7 +8,7 @@ from app.core.errors import ConflictError
 from app.modules.market import replay, service
 from app.modules.market.models import Asset, LatestQuote, PriceBar
 from app.modules.parameters.models import SystemParameter
-from tests.market.conftest import FakeSources
+from tests.market.fake_sources import FakeSources
 
 
 def stored_bars(session: Session, symbol: str) -> list[PriceBar]:

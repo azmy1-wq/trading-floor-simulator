@@ -18,6 +18,7 @@ from app.core.database import get_engine
 from app.modules import models  # noqa: F401  (registers every table)
 from app.modules.jobs import service as jobs
 from app.modules.market import importer, replay
+from app.modules.orders import service as orders
 from app.modules.parameters.service import get_decimal
 
 logger = logging.getLogger("app.worker")
@@ -34,7 +35,8 @@ def play_market(session: Session) -> float:
     jobs.beat(session)
     seconds = float(get_decimal(session, "market.step_seconds"))
     started = time.monotonic()
-    replay.advance(session)
+    if replay.advance(session):
+        orders.process_market(session)
     return max(0.0, seconds - (time.monotonic() - started))
 
 

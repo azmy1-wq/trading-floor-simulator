@@ -6,19 +6,23 @@ import { useAuth } from "./features/auth/AuthContext";
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { RequireAccess } from "./features/auth/RequireAccess";
 import { SignInPage } from "./features/auth/SignInPage";
+import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { AssetPage } from "./features/market/AssetPage";
 import { DataPage } from "./features/market/DataPage";
 import { EconomyPage } from "./features/market/EconomyPage";
 import { MarketPage } from "./features/market/MarketPage";
 import { NewsPage } from "./features/news/NewsPage";
 import { ParametersPage } from "./features/parameters/ParametersPage";
+import { PortfolioPage } from "./features/portfolio/PortfolioPage";
 import { ProfilePage } from "./features/profile/ProfilePage";
+import { RiskPage } from "./features/risk/Risk";
 import { SystemPage } from "./features/system/SystemPage";
 import { AppShell } from "./layout/AppShell";
 
 function StartPage() {
   const { can } = useAuth();
-  return <Navigate to={can("market.read") ? "/market" : "/profile"} replace />;
+  const start = can("trading.use") ? "/dashboard" : can("market.read") ? "/market" : "/profile";
+  return <Navigate to={start} replace />;
 }
 
 function NotFound() {
@@ -42,6 +46,14 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <StartPage /> },
           { path: "profile", element: <ProfilePage /> },
+        ],
+      },
+      {
+        element: <RequireAccess permission="trading.use" />,
+        children: [
+          { path: "dashboard", element: <DashboardPage /> },
+          { path: "portfolio", element: <PortfolioPage /> },
+          { path: "risk", element: <RiskPage /> },
         ],
       },
       {
