@@ -7,6 +7,7 @@ models in `app/modules/models.py` so that Alembic can see its tables.
 from fastapi import APIRouter
 
 from app.modules.actuarial.router import router as actuarial_router
+from app.modules.admin.router import router as admin_router
 from app.modules.agent.router import router as agent_router
 from app.modules.analysis.router import router as analysis_router
 from app.modules.audit.router import router as audit_router
@@ -40,6 +41,7 @@ api_router.include_router(system_router)
 api_router.include_router(auth_router)
 api_router.include_router(users_router)
 api_router.include_router(audit_router)
+api_router.include_router(admin_router)
 api_router.include_router(parameters_router)
 api_router.include_router(live_router)
 api_router.include_router(market_router)

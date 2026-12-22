@@ -15,6 +15,7 @@ export const navigation: { path: string; label: string; permission?: string }[] 
   { path: "/economy", label: "Economy", permission: "market.read" },
   { path: "/news", label: "News", permission: "market.read" },
   { path: "/parameters", label: "Parameters", permission: "parameters.read" },
+  { path: "/admin/overview", label: "Supervision", permission: "platform.supervise" },
   { path: "/admin/users", label: "Users", permission: "users.manage" },
   { path: "/admin/roles", label: "Roles", permission: "roles.manage" },
   { path: "/admin/audit", label: "Audit", permission: "audit.read" },

@@ -1005,3 +1005,57 @@ test("lets an administrator change a course", async () => {
     exercise: { ...stored.exercise, rules: [{ name: "max_position", level: 0.3 }] },
   }]);
 });
+
+const supervisor: Answer = [200, { ...signedIn, user: { ...user, permissions: ["platform.supervise"] } }];
+
+test("shows the activity and the state of the platform", async () => {
+  serve({
+    "POST /auth/refresh": supervisor,
+    "GET /admin/supervision": [200, {
+      users: { total: 12, locked: 1, new_this_week: 3, seen_this_week: 7 },
+      activities: [{ name: "refused_orders", total: 9, this_week: 4 }],
+      days: [{ day: "2026-12-21", orders: 0, simulations: 0 }, { day: "2026-12-22", orders: 6, simulations: 2 }],
+      platform: {
+        worker_is_running: false, market_date: "2026-02-03", database_bytes: 52428800, simulated_assets: 2, assets: 20, waiting_jobs: 0,
+        failed_jobs_this_week: 1, models: [{ name: "Trend", version: 2, created_at: "2026-12-22T10:00:00Z", is_synthetic: false }],
+        jobs: [{ id: 1, job_type: "ml.update", status: "failed", created_at: "2026-12-22T10:00:00Z", seconds: 2.5, error: "No price" }],
+      },
+    }],
+  });
+  open("/admin/overview");
+  expect(await screen.findByRole("row", { name: "Orders refused by the risk check 4 9" })).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: /^22 Dec 2026 6 2$/ })).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: /Worker To check Stopped/ })).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: "Prices To check 18 of 20 assets have real prices" })).toBeInTheDocument();
+  expect(screen.getByText("No price")).toBeInTheDocument();
+});
+
+test("deletes a saved simulation only after a confirmation", async () => {
+  const line = { username: "sami", created_at: "2026-12-22T10:00:00Z", details: [{ label: "Momentum", value: "+3.0%" }] };
+  let items = [
+    { ...line, kind: "strategy", id: 4, title: "AAPL", summary: "Best: Momentum" },
+    { ...line, kind: "recommendation", id: 4, title: "Cautious profile", summary: "Accepted" },
+  ];
+  const list = "GET /admin/supervision/results?";
+  const calls = serve({
+    "POST /auth/refresh": supervisor,
+    [`${list}offset=0&limit=25`]: () => [200, { total: items.length, items }],
+    [`${list}kind=strategy&offset=0&limit=25`]: () => [200, { total: 1, items: items.slice(0, 1) }],
+    "DELETE /admin/supervision/results/strategy/4": () => {
+      items = items.slice(1);
+      return [200, null];
+    },
+  });
+  open("/admin/overview/results");
+  expect(await screen.findByText("1 to 2 of 2")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: /^Delete/ })).toHaveLength(1);
+  fireEvent.change(screen.getByLabelText("Type"), { target: { value: "strategy" } });
+  expect(await screen.findByText("1 to 1 of 1")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Type"), { target: { value: "" } });
+  await screen.findByText("1 to 2 of 2");
+  fireEvent.click(screen.getByRole("button", { name: "Delete strategy test 4" }));
+  expect(calls.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Confirm: delete strategy test 4" }));
+  expect(await screen.findByText("1 to 1 of 1")).toBeInTheDocument();
+  expect(screen.queryByText("AAPL")).not.toBeInTheDocument();
+});

@@ -2,7 +2,7 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D9, learning.** Users follow short courses with quizzes, practise with virtual money, live market crises week by week and compare their results in challenges. They let an agent trade by itself in a separate portfolio, read why it decided, judge it and try its settings on past prices. They ask for a better split of their own portfolio, and accept or refuse it. They train a pricing model on real motor insurance contracts, calculate and explain the premium of a driver, simulate the insurer's results and estimate claims reserves. They put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
+**Current phase: D10, administration and delivery.** Every phase is built. Users follow short courses with quizzes, practise with virtual money, live market crises week by week and compare their results in challenges. They let an agent trade by itself in a separate portfolio, read why it decided, judge it and try its settings on past prices. They ask for a better split of their own portfolio, and accept or refuse it. They train a pricing model on real motor insurance contracts, calculate and explain the premium of a driver, simulate the insurer's results and estimate claims reserves. They put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators follow the use of the platform, the results of the users and the state of the system. They import data, choose what is shown and control the simulated market.
 
 ## Start
 
@@ -21,9 +21,23 @@ The API documentation is at <http://localhost:8000/api/docs>. Stop with `Ctrl+C`
 
 1. Create an account in the application.
 2. In a second terminal: `docker compose exec backend python -m app.cli make-admin YOUR_USERNAME`
-3. Reload the page. The menu now shows *Users*, *Roles*, *Audit*, *Data* and *Content*. The *AI models* page has a *Train again* button, and the shared stress scenarios can be changed.
+3. Reload the page. The menu now shows *Supervision*, *Users*, *Roles*, *Audit*, *Data* and *Content*. The *AI models* page has a *Train again* button, and the shared stress scenarios can be changed.
 
 Later administrators are named from the *Users* screen.
+
+The user guide, in French, is in [docs/guide-utilisateur.md](docs/guide-utilisateur.md).
+
+## Save and restore
+
+**Save.** `docker compose run --rm backup` writes one file in the `backups` folder. It holds the database and the secret that decrypts emails and names, so keep it in a safe place and never publish it.
+
+**Restore.** This replaces all the current data.
+
+1. `docker compose stop backend worker`
+2. `docker compose run --rm backup restore FILE`, with the name of a file of the `backups` folder.
+3. `docker compose up -V`
+
+The current data is replaced only once the backup is entirely loaded, so a damaged file changes nothing. The version of the application must be the one that made the backup, or a later one. To move to another computer, copy the application with its `.env` and the backup, then restore: the containers do not need to exist before.
 
 ## Check
 
@@ -229,6 +243,16 @@ One line of business: motor third-party liability, the damage a driver causes to
 
 **Limits.** The weekly changes of the invented scenarios are examples chosen by hand, not estimates. One scenario is a single path: success can be luck.
 
+## Supervision
+
+The *Supervision* page is for administrators.
+
+- **Statistics**: accounts, activity of each day, use of each feature, state of the worker, prices, models and long tasks.
+- **Performance of users**: value and return of the personal portfolios, orders, learning. Emails and full names are never shown.
+- **Simulation results**: strategy tests, stress tests, insurance premiums, market scenarios and recommendations of all users. An administrator can delete them, except recommendations. The deletion is recorded in the audit trail.
+
+An account counts as active when it opened or renewed a session in the last seven days. Values are sorted in memory, which suits a school or a small company, not thousands of accounts.
+
 ## Organisation
 
 ```
@@ -242,6 +266,7 @@ backend/
     system/          health of the platform
     auth/            registration, sign-in, sessions
     users/           profiles, roles, permissions
+    admin/           supervision: statistics, performance of users, saved simulations
     audit/           record of important operations
     parameters/      simulation settings
     market/          assets, prices, economy, replay, live quotes
@@ -272,6 +297,8 @@ frontend/src/
   features/          one folder per module
   routes.tsx         screens
   navigation.ts      menu entries
+scripts/backup.sh    save and restore
+docs/                user guide, in French
 ```
 
 A module contains `models.py` (tables), `schemas.py` (API input and output), `service.py` (business rules) and `router.py` (addresses). Rules stay in `service.py`, so that the API, the worker and the trading agent share them.
@@ -289,7 +316,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0011 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0012 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

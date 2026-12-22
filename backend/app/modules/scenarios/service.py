@@ -78,7 +78,7 @@ def _weeks(items: Sequence[dict[str, float | str]]) -> list[Week]:
     return [Week.model_validate(item) for item in items]
 
 
-def _judge(run: ScenarioRun) -> Outcome:
+def judge_run(run: ScenarioRun) -> Outcome:
     splits = [Split.model_validate(split) for split in run.splits]
     return game.judge(_weeks(run.weeks), splits, run.initial_cash, run.cost_rate)
 
@@ -94,7 +94,7 @@ def list_scenarios(session: Session, user: User) -> list[ScenarioRead]:
         select(MarketScenario).where(MarketScenario.is_published).order_by(MarketScenario.id)
     ):
         played = runs.get(scenario.id, [])
-        outcomes = [_judge(run) for run in played if run.finished_at]
+        outcomes = [judge_run(run) for run in played if run.finished_at]
         result.append(
             ScenarioRead.model_validate(
                 {
@@ -180,7 +180,7 @@ def _to_read(run: ScenarioRun) -> RunRead:
             "splits": splits,
             "values": [round(value, 2) for value in values],
             "cost_rate": run.cost_rate,
-            "outcome": _judge(run) if is_over else None,
+            "outcome": judge_run(run) if is_over else None,
             "first_day": run.first_day if is_over else None,
             "last_day": run.last_day if is_over else None,
         }

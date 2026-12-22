@@ -1,0 +1,104 @@
+# Guide d'utilisation
+
+Ce guide présente chaque page de l'application. Les noms des pages et des boutons sont en anglais, comme à l'écran. L'installation est expliquée dans le [README](../README.md).
+
+Tout l'argent est virtuel. Le marché rejoue des jours passés comme s'ils se déroulaient en direct : un jour de marché dure deux minutes. Les résultats sont un exercice, pas un conseil d'investissement.
+
+## Commencer
+
+1. Ouvrez <http://localhost:5173> et créez un compte. Le mot de passe est haché, donc impossible à relire. L'e-mail et le nom complet sont chiffrés dans la base.
+2. Sur **Dashboard**, créez votre premier portefeuille. Il reçoit 100 000 $ virtuels.
+3. Ouvrez **Learn** et commencez par le cours *Your first trades*.
+
+Après cinq mots de passe faux, le compte est bloqué pendant quinze minutes. Votre nom d'utilisateur, en haut à droite, ouvre votre profil et le changement de mot de passe.
+
+## Acheter et vendre
+
+| Je veux | Où aller |
+|---|---|
+| Voir les prix, un graphique, les comptes d'une société | **Market**, puis le nom de l'actif |
+| Acheter ou vendre | Page de l'actif, partie *Trade* |
+| Voir mes positions et mon historique | **Portfolio** |
+| Vendre automatiquement si le prix baisse ou monte | **Portfolio**, bouton de vente automatique de la position |
+| Mesurer mon risque | **Risk** |
+| Choisir les panneaux de ma page d'accueil | **Dashboard**, puis *Customise this page* |
+
+**Passer un ordre**
+
+1. Choisissez le portefeuille, l'opération, la quantité et le type d'ordre.
+2. Cliquez sur *Check the order*. L'application montre le prix, les frais et le contrôle du risque.
+3. Confirmez. Un ordre au prix du marché passe tout de suite. Un ordre à cours limité attend votre prix.
+
+Un achat est refusé s'il dépasse vos liquidités, 25 % dans un actif, 60 % dans une classe d'actifs, ou 5 % de Value at Risk pour un jour. Une vente n'est jamais refusée à cause du risque.
+
+Un stop-loss limite la perte, sans garantir le prix : après une forte chute, la vente se fait au prix du moment.
+
+## Apprendre
+
+- **Courses** : des leçons courtes, un quiz, et parfois un exercice noté sur un vrai portefeuille. Il faut 75 % de bonnes réponses.
+- **Market scenarios** : une crise vécue semaine par semaine. Avant chaque semaine, vous partagez votre argent entre actions, obligations, or et liquidités.
+- **Challenges** : tout le monde part avec la même somme, et le meilleur rendement gagne.
+
+## Analyser
+
+- **Page d'un actif** : moyennes mobiles, RSI, MACD, ratios financiers, prédiction et explication, jours inhabituels, nouvelles.
+- **Strategies** : testez jusqu'à quatre stratégies sur des prix passés, aux mêmes conditions. *Buy and hold* sert de référence.
+- **Predictions** : la probabilité de hausse de chaque actif dans cinq jours de marché. Un avertissement s'affiche quand le modèle ne fait pas mieux qu'une réponse constante.
+- **AI models** : la qualité, les variables et les versions de chaque modèle.
+- **Economy** et **News** : chiffres économiques, articles et tonalité.
+
+**Lire une explication.** On part de la réponse moyenne du modèle. Chaque barre montre combien une variable ajoute ou enlève. L'explication décrit le modèle, pas la cause du mouvement des prix.
+
+## Utiliser l'agent et les recommandations
+
+- **Agent** : il possède son propre portefeuille et décide au début de chaque jour de marché. *Explain* montre les conditions et les variables d'une décision, que vous pouvez noter. *Test these settings on past prices* compare vos réglages à deux portefeuilles qui ne vendent jamais.
+- **Recommendations** : choisissez un profil, prudent, équilibré ou audacieux. Rien n'est acheté ni vendu avant votre accord.
+
+## Tester des banques
+
+1. Ouvrez **Stress tests**, choisissez des banques et des scénarios, ou écrivez le vôtre.
+2. Lancez le test. Les tableaux et les graphiques comparent chaque indicateur avant et après trois ans de crise.
+3. Lisez les explications : quel choc a le plus d'effet, pourquoi deux banques réagissent différemment, et ce qui sépare banques conventionnelles et non conventionnelles.
+
+Une étoile marque un chiffre estimé. Deux banques d'exemple sont inventées, pour comparer les deux modèles à bilan égal.
+
+## Calculer une assurance
+
+1. **Insurance**, *Models and products* : choisissez les variables et entraînez un modèle, puis créez un produit avec sa franchise, son plafond et ses marges.
+2. *Premium of a driver* : décrivez un conducteur. L'application donne la prime, la probabilité d'un sinistre et l'effet de chaque variable, puis simule le résultat de l'assureur.
+3. *Claims reserves* : estimez ce qui reste à payer avec la méthode Chain Ladder.
+
+## Administrer
+
+Ces pages n'apparaissent que pour un administrateur.
+
+| Page | Ce qu'on y fait |
+|---|---|
+| **Supervision** | Statistiques, état de la plateforme, performance des utilisateurs, simulations enregistrées |
+| **Users** et **Roles** | Changer un rôle, bloquer un compte, choisir les droits de chaque rôle |
+| **Audit** | Lire les opérations importantes. Personne ne peut les modifier |
+| **Data** | Importer les données, afficher ou cacher un actif, mettre le marché en pause ou le relancer |
+| **Content** | Écrire les cours, les quiz, les exercices, les scénarios de marché et les défis |
+| **Parameters** | Changer les frais, les limites de risque et la vitesse du marché |
+| **AI models** | Relancer un entraînement, revenir à une version précédente |
+| **Stress tests** | Modifier les scénarios partagés |
+
+Pour nommer le premier administrateur, tapez dans un terminal, dans le dossier de l'application :
+
+```
+docker compose exec backend python -m app.cli make-admin VOTRE_NOM
+```
+
+## Sauvegarder
+
+Avec l'application démarrée, dans un second terminal : `docker compose run --rm backup`. Le fichier apparaît dans le dossier `backups`. Il contient toutes les données et le secret qui les déchiffre : gardez-le dans un endroit sûr. Pour restaurer, suivez la partie *Save and restore* du README.
+
+## En cas de problème
+
+| Ce que vous voyez | Que faire |
+|---|---|
+| La page ne s'ouvre pas | Vérifiez que Docker Desktop est démarré, puis `docker compose up -V` |
+| *Copy .env.example to .env first* | Tapez `cp .env.example .env` |
+| Les prix ne bougent plus | **System status** : si le *Worker* est arrêté, tapez `docker compose restart worker`. Vérifiez aussi que le marché n'est pas en pause dans **Data** |
+| Des prix marqués *Simulated* | Le téléchargement a échoué. Relancez l'import dans **Data**, avec une connexion Internet |
+| *The models are being trained* | Attendez une minute après le premier import |

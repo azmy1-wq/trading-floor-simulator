@@ -68,6 +68,24 @@ services:
       backend:
         condition: service_healthy
 
+  # Started by hand only: docker compose run --rm backup
+  backup:
+    image: postgres:17-alpine
+    profiles: ["tools"]
+    entrypoint: ["sh", "/scripts/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+      - app_keys:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db_data:
   app_keys:

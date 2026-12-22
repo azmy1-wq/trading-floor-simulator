@@ -1,6 +1,9 @@
 import { Link, Navigate, type RouteObject } from "react-router";
 import { RolesPage } from "./features/admin-roles/RolesPage";
 import { UsersPage } from "./features/admin-users/UsersPage";
+import { OverviewPage } from "./features/admin-overview/OverviewPage";
+import { PerformancePage } from "./features/admin-overview/PerformancePage";
+import { ResultsPage } from "./features/admin-overview/ResultsPage";
 import { CoursesPage } from "./features/admin-learning/CoursesPage";
 import { ManageChallengesPage } from "./features/admin-learning/ManageChallengesPage";
 import { MarketScenariosPage } from "./features/admin-learning/MarketScenariosPage";
@@ -87,6 +90,14 @@ export const routes: RouteObject[] = [
           { path: "learn/scenarios/:id", element: <RunPage /> },
           { path: "learn/challenges", element: <ChallengesPage /> },
           { path: "learn/challenges/:id", element: <ChallengePage /> },
+        ],
+      },
+      {
+        element: <RequireAccess permission="platform.supervise" />,
+        children: [
+          { path: "admin/overview", element: <OverviewPage /> },
+          { path: "admin/overview/users", element: <PerformancePage /> },
+          { path: "admin/overview/results", element: <ResultsPage /> },
         ],
       },
       {

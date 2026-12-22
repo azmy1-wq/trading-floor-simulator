@@ -167,3 +167,5 @@ caption { text-align: left; margin-bottom: 0.4rem; }
 .line-grey polyline { stroke: light-dark(#7a8494, #8b96a6); }
 .line-grey circle { fill: light-dark(#7a8494, #8b96a6); }
 .news-cell { min-width: 16rem; }
+.bar-blue { fill: light-dark(#2a78d6, #5b9ef0); }
+.bar-orange { fill: light-dark(#f47230, #e76624); }

@@ -34,6 +34,7 @@ class Permission(StrEnum):
     ACTUARIAL_USE = "actuarial.use"
     LEARNING_USE = "learning.use"
     LEARNING_MANAGE = "learning.manage"
+    PLATFORM_SUPERVISE = "platform.supervise"
     PARAMETERS_READ = "parameters.read"
     PARAMETERS_MANAGE = "parameters.manage"
 
