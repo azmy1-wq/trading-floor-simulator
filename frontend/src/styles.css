@@ -45,8 +45,8 @@ form { display: grid; gap: 1rem; margin: 1rem 0; justify-items: start; }
 .field > span { font-weight: 500; }
 form.inline { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin: 0; }
 form.inline .field { width: auto; }
-input, select, button { font: inherit; border-radius: 6px; }
-input:not([type="checkbox"]), select {
+input, select, textarea, button { font: inherit; border-radius: 6px; }
+input:not([type="checkbox"]), select, textarea {
   padding: 0.45rem 0.65rem; color: var(--text); background: var(--surface); border: 1px solid var(--muted);
 }
 input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
@@ -107,7 +107,7 @@ summary { cursor: pointer; color: var(--accent); }
 .wide-form { justify-items: stretch; }
 .wide-form > button { justify-self: start; }
 .choices { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); }
-.choices .field { margin-top: 0.5rem; }
+.choices .field { margin-top: 0.5rem; align-content: start; }
 .effect { min-width: 14rem; }
 .effect > .bar, .balance { display: inline-block; width: min(12rem, 55%); margin-right: 0.75rem; vertical-align: middle; }
 .balance { position: relative; height: 10px; border-radius: 3px; background: linear-gradient(var(--muted), var(--muted)) center / 1px 100% no-repeat, var(--line); }
@@ -138,3 +138,12 @@ legend { padding: 0 0.4rem; font-weight: 600; }
 h3 { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
 td.actions { display: table-cell; }
 td.actions button { margin: 0 0.35rem 0.35rem 0; }
+h1 + nav { margin: 0.75rem 0; }
+h1 + nav a.active { background: var(--surface); }
+caption { text-align: left; margin-bottom: 0.4rem; }
+.histogram-gain { fill: light-dark(#2a78d6, #5b9ef0); }
+.histogram-loss { fill: light-dark(#c23b22, #e8705a); }
+.histogram-key-loss { background: light-dark(#c23b22, #e8705a); }
+.histogram-zero { stroke: var(--text); stroke-dasharray: 3 3; }
+.estimated { position: relative; background: var(--page); font-style: italic; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

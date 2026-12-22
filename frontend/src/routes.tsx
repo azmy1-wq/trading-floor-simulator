@@ -10,6 +10,9 @@ import { RequireAccess } from "./features/auth/RequireAccess";
 import { SignInPage } from "./features/auth/SignInPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { StrategiesPage } from "./features/backtests/StrategiesPage";
+import { ProductsPage } from "./features/insurance/ProductsPage";
+import { QuotesPage } from "./features/insurance/QuotesPage";
+import { ReservesPage } from "./features/insurance/ReservesPage";
 import { AssetPage } from "./features/market/AssetPage";
 import { DataPage } from "./features/market/DataPage";
 import { EconomyPage } from "./features/market/EconomyPage";
@@ -74,6 +77,14 @@ export const routes: RouteObject[] = [
           { path: "stress", element: <StressPage /> },
           { path: "stress/scenarios", element: <ScenariosPage /> },
           { path: "stress/:id", element: <StressPage /> },
+        ],
+      },
+      {
+        element: <RequireAccess permission="actuarial.use" />,
+        children: [
+          { path: "insurance", element: <ProductsPage /> },
+          { path: "insurance/quotes", element: <QuotesPage /> },
+          { path: "insurance/reserves", element: <ReservesPage /> },
         ],
       },
       {

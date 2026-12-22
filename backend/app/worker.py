@@ -5,6 +5,7 @@ python -m app.worker
 
 import logging
 import signal
+import socket
 import threading
 import time
 from collections.abc import Callable
@@ -16,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_engine
 from app.modules import models  # noqa: F401  (registers every table)
+from app.modules.actuarial import importer as insurance
 from app.modules.jobs import service as jobs
 from app.modules.market import importer, replay
 from app.modules.ml import service as ml
@@ -24,7 +26,11 @@ from app.modules.parameters.service import get_decimal
 
 logger = logging.getLogger("app.worker")
 
-HANDLERS: dict[str, jobs.Handler] = {importer.JOB_TYPE: importer.run, ml.JOB_TYPE: ml.update}
+HANDLERS: dict[str, jobs.Handler] = {
+    importer.JOB_TYPE: importer.run,
+    ml.JOB_TYPE: ml.update,
+    insurance.JOB_TYPE: insurance.run,
+}
 IMPORT_INTERVAL = timedelta(hours=24)
 RETRY_INTERVAL = timedelta(minutes=30)
 ONLY_ONE_WORKER = 72_001
@@ -62,9 +68,16 @@ def schedule_models(session: Session) -> None:
         session.commit()
 
 
+def schedule_insurance(session: Session) -> None:
+    if insurance.is_due(session, RETRY_INTERVAL):
+        jobs.enqueue(session, insurance.JOB_TYPE)
+        session.commit()
+
+
 def run_jobs(session: Session) -> float:
     schedule_import(session)
     schedule_models(session)
+    schedule_insurance(session)
     return 0.0 if jobs.run_next(session, HANDLERS) else 2.0
 
 
@@ -85,6 +98,8 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     for name in (signal.SIGTERM, signal.SIGINT):
         signal.signal(name, lambda *_: stop.set())
+    # A download that receives nothing must not block the jobs for ever.
+    socket.setdefaulttimeout(60)
     # Two workers would play the market twice as fast.
     with get_engine().connect() as guard:
         guard.execute(text("SELECT pg_advisory_lock(:key)"), {"key": ONLY_ONE_WORKER})

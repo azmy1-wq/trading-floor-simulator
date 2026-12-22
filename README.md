@@ -2,7 +2,7 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D7, bank stress tests.** Users put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
+**Current phase: D8, insurance.** Users train a pricing model on real motor insurance contracts, calculate and explain the premium of a driver, simulate the insurer's results and estimate claims reserves. They put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
 
 ## Start
 
@@ -13,7 +13,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), star
 3. Start everything: `docker compose up --build -V`. The `-V` option refreshes the installed libraries and keeps your data. The first start downloads the images and takes a few minutes.
 4. Open <http://localhost:5173>.
 
-The first start then downloads six years of prices, which takes one to three minutes. The *Market* page fills in by itself.
+The first start then downloads six years of prices, which takes one to three minutes. The *Market* page fills in by itself, and the *Insurance* page a little later.
 
 The API documentation is at <http://localhost:8000/api/docs>. Stop with `Ctrl+C`. Your data stays in place. `docker compose down -v` erases it, including the key that decrypts emails and names.
 
@@ -45,6 +45,7 @@ Backend tests use a separate database, `trading_test`, recreated at each run.
 | Prices, yearly accounts, news | Yahoo Finance, through the `yfinance` library | Unofficial access, for personal and educational use. Do not redistribute the data |
 | Yields, inflation, unemployment, growth, volatility | [FRED](https://fred.stlouisfed.org), Federal Reserve Bank of St. Louis | No key needed |
 | Growth, unemployment, lending rates and bad loans of all countries, by year | [World Bank](https://data.worldbank.org) | No key needed. Used only to train the model of bad loans |
+| 678,013 motor insurance contracts and their claims (freMTPL2) | [OpenML](https://www.openml.org), data sets 41214 and 41215 | No key needed. Downloaded once. Free of rights (CC0). Published with the book *Computational Actuarial Science with R* (A. Charpentier) |
 | Accounts of four Tunisian banks | Published accounts and annual reports, copied by hand | Sources and estimates are shown on the *Stress tests* page |
 | Bonds | Calculated | Reference bonds with invented coupons, valued each day from real US yields |
 
@@ -159,6 +160,33 @@ The two example banks are invented and have the same balance sheet, so that only
 
 The assumptions are on the *Parameters* page. A saved test keeps those it used.
 
+## Insurance
+
+One line of business: motor third-party liability, the damage a driver causes to others.
+
+**Two models, chosen by the user.** A Poisson model gives the number of claims per year, and a Gamma model gives the cost of a claim. It is the usual method for motor insurance: each class of a variable multiplies the result, so the price can be read line by line. The user chooses the variables. Training takes a fraction of a second, because the contracts are first grouped by class.
+
+| Step | Rule |
+|---|---|
+| Data | 80% of the contracts to learn, 20% kept apart to judge the model |
+| Claims without payment | Left out: 9,116 contracts of the source report claims with no amount |
+| Very large claims | Counted up to €50,000 to compare drivers. The rest is shared between all contracts, so the total is respected |
+| Probability of a claim | 1 − exp(−claims per year × duration) |
+| Payment | Claim up to the limit, minus the deductible. The spread of the amounts comes from the real claims |
+| Expected claims | Expected number of claims × average payment |
+| Premium | (Expected claims + safety loading) / (1 − expenses − profit) |
+| Margin | Premiums − claims: the expected ones, and those that really happened on the 20% kept apart |
+
+**Explanation.** The premium starts from the average driver, and each variable multiplies the cost. For this kind of model, the logarithm of each factor is the exact SHAP value, so no approximation is needed.
+
+**Simulation.** The contract is played 5,000 times on many similar drivers, with amounts drawn among real claims. The result gives the risk of a loss and the capital needed to survive the worst case in 200, the level of the European rule Solvency II.
+
+**Reserves.** The Chain Ladder method, with the margin of error of Mack (1993). The test finds again the published example of Taylor and Ashe: 18,680,856 to keep, with a standard error of 2,447,095. The triangles are not linked to the motor contracts, because that data has no dates.
+
+**Quality on the real data, with all variables.** On 135,633 contracts not seen by the model, it expects 5,276 claims and 5,281 happened. The cost is 10% below what was paid: a few very large claims decide this total.
+
+**Limits.** The contracts are French and old, so the prices are not those of today. Each variable acts alone: the effect of age is the same for all vehicles. Very large claims are rare, so the capital is only an order of magnitude. Inflation, reinsurance and investment income are left out.
+
 ## Organisation
 
 ```
@@ -186,6 +214,7 @@ backend/
     explanations/    SHAP and Shapley values: why a model gave its answer
     sentiment/       tone of the news
     stress/          banks, scenarios, calculation for each category, model of bad loans
+    actuarial/       insurance: pricing models, products, simulation, reserves
     news/            articles linked to assets
     jobs/            long tasks, run by the worker
   alembic/versions/  database changes, in order
@@ -213,7 +242,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0008 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0009 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

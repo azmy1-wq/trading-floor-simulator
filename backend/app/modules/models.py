@@ -1,5 +1,6 @@
 """Imports every table so that Alembic compares the full schema."""
 
+from app.modules.actuarial import models as actuarial
 from app.modules.audit import models as audit
 from app.modules.auth import models as auth
 from app.modules.backtests import models as backtests
@@ -17,6 +18,7 @@ from app.modules.stress import models as stress
 from app.modules.users import models as users
 
 __all__ = [
+    "actuarial",
     "audit",
     "auth",
     "backtests",

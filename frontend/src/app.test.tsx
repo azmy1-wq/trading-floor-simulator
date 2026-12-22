@@ -599,3 +599,114 @@ test("writes a scenario from past crises", async () => {
     shocks: { equity_market: [30, 0, 0], gdp: [7.5, 3.8, 0] },
   }]));
 });
+
+const insuranceUser: Answer = [200, { access_token: "token", user: { ...user, permissions: ["actuarial.use"] } }];
+const pricingModel = {
+  id: 1, name: "Drivers", created_at: "2026-12-22T10:00:00Z", is_synthetic: false,
+  tariff: { base_frequency: 0.05, base_severity: 1800, frequency_factors: { driver_age: [2, 1] }, severity_factors: { driver_age: [1.1, 1] } },
+  metrics: {
+    contracts: 2000, expected_claims: 101, observed_claims: 98, expected_cost: 180000, observed_cost: 210000, explained: 0.04,
+    groups: [{ expected: 0.04, observed: 0.03 }, { expected: 0.1, observed: 0.12 }],
+  },
+};
+const product = {
+  id: 2, name: "Motor", model_id: 1, months: 12, deductible: 200, coverage_limit: null, safety: 0.05, expenses: 0.2, profit: 0.05,
+};
+const insurance = {
+  data: { description: "French contracts", contracts: 10000, claims: 500, is_synthetic: false },
+  variables: [
+    { name: "driver_age", label: "Age of the driver", classes: ["18 to 25", "26 or more"], is_choice: false },
+    { name: "fuel", label: "Fuel", classes: ["Diesel", "Regular"], is_choice: true },
+  ],
+  models: [] as unknown[], products: [] as unknown[], quotes: [] as unknown[],
+  triangles: [{ id: 1, name: "Published example", source: "Book", is_public: true }],
+};
+
+test("trains a pricing model, then saves a product and reads its margin", async () => {
+  const state = structuredClone(insurance);
+  const calls = serve({
+    "POST /auth/refresh": insuranceUser,
+    "GET /actuarial": () => [200, state],
+    "POST /actuarial/models": () => { state.models = [pricingModel]; return [201, pricingModel]; },
+    "POST /actuarial/products": () => { state.products = [product]; return [201, product]; },
+    "GET /actuarial/products/2/margins?variable=driver_age": [200, [
+      { label: "18 to 25", years: 100, premiums: 3000, flat_premiums: 1000, expected_claims: 2100, observed_claims: 2500 },
+    ]],
+  });
+  open("/insurance");
+  fireEvent.click(await screen.findByLabelText("Fuel"));
+  fireEvent.click(screen.getByRole("button", { name: "Train the model" }));
+  expect(await screen.findByText(/the model expects 101 claims/)).toHaveTextContent("98 happened");
+  expect(bodies(calls, "/actuarial/models")).toEqual([{ name: "All variables", variables: ["driver_age"] }]);
+  fireEvent.change(screen.getByLabelText(/^Deductible/), { target: { value: "200" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save the product" }));
+  // One price for everyone loses money on young drivers.
+  expect((await screen.findAllByText("−€1,500"))[0]).toHaveClass("down");
+  expect(bodies(calls, "/actuarial/products")).toEqual([{
+    name: "Motor liability", model_id: 1, months: 12, deductible: 200, coverage_limit: null, safety: 0.05, expenses: 0.2, profit: 0.05,
+  }]);
+});
+
+test("explains a premium and simulates the insurer's results", async () => {
+  const quote = {
+    id: 7, product_id: 2, product: "Motor", created_at: "2026-12-22T10:00:00Z",
+    profile: { driver_age: 20, bonus_malus: 100, vehicle_age: 3, vehicle_power: 6, fuel: "Regular", area: "D" },
+    price: {
+      yearly_frequency: 0.1, claim_probability: 0.095, payment_probability: 0.09, average_claim: 2000, average_payment: 1800,
+      expected_claims: 180, safety: 9, expenses: 50.4, profit: 12.6, premium: 252,
+    },
+    average_cost: 100, factors: [{ name: "driver_age", label: "Age of the driver", factor: 2 }],
+  };
+  const state = structuredClone({ ...insurance, models: [pricingModel], products: [product] });
+  const result = {
+    contracts: 10000, charged: 252, years: 5000, premiums: 2520000, expenses: 504000, expected_claims: 1800000,
+    average_claims: 1801000, worst_claims: 2400000, loss_probability: 0.12, capital: 384000, edges: [-400000, 0, 400000], counts: [600, 4400],
+  };
+  const calls = serve({
+    "POST /auth/refresh": insuranceUser,
+    "GET /actuarial": () => [200, state],
+    "POST /actuarial/quotes": () => { state.quotes = [quote]; return [201, quote]; },
+    "GET /actuarial/quotes/7/simulation?contracts=10000&premium=252": [200, result],
+    "GET /actuarial/quotes/7/simulation?contracts=10000&premium=200": [200, { ...result, loss_probability: 0.61 }],
+  });
+  open("/insurance/quotes");
+  fireEvent.change(await screen.findByLabelText(/Age of the driver/), { target: { value: "20" } });
+  expect(screen.getByText("Not used by the model of this product")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Calculate the premium" }));
+  expect(await screen.findByRole("heading", { name: "“Motor”: €252.00" })).toBeInTheDocument();
+  expect(bodies(calls, "/actuarial/quotes")).toEqual([{ product_id: 2, profile: { driver_age: 20, fuel: "Diesel" } }]);
+  expect(screen.getByText(/×2.00/)).toHaveClass("down");
+  expect(await screen.findByText("12.0%")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Price charged (€)"), { target: { value: "200" } });
+  fireEvent.click(screen.getByRole("button", { name: "Simulate" }));
+  expect(await screen.findByText("61.0%")).toBeInTheDocument();
+});
+
+test("reads a claims triangle and accepts one pasted from Excel", async () => {
+  const triangle = {
+    ...insurance.triangles[0], first_year: 1, amounts: [[100, 150, 165], [200, 300], [100]],
+    reserve: {
+      factors: [1.5, 1.1], completed: [[100, 150, 165], [200, 300, 330], [100, 150, 165]],
+      paid: [165, 300, 100], final: [165, 330, 165], reserves: [0, 30, 65], total: 95, error: 10,
+    },
+  };
+  const calls = serve({
+    "POST /auth/refresh": insuranceUser,
+    "GET /actuarial": [200, insurance],
+    "GET /actuarial/triangles/1": [200, triangle],
+    "POST /actuarial/triangles": [201, triangle],
+  });
+  open("/insurance/reserves");
+  expect(await screen.findByRole("heading", { name: "Published example: 95 to keep" })).toBeInTheDocument();
+  expect(screen.getByText(/The usual error/)).toHaveTextContent("11% of it");
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mine" } });
+  const amounts = screen.getByLabelText(/^Total paid so far/);
+  fireEvent.change(amounts, { target: { value: "10 abc" } });
+  fireEvent.click(screen.getByRole("button", { name: "Calculate the reserve" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Write only numbers");
+  fireEvent.change(amounts, { target: { value: "100,5\t150\t160\n120\t180\n130\n" } });
+  fireEvent.click(screen.getByRole("button", { name: "Calculate the reserve" }));
+  await waitFor(() => expect(bodies(calls, "/actuarial/triangles")).toEqual([
+    { name: "Mine", first_year: 2022, amounts: [[100.5, 150, 160], [120, 180], [130]] },
+  ]));
+});
