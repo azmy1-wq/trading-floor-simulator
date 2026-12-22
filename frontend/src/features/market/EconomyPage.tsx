@@ -1,15 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FormMessage } from "../../lib/forms";
 import { useEconomy, type Series } from "./api";
-import { Chart } from "./Chart";
+import { Chart, type Line } from "./Chart";
 import { formatDate, Source } from "./format";
 import { PeriodPicker } from "./PeriodPicker";
 
 function SeriesCard({ series, period }: { series: Series; period: string | null }) {
   const last = series.observations.at(-1);
-  const bars = series.observations.map(({ date, value }) => ({
-    date, open: value, high: value, low: value, close: value, volume: null,
-  }));
+  const lines = useMemo<Line[]>(() => [{ tone: "blue", points: series.observations }], [series]);
   return (
     <article className="card">
       <h2>{series.name}</h2>
@@ -21,7 +19,7 @@ function SeriesCard({ series, period }: { series: Series; period: string | null 
       ) : (
         <p className="muted">No value in this period.</p>
       )}
-      <Chart label={series.name} bars={bars} kind="line" digits={2} height={170} period={period} logo={false} />
+      <Chart label={series.name} lines={lines} digits={2} height={170} period={period} logo={false} />
       <p className="muted">Source: <Source value={series.source} /> ({series.code})</p>
     </article>
   );

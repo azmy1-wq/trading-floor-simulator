@@ -68,7 +68,10 @@ export function OpenPositions({ portfolio, editable = false }: { portfolio: Port
                   <td className="number">{formatQuantity(item.quantity)}</td>
                   {editable && <td className="number">{price(item.average_cost)}</td>}
                   <td className="number">{price(item.price)}</td>
-                  <td className="number">{money(item.value)}</td>
+                  <td className="number">
+                    {money(item.value)}
+                    {item.accrued_interest > 0 && <small className="muted">incl. {money(item.accrued_interest)} interest</small>}
+                  </td>
                   <td className="number">{percent(item.value / portfolio.total_value)}</td>
                   <td className="number"><Gain value={item.unrealised_pnl} /></td>
                   {editable && <td className="number">{price(item.stop_loss)}</td>}
@@ -89,6 +92,12 @@ export function OpenPositions({ portfolio, editable = false }: { portfolio: Port
           </tbody>
         </table>
       </div>
+      {portfolio.open_positions.some(({ accrued_interest: interest }) => interest > 0) && (
+        <p className="muted">
+          Bonds: the price leaves out the interest earned since the last coupon, as on real markets. The value and the
+          average cost include it.
+        </p>
+      )}
       {editable && position && (
         <div className="card spaced">
           <h3>Automatic sale of {position.symbol}</h3>

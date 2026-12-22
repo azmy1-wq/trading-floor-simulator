@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { FormMessage } from "../../lib/forms";
-import { Chart } from "../market/Chart";
+import { Chart, Key, type Line } from "../market/Chart";
 import { formatDate } from "../market/format";
 import { usePortfolioData, type PerformancePoint } from "./api";
 import { money } from "./format";
@@ -9,13 +9,12 @@ export function Performance({ id, marketTime }: { id: number; marketTime: string
   const { data, error, isPending } = usePortfolioData<PerformancePoint[]>(id, "/performance", marketTime);
   const [hovered, setHovered] = useState<string | null>(null);
   const onHover = useCallback((date: string | null) => setHovered(date), []);
-  const lines = useMemo(() => {
-    const line = (date: string, value: number) =>
-      ({ date, open: value, high: value, low: value, close: value, volume: null });
-    return {
-      value: (data ?? []).map((point) => line(point.date, point.value)),
-      benchmark: (data ?? []).flatMap((point) => (point.benchmark === null ? [] : [line(point.date, point.benchmark)])),
-    };
+  const lines = useMemo<Line[]>(() => {
+    const points = data ?? [];
+    return [
+      { tone: "grey", points: points.flatMap(({ date, benchmark }) => (benchmark === null ? [] : [{ date, value: benchmark }])) },
+      { tone: "blue", points },
+    ];
   }, [data]);
 
   if (isPending) return <p role="status">Loading…</p>;
@@ -31,12 +30,12 @@ export function Performance({ id, marketTime }: { id: number; marketTime: string
   return (
     <>
       <p className="legend">
-        {formatDate(shown.date)}: <span className="key key-value" /> portfolio {money(shown.value)}
-        {shown.benchmark !== null && <>, <span className="key key-benchmark" /> S&amp;P 500 fund {money(shown.benchmark)}</>}
+        {formatDate(shown.date)}: <Key tone="blue" /> portfolio {money(shown.value)}
+        {shown.benchmark !== null && <>, <Key tone="grey" /> S&amp;P 500 fund {money(shown.benchmark)}</>}
       </p>
       <Chart
         label="Value of the portfolio, compared with the same money invested in the S&P 500 fund"
-        bars={lines.value} comparison={lines.benchmark} kind="line" digits={0} height={260}
+        lines={lines} digits={0} height={260}
         period={`${id} ${data.length}`} onHover={onHover}
       />
       <p className="muted">

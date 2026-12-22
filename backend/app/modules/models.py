@@ -2,6 +2,7 @@
 
 from app.modules.audit import models as audit
 from app.modules.auth import models as auth
+from app.modules.backtests import models as backtests
 from app.modules.jobs import models as jobs
 from app.modules.market import models as market
 from app.modules.news import models as news
@@ -10,4 +11,15 @@ from app.modules.parameters import models as parameters
 from app.modules.portfolio import models as portfolio
 from app.modules.users import models as users
 
-__all__ = ["audit", "auth", "jobs", "market", "news", "orders", "parameters", "portfolio", "users"]
+__all__ = [
+    "audit",
+    "auth",
+    "backtests",
+    "jobs",
+    "market",
+    "news",
+    "orders",
+    "parameters",
+    "portfolio",
+    "users",
+]

@@ -15,6 +15,8 @@ export interface Position {
   quantity: number;
   average_cost: number | null;
   price: number;
+  /** Interest since the last coupon of a bond. Part of the value, not of the price. */
+  accrued_interest: number;
   value: number;
   unrealised_pnl: number;
   realised_pnl: number;

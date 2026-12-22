@@ -32,6 +32,8 @@ class PositionRead(BaseModel):
     quantity: float
     average_cost: float | None
     price: float
+    # Bonds only: interest since the last coupon. Part of the value, not of the price.
+    accrued_interest: float
     value: float
     unrealised_pnl: float
     realised_pnl: float

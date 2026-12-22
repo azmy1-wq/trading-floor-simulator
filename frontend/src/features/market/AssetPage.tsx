@@ -1,11 +1,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { useAnalysis } from "../analysis/api";
+import { Fundamental } from "../analysis/Fundamental";
+import { OverlayPicker, Technical, useOverlay, type Overlay } from "../analysis/Technical";
 import { useAuth } from "../auth/AuthContext";
 import { ArticleList } from "../news/ArticleList";
 import { OrderTicket } from "../orders/OrderTicket";
 import { useAssetDetails, useBars, useMarket, type AssetDetails, type Bar } from "./api";
-import { Chart } from "./Chart";
+import { Chart, closingLine } from "./Chart";
 import { Change, ClockBanner, decimals, formatDate, formatPrice, SimulatedNotice, Source } from "./format";
 import { PeriodPicker } from "./PeriodPicker";
 
@@ -84,6 +87,9 @@ export function AssetPage() {
   const details = useAssetDetails(symbol, marketDate);
   const history = useBars(symbol, days, marketDate);
   const quote = market.data?.quotes.find((item) => item.symbol === symbol);
+  const analysis = useAnalysis(symbol, days, clock?.market_time);
+  const [overlay, setOverlay] = useState<Overlay>("none");
+  const overlayLines = useOverlay(analysis.data?.points, overlay);
   const onHover = useCallback((date: string | null) => setHovered(date), []);
 
   // The last bar is the current day: it follows the live price.
@@ -96,6 +102,10 @@ export function AssetPage() {
     ];
   }, [history.data, quote, marketDate]);
 
+  const isBond = quote?.asset_class === "bond";
+  // A bond has one calculated price a day, so a line shows it better than candles.
+  const lines = useMemo(() => (isBond ? [...overlayLines, closingLine(bars)] : overlayLines), [isBond, bars, overlayLines]);
+
   if (market.isPending || details.isPending) return <p role="status">Loading {symbol}…</p>;
   if (!quote || !clock || !details.data) {
     return (
@@ -107,8 +117,9 @@ export function AssetPage() {
     );
   }
 
-  const kind = quote.asset_class === "bond" ? "line" : "candles";
   const price = (value: number) => formatPrice(value, quote.asset_class);
+  const period = history.data && !history.isPlaceholderData ? `${symbol} ${days}` : null;
+  const points = analysis.data?.points ?? [];
   const shown = bars.find((bar) => bar.date === hovered) ?? bars.at(-1);
   return (
     <section>
@@ -121,25 +132,29 @@ export function AssetPage() {
       <ClockBanner clock={clock} />
       <SimulatedNotice quotes={[quote]} />
       <PeriodPicker value={days} onChange={setDays} />
-      <FormMessage error={history.error} />
+      <FormMessage error={history.error ?? analysis.error} />
+      <OverlayPicker
+        value={overlay} onChange={setOverlay} quote={quote}
+        point={points.find(({ date }) => date === shown?.date) ?? points.at(-1)}
+      />
       {shown && (
         <p className="legend">
           {formatDate(shown.date)}
-          {kind === "candles" && <>: open {price(shown.open)}, high {price(shown.high)}, low {price(shown.low)}</>}
+          {!isBond && <>: open {price(shown.open)}, high {price(shown.high)}, low {price(shown.low)}</>}
           , {shown.date === marketDate ? "now" : "close"} {price(shown.close)}
         </p>
       )}
       <Chart
         label={`Daily prices of ${quote.name}`}
-        bars={bars}
-        kind={kind}
+        candles={isBond ? undefined : bars}
+        lines={lines}
         digits={decimals(quote.asset_class)}
         height={380}
-        period={history.data && !history.isPlaceholderData ? `${symbol} ${days}` : null}
+        period={period}
         onHover={onHover}
       />
       <p className="muted">
-        {kind === "candles" && "Blue: closed above the open. Red: closed below. "}Source: <Source value={quote.source} />
+        {!isBond && "Blue: closed above the open. Red: closed below. "}Source: <Source value={quote.source} />
       </p>
       <details>
         <summary>Last 20 days as a table</summary>
@@ -171,6 +186,8 @@ export function AssetPage() {
         </div>
       </details>
       {can("trading.use") && <OrderTicket quote={quote} marketTime={clock.market_time} />}
+      <Technical points={points} quote={quote} period={analysis.isPlaceholderData ? null : `${symbol} ${days}`} />
+      {analysis.data?.ratios && <Fundamental ratios={analysis.data.ratios} />}
       {details.data.bond && <Bond bond={details.data.bond} />}
       <Accounts accounts={details.data.accounts} />
       {quote.asset_class !== "bond" && (

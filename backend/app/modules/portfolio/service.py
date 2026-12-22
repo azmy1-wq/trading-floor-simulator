@@ -18,7 +18,7 @@ from app.modules.portfolio.schemas import (
     PositionProtection,
     PositionRead,
 )
-from app.modules.portfolio.valuation import AssetPrice, holdings_value, load_prices
+from app.modules.portfolio.valuation import AssetPrice, holdings_value, load_prices, money
 from app.modules.users.models import User
 
 MAX_PORTFOLIOS = 10
@@ -174,6 +174,7 @@ def _to_position(position: Position, price: AssetPrice) -> PositionRead:
         quantity=float(position.quantity),
         average_cost=None if cost is None else float(cost),
         price=float(price.price),
+        accrued_interest=float(money(position.quantity * price.accrued)),
         value=float(value),
         unrealised_pnl=float(value - position.cost_basis),
         realised_pnl=float(position.realised_pnl),

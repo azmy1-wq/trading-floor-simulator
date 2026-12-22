@@ -26,6 +26,7 @@ class Permission(StrEnum):
     MARKET_READ = "market.read"
     DATA_MANAGE = "data.manage"
     TRADING_USE = "trading.use"
+    BACKTESTS_USE = "backtests.use"
     PARAMETERS_READ = "parameters.read"
     PARAMETERS_MANAGE = "parameters.manage"
 

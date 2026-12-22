@@ -7,6 +7,7 @@ import { RegisterPage } from "./features/auth/RegisterPage";
 import { RequireAccess } from "./features/auth/RequireAccess";
 import { SignInPage } from "./features/auth/SignInPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
+import { StrategiesPage } from "./features/backtests/StrategiesPage";
 import { AssetPage } from "./features/market/AssetPage";
 import { DataPage } from "./features/market/DataPage";
 import { EconomyPage } from "./features/market/EconomyPage";
@@ -54,6 +55,13 @@ export const routes: RouteObject[] = [
           { path: "dashboard", element: <DashboardPage /> },
           { path: "portfolio", element: <PortfolioPage /> },
           { path: "risk", element: <RiskPage /> },
+        ],
+      },
+      {
+        element: <RequireAccess permission="backtests.use" />,
+        children: [
+          { path: "strategies", element: <StrategiesPage /> },
+          { path: "strategies/:id", element: <StrategiesPage /> },
         ],
       },
       {

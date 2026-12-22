@@ -37,6 +37,11 @@ PERSONAL = {
     ("GET", f"{API}/news"),
     ("GET", f"{API}/users/me/dashboard"),
     ("PUT", f"{API}/users/me/dashboard"),
+    ("GET", f"{API}/market/assets/{{symbol}}/analysis"),
+    ("GET", f"{API}/backtests"),
+    ("POST", f"{API}/backtests"),
+    ("GET", f"{API}/backtests/{{backtest_id}}"),
+    ("DELETE", f"{API}/backtests/{{backtest_id}}"),
     # Portfolio addresses only reach the caller's own portfolios.
     ("GET", f"{API}/portfolios"),
     ("POST", f"{API}/portfolios"),

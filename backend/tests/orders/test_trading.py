@@ -175,7 +175,11 @@ def test_a_bond_pays_its_coupons(desk: Desk) -> None:
     ).one()
     clock = desk.session.get_one(MarketClock, 1)
     portfolio = desk.session.scalars(select(Portfolio)).one()
-    cash = desk.get()["cash"]
+    data = desk.get()
+    (held,) = data["open_positions"]
+    assert held["accrued_interest"] > 0
+    assert held["value"] == pytest.approx(100 * held["price"] + held["accrued_interest"], abs=0.01)
+    cash = data["cash"]
     clock.market_date += timedelta(days=183)
     desk.session.commit()
     desk.step()

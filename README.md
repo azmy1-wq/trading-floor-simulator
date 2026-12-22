@@ -2,7 +2,7 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D3, trading, portfolio and risk.** Users receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
+**Current phase: D4, analysis and strategies.** Users read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
 
 ## Start
 
@@ -63,7 +63,7 @@ The browser never sends a price. The server uses its own, inside one database tr
 | Stop-loss, take-profit | Checked at each market update. The sale uses the price of that moment, which can be worse than the stop-loss |
 | Refused purchase | Not enough cash, or a limit exceeded: 25% in one asset, 60% in one class, 5% of daily Value at Risk. A warning appears from 80% of a limit |
 | Average cost | Includes commissions. A sale takes out its share of the cost |
-| Bonds | The buyer pays the accrued interest and receives the coupons |
+| Bonds | The buyer pays the accrued interest and receives the coupons. The price shown leaves out this interest, the value and the average cost include it |
 | Reset | Archives the portfolio and opens a new one. Past trades are never erased |
 
 Costs and limits are on the *Parameters* page. A sale is never refused for risk reasons. After a restart of the replay, positions and cash stay, values follow the prices of the first day, and performance curves start again.
@@ -71,6 +71,31 @@ Costs and limits are on the *Parameters* page. A sale is never refused for risk 
 **Risk.** Value at Risk and expected shortfall are historical: the last 250 daily changes of prices are applied to what is held today, at the 95% level, for one day. The formulas are those of Excel: `PERCENTILE.INC` and `STDEV.S`.
 
 **Simplifications.** No short selling, no borrowing, no dividends, no taxes. Orders always find a counterpart, whatever their size. Everything is in US dollars, and holding euros counts as exposure to the euro. The Sharpe ratio needs 20 market days.
+
+## Analysis and strategies
+
+**Indicators.** Moving averages, RSI and average true range (Wilder), MACD (12, 26, 9), Bollinger bands (20 days, 2 deviations). The tests compare them with TA-Lib. They include the price of the current day, still in progress.
+
+**Ratios.** They use the last yearly accounts already published at the market date. A ratio is left out when a figure is missing, or when its denominator is not positive.
+
+**Strategy tests.**
+
+| Rule | Detail |
+|---|---|
+| Timing | The decision uses the closes up to a day. The trade takes place at the opening of the next day |
+| Same conditions | All strategies share the asset, the days, the starting cash and the costs of the *Parameters* page |
+| Investment | All the cash or none, one asset per test. What is held at the end is valued at the last close |
+| Period | Ends before the market date, so a test never shows the future of the replay |
+| Saved result | Never changes, even if costs or prices change later |
+
+| Strategy | Holds the asset |
+|---|---|
+| Buy and hold | From the first day to the last. The reference for the others |
+| Moving average crossover | While the short average is above the long one |
+| RSI reversal | From a fall under the low level to a rise over the high level |
+| Momentum | While the price is higher than a chosen number of days ago |
+
+**Limits.** Dividends are not counted. Bonds cannot be tested, because their stored prices leave out the coupons. Trying many settings until one wins gives a result that will probably not repeat.
 
 ## Organisation
 
@@ -92,6 +117,8 @@ backend/
     portfolio/       cash, positions, daily values
     orders/          orders, costs, executions, automatic sales
     risk/            limits and indicators
+    analysis/        technical indicators, company ratios
+    backtests/       strategies and their tests on past prices
     news/            articles linked to assets
     jobs/            long tasks, run by the worker
   alembic/versions/  database changes, in order
@@ -119,7 +146,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0005 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0006 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

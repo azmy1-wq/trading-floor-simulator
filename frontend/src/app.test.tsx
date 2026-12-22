@@ -7,14 +7,17 @@ import { api, setAccessToken } from "./lib/api";
 import { routes } from "./routes";
 
 // The test browser cannot draw. The mock keeps what the chart receives, except empty lines.
-const drawn = vi.hoisted(() => ({ data: [] as unknown[] }));
+const drawn = vi.hoisted(() => ({ candles: [] as unknown[], line: [] as unknown[] }));
 vi.mock("lightweight-charts", () => {
-  const series = { setData: (data: unknown[]) => { if (data.length > 0) drawn.data = data; } };
+  const series = (kind: "candles" | "line") => ({
+    setData: (data: unknown[]) => { if (data.length > 0) drawn[kind] = data; },
+    createPriceLine: () => undefined,
+  });
   return {
     CandlestickSeries: "candles",
     LineSeries: "line",
     createChart: () => ({
-      addSeries: () => series,
+      addSeries: series,
       subscribeCrosshairMove: () => undefined,
       timeScale: () => ({ fitContent: () => undefined }),
       remove: () => undefined,
@@ -208,6 +211,18 @@ test("opens on the market and follows live prices without reloading", async () =
   expect(calls.mock.calls).toHaveLength(requests);
 });
 
+const point = {
+  date: "2026-01-06", average_20: 101, average_50: 99, average_200: null, band_low: 95, band_high: 107,
+  rsi: 74, macd: 1.5, macd_signal: 1.2, true_range: 2.04,
+};
+const analysis = {
+  points: [point],
+  ratios: {
+    period_end: "2025-09-30", source: "yahoo", price_earnings: 34, price_book: null, return_on_equity: 1.5,
+    debt_to_equity: 1.2, net_margin: 0.25, revenue_growth: -0.03,
+  },
+};
+
 test("draws the stored prices and updates the current day", async () => {
   const day = (date: string, close: number) => ({ date, open: 100, high: 105, low: 95, close, volume: 1 });
   serve({
@@ -215,15 +230,16 @@ test("draws the stored prices and updates the current day", async () => {
     "GET /market": [200, market],
     "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
     "GET /market/assets/AAPL/bars?days=365": [200, [day("2026-01-05", 100), day("2026-01-06", 101)]],
+    "GET /market/assets/AAPL/analysis?days=365": [200, analysis],
     "GET /news?limit=20&offset=0&symbol=AAPL": [200, []],
   });
   open("/market/AAPL");
   const past = { time: "2026-01-05", open: 100, high: 105, low: 95, close: 100 };
   const now = { time: "2026-01-06", open: 101, high: 103, low: 100.5, close: 102 };
-  await waitFor(() => expect(drawn.data).toEqual([past, now]));
+  await waitFor(() => expect(drawn.candles).toEqual([past, now]));
   const next = { ...market, quotes: [{ ...apple, price: 104, day_high: 104 }] };
   act(() => FakeSocket.last.onmessage?.({ data: JSON.stringify(next) }));
-  await waitFor(() => expect(drawn.data).toEqual([past, { ...now, high: 104, close: 104 }]));
+  await waitFor(() => expect(drawn.candles).toEqual([past, { ...now, high: 104, close: 104 }]));
 });
 
 test("a data manager pauses the market", async () => {
@@ -243,7 +259,7 @@ test("a data manager pauses the market", async () => {
 
 const holding = {
   id: 7, symbol: "AAPL", name: "Apple", asset_class: "stock", quantity: 10, average_cost: 100.2, price: 102,
-  value: 1020, unrealised_pnl: 18, realised_pnl: 0, stop_loss: null, take_profit: null,
+  value: 1020, unrealised_pnl: 18, realised_pnl: 0, accrued_interest: 0, stop_loss: null, take_profit: null,
   opened_at: "2026-01-05T10:00:00", closed_at: null,
 };
 const portfolio = {
@@ -320,6 +336,7 @@ test("an order is checked before it is confirmed", async () => {
     ...withPortfolio,
     "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
     "GET /market/assets/AAPL/bars?days=365": [200, []],
+    "GET /market/assets/AAPL/analysis?days=365": [200, analysis],
     "GET /news?limit=20&offset=0&symbol=AAPL": [200, []],
     "POST /portfolios/4/orders/preview": [200, preview],
     "POST /portfolios/4/orders": [201, {
@@ -343,4 +360,84 @@ test("an order is checked before it is confirmed", async () => {
   expect(order).toMatchObject({ symbol: "AAPL", side: "buy", order_type: "market", quantity: "5", limit_price: null });
   expect(order?.idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
   expect(order).not.toHaveProperty("price");
+});
+
+test("explains the indicators and draws the moving averages", async () => {
+  serve({
+    "POST /auth/refresh": asTrader,
+    "GET /market": [200, market],
+    "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
+    "GET /market/assets/AAPL/bars?days=365": [200, []],
+    "GET /market/assets/AAPL/analysis?days=365": [200, analysis],
+    "GET /news?limit=20&offset=0&symbol=AAPL": [200, []],
+  });
+  open("/market/AAPL");
+  expect(await screen.findByText(/Above 70: the price rose fast/)).toBeInTheDocument();
+  expect(screen.getByText(/moves by about 2.0%/)).toBeInTheDocument();
+  expect(screen.getByText("34.00")).toBeInTheDocument();
+  expect(screen.getByText("−3.0%")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Moving averages" }));
+  expect(await screen.findByText(/20 days 101.00/)).toBeInTheDocument();
+  expect(screen.getByText(/200 days n\/a/)).toBeInTheDocument();
+});
+
+test("explains why the value of a bond is above its price", async () => {
+  const bond = { ...holding, symbol: "BOND2030", asset_class: "bond", price: 99.58, value: 5013.76, accrued_interest: 34.76 };
+  serve({
+    ...withPortfolio,
+    "GET /portfolios/4": [200, { ...portfolio, open_positions: [bond] }],
+    "GET /portfolios/4/orders?limit=20": [200, []],
+    "GET /portfolios/4/performance": [200, []],
+    "GET /portfolios/4/transactions?limit=25&offset=0": [200, { total: 0, items: [] }],
+  });
+  open("/portfolio");
+  expect(await screen.findByText("incl. $34.76 interest")).toBeInTheDocument();
+  expect(screen.getByText(/leaves out the interest earned/)).toBeInTheDocument();
+});
+
+const metrics = {
+  final_value: 11000, total_return: 0.1, annual_return: 0.1, volatility: 0.2, sharpe_ratio: 0.3, max_drawdown: 0.05,
+  trades: 1, winning_sales: 0, sales: 0, fees: 10, time_invested: 1,
+};
+const buy = { date: "2025-01-02", side: "buy", quantity: 100, price: 100.1, fees: 10, profit: null };
+const summary = {
+  id: 9, symbol: "AAPL", name: "Apple", asset_class: "stock", start_date: "2024-01-05", end_date: "2026-01-05",
+  created_at: "2026-12-22T10:00:00Z", strategies: ["buy_and_hold", "momentum"],
+};
+const backtest = {
+  ...summary, initial_cash: 10000, costs: { commission: 0.001, half_spread: 0.0005, slippage: 0.0005 },
+  risk_free_rate: 0.04, dates: ["2025-01-02", "2025-01-03"],
+  results: [
+    { strategy: { type: "buy_and_hold" }, metrics, values: [10000, 11000], trades: [buy] },
+    {
+      strategy: { type: "momentum", lookback: 60 }, values: [10000, 10000], trades: [],
+      metrics: { ...metrics, final_value: 10000, total_return: 0, sharpe_ratio: null, trades: 0 },
+    },
+  ],
+};
+
+test("runs chosen strategies with their settings and compares them", async () => {
+  const tester = { ...user, permissions: ["market.read", "backtests.use"] };
+  let saved: unknown[] = [];
+  const calls = serve({
+    "POST /auth/refresh": [200, { access_token: "token", user: tester }],
+    "GET /market": [200, market],
+    "GET /backtests": () => [200, saved],
+    "POST /backtests": () => {
+      saved = [summary];
+      return [201, backtest];
+    },
+  });
+  open("/strategies");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "RSI reversal" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Moving average crossover" }));
+  fireEvent.change(screen.getByLabelText(/Compare with/), { target: { value: "60" } });
+  fireEvent.click(screen.getByRole("button", { name: "Run the test" }));
+  expect(await screen.findByText("Best value")).toBeInTheDocument();
+  expect(bodies(calls, "/backtests")).toEqual([{
+    symbol: "AAPL", start: "2024-01-05", end: "2026-01-05", initial_cash: "10000",
+    strategies: [{ type: "buy_and_hold" }, { type: "momentum", lookback: 60 }],
+  }]);
+  expect(drawn.line).toEqual([{ time: "2025-01-02", value: 10000 }, { time: "2025-01-03", value: 10000 }]);
+  expect(await screen.findByRole("link", { name: "AAPL" })).toHaveAttribute("href", "/strategies/9");
 });
