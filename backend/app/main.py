@@ -1,0 +1,26 @@
+import logging
+
+from fastapi import FastAPI
+
+from app.core.config import get_settings
+from app.core.errors import register_error_handlers
+from app.modules.registry import api_router
+
+
+def create_app() -> FastAPI:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger("alembic").setLevel(logging.WARNING)
+    is_production = get_settings().environment == "production"
+    app = FastAPI(
+        title="Trading Floor Simulator API",
+        version="0.1.0",
+        docs_url=None if is_production else "/api/docs",
+        redoc_url=None,
+        openapi_url=None if is_production else "/api/openapi.json",
+    )
+    register_error_handlers(app)
+    app.include_router(api_router)
+    return app
+
+
+app = create_app()
