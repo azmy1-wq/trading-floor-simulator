@@ -22,7 +22,8 @@ from app.modules.users.service import get_role
 PROTECTED = ("cash_movements", "transactions", "audit_logs")
 WRITTEN = (
     "cash_movements, transactions, risk_checks, orders, positions, portfolio_snapshots, "
-    "agent_decisions, agents, recommendations, portfolios, audit_logs, latest_quotes, market_clock"
+    "agent_decisions, agents, recommendations, exercise_attempts, challenge_participants, "
+    "portfolios, audit_logs, latest_quotes, market_clock"
 )
 
 

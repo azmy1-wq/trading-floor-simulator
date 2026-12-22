@@ -325,14 +325,19 @@ def cancel_order(session: Session, user: User, portfolio_id: int, order_id: int)
     session.commit()
 
 
-def replace_portfolio(session: Session, old: Portfolio) -> Portfolio:
-    """Archive a locked portfolio and open a new one, in the caller's transaction."""
+def close_portfolio(session: Session, old: Portfolio) -> None:
+    """Archive a locked portfolio and cancel its waiting orders, without committing."""
     session.execute(
         update(Order)
         .where(Order.portfolio_id == old.id, Order.status == "pending")
         .values(status="cancelled")
     )
     portfolios.archive(old)
+
+
+def replace_portfolio(session: Session, old: Portfolio) -> Portfolio:
+    """Archive a locked portfolio and open a new one, in the caller's transaction."""
+    close_portfolio(session, old)
     return portfolios.open_portfolio(session, old.user_id, old.name, old.purpose)
 
 
@@ -341,6 +346,10 @@ def reset_portfolio(session: Session, user: User, portfolio_id: int, ip: str | N
     old = portfolios.get_portfolio(session, user, portfolio_id, lock=True)
     if old.purpose == "agent":
         raise ConflictError("Start this portfolio again from the page of the agent.")
+    if old.purpose == "challenge":
+        raise ConflictError("A challenge gives everybody one start only.")
+    if old.purpose == "exercise":
+        raise ConflictError("Start this exercise again from its course.")
     new = replace_portfolio(session, old)
     audit.record(
         session,

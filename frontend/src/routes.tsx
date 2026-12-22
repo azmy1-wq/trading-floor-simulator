@@ -1,6 +1,9 @@
 import { Link, Navigate, type RouteObject } from "react-router";
 import { RolesPage } from "./features/admin-roles/RolesPage";
 import { UsersPage } from "./features/admin-users/UsersPage";
+import { CoursesPage } from "./features/admin-learning/CoursesPage";
+import { ManageChallengesPage } from "./features/admin-learning/ManageChallengesPage";
+import { MarketScenariosPage } from "./features/admin-learning/MarketScenariosPage";
 import { AgentPage } from "./features/agent/AgentPage";
 import { ModelsPage } from "./features/ai/ModelsPage";
 import { PredictionsPage } from "./features/ai/PredictionsPage";
@@ -14,6 +17,10 @@ import { StrategiesPage } from "./features/backtests/StrategiesPage";
 import { ProductsPage } from "./features/insurance/ProductsPage";
 import { QuotesPage } from "./features/insurance/QuotesPage";
 import { ReservesPage } from "./features/insurance/ReservesPage";
+import { ChallengePage, ChallengesPage } from "./features/learning/ChallengesPage";
+import { CoursePage } from "./features/learning/CoursePage";
+import { LearnPage } from "./features/learning/LearnPage";
+import { RunPage, ScenariosPage as MarketGamesPage } from "./features/learning/ScenariosPage";
 import { AssetPage } from "./features/market/AssetPage";
 import { DataPage } from "./features/market/DataPage";
 import { EconomyPage } from "./features/market/EconomyPage";
@@ -70,6 +77,25 @@ export const routes: RouteObject[] = [
       {
         element: <RequireAccess permission="agent.use" />,
         children: [{ path: "agent", element: <AgentPage /> }],
+      },
+      {
+        element: <RequireAccess permission="learning.use" />,
+        children: [
+          { path: "learn", element: <LearnPage /> },
+          { path: "learn/courses/:id", element: <CoursePage /> },
+          { path: "learn/scenarios", element: <MarketGamesPage /> },
+          { path: "learn/scenarios/:id", element: <RunPage /> },
+          { path: "learn/challenges", element: <ChallengesPage /> },
+          { path: "learn/challenges/:id", element: <ChallengePage /> },
+        ],
+      },
+      {
+        element: <RequireAccess permission="learning.manage" />,
+        children: [
+          { path: "admin/learning", element: <CoursesPage /> },
+          { path: "admin/learning/scenarios", element: <MarketScenariosPage /> },
+          { path: "admin/learning/challenges", element: <ManageChallengesPage /> },
+        ],
       },
       {
         element: <RequireAccess permission="backtests.use" />,

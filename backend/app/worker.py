@@ -19,6 +19,7 @@ from app.core.database import get_engine
 from app.modules import models  # noqa: F401  (registers every table)
 from app.modules.actuarial import importer as insurance
 from app.modules.agent import service as agent
+from app.modules.challenges import service as challenges
 from app.modules.jobs import service as jobs
 from app.modules.market import importer, replay
 from app.modules.ml import service as ml
@@ -77,6 +78,7 @@ def schedule_insurance(session: Session) -> None:
 
 
 def run_jobs(session: Session) -> float:
+    challenges.close_finished(session)
     schedule_import(session)
     schedule_models(session)
     schedule_insurance(session)

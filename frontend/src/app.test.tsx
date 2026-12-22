@@ -843,3 +843,165 @@ test("asks for a proposal, then accepts it", async () => {
   expect(await screen.findByText("Not traded today.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Refuse" })).not.toBeInTheDocument();
 });
+
+const learner = { ...user, permissions: ["learning.use"] };
+const signedLearner: Answer = [200, { ...signedIn, user: learner }];
+const lessonCard = {
+  id: 3, title: "Bonds", summary: "Loans that you can sell.", level: "beginner", topic: "bond",
+  lessons: 1, lessons_done: 0, has_quiz: true, quiz_score: null, quiz_passed: false, has_exercise: true, exercise_passed: false,
+};
+const course = {
+  ...lessonCard, pass_score: 0.75,
+  lesson_list: [{
+    id: 9, title: "Rates and prices", is_done: false, widget: "bond",
+    content: "Prices **fall**.\n\n- see the [market](/market)\n- not [this](//evil.example)\n\n<b>plain</b>",
+  }],
+  questions: [{ id: 7, question: "Rates rise. What happens?", options: ["Prices rise", "Prices fall"] }],
+  exercise: {
+    id: 2, title: "Spread", instructions: "Buy two assets.", portfolio_id: null,
+    rules: [{ name: "min_positions", level: 2 }, { name: "all_protected", level: null }],
+  },
+};
+
+test("shows the progress and the next course", async () => {
+  serve({
+    "POST /auth/refresh": signedLearner,
+    "GET /learning": [200, {
+      progress: { lessons: 4, lessons_done: 3, quizzes: 2, quizzes_passed: 1, exercises: 1, exercises_passed: 0, next_course_id: 3 },
+      courses: [lessonCard],
+    }],
+  });
+  open("/learn");
+  expect(await screen.findByText("3 of 4")).toBeInTheDocument();
+  expect(screen.getByText("Your next course")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Bonds" })).toHaveAttribute("href", "/learn/courses/3");
+});
+
+test("reads a lesson, answers the quiz and does the exercise", async () => {
+  let current = course;
+  const calls = serve({
+    "POST /auth/refresh": signedLearner,
+    "GET /learning/courses/3": () => [200, current],
+    "POST /learning/lessons/9/finish": () => {
+      current = { ...current, lesson_list: current.lesson_list.map((lesson) => ({ ...lesson, is_done: true })) };
+      return [200, null];
+    },
+    "POST /learning/courses/3/quiz": [200, {
+      score: 0, passed: false, results: [{ question_id: 7, chosen: 0, correct: 1, explanation: "New bonds pay more." }],
+    }],
+    "POST /learning/exercises/2/start": () => {
+      current = { ...current, exercise: { ...current.exercise, portfolio_id: 12 as never } };
+      return [201, { portfolio_id: 12 }];
+    },
+    "POST /learning/exercises/2/check": [200, {
+      passed: false,
+      results: [{ name: "min_positions", value: 1, level: 2, met: false }, { name: "all_protected", value: 1, level: 1, met: true }],
+    }],
+  });
+  open("/learn/courses/3");
+  expect(await screen.findByRole("link", { name: "market" })).toHaveAttribute("href", "/market");
+  expect(screen.queryByRole("link", { name: "this" })).not.toBeInTheDocument();
+  expect(screen.getByText("<b>plain</b>")).toBeInTheDocument();
+  // 4% a year during 10 years, when new bonds pay 5%, then 4%.
+  expect(screen.getByText("92.28")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText(/Rate of new bonds/), { target: { value: "4" } });
+  expect(screen.getByText("100.00")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "I have finished this lesson" }));
+  expect(await screen.findByText("Lesson finished")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByLabelText("Prices rise"));
+  fireEvent.click(screen.getByRole("button", { name: "Check my answers" }));
+  expect(await screen.findByText("New bonds pay more.")).toBeInTheDocument();
+  expect(bodies(calls, "/quiz")).toEqual([{ answers: { 7: 0 } }]);
+  expect(screen.getByText(/Your answer/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(screen.queryByText("New bonds pay more.")).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Start the exercise" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Check my work" }));
+  expect(await screen.findByRole("row", { name: "Number of positions At least 2 1 Not met" })).toBeInTheDocument();
+  expect(localStorage.getItem("portfolio")).toBe("12");
+});
+
+test("plays a week of a scenario, then sees the result", async () => {
+  const run = {
+    id: 5, scenario_id: 1, name: "Shock", description: "Calm markets.", kind: "simulated", total_weeks: 1, weeks: [], splits: [],
+    values: [100000], cost_rate: 0.001, outcome: null, first_day: null, last_day: null,
+  };
+  const calls = serve({
+    "POST /auth/refresh": signedLearner,
+    "GET /scenarios/runs/5": [200, run],
+    "PUT /scenarios/runs/5/weeks/1": () => {
+      Object.assign(run, {
+        weeks: [{ shares: -0.1, bonds: 0.02, gold: 0, headline: "A bank fails." }], splits: [{ shares: 0.2, bonds: 0.3, gold: 0.1 }],
+        values: [100000, 98540],
+        outcome: {
+          result: -0.0146, shares_only: -0.101, equal_parts: -0.03, largest_fall: 0.0146, shares_largest_fall: 0.101, costs: 60, passed: true,
+        },
+      });
+      return [200, run];
+    },
+  });
+  open("/learn/scenarios/5");
+  const shares = await screen.findByLabelText("Shares (S&P 500 fund) (%)");
+  fireEvent.change(shares, { target: { value: "90" } });
+  expect(screen.getByText(/You use 130% of your money/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Live week 1" })).toBeDisabled();
+  fireEvent.change(shares, { target: { value: "20" } });
+  expect(screen.getByText(/In cash: 40%/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Live week 1" }));
+  expect(await screen.findByText("Succeeded")).toBeInTheDocument();
+  expect(screen.getAllByText(/A bank fails/)).toHaveLength(2);
+  expect(bodies(calls, "/weeks/1")).toEqual([{ shares: 0.2, bonds: 0.3, gold: 0.1 }]);
+});
+
+test("joins a challenge and shows equal ranks", async () => {
+  const challenge = {
+    id: 1, title: "First steps", description: "Best return wins.", starts_at: "2026-12-22T10:00:00Z", ends_at: "2027-01-05T10:00:00Z",
+    status: "running", participants: 2, has_joined: false, portfolio_id: null as number | null,
+    ranking: [{ rank: 1, username: "leila", total_return: 0.01, is_me: false }, { rank: 1, username: "omar", total_return: 0.01, is_me: false }],
+  };
+  serve({
+    "POST /auth/refresh": signedLearner,
+    "GET /challenges/1": () => [200, challenge],
+    "POST /challenges/1/join": () => {
+      Object.assign(challenge, {
+        has_joined: true, portfolio_id: 21, ranking: [...challenge.ranking, { rank: 3, username: "sami", total_return: 0, is_me: true }],
+      });
+      return [201, challenge];
+    },
+  });
+  open("/learn/challenges/1");
+  fireEvent.click(await screen.findByRole("button", { name: "Join the challenge" }));
+  expect(await screen.findByRole("row", { name: "3 sami You 0.00%" })).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: "1 omar 1.00%" })).toBeInTheDocument();
+  expect(localStorage.getItem("portfolio")).toBe("21");
+});
+
+test("lets an administrator change a course", async () => {
+  const stored = {
+    id: 3, title: "Bonds", summary: "Loans.", level: "beginner", topic: "bond", is_published: true,
+    lessons: [{ id: 9, title: "Rates", content: "Text.", widget: null }],
+    questions: [{ id: 7, question: "What?", options: ["A", "B"], correct_option: 1, explanation: "Because." }],
+    exercise: { title: "Spread", instructions: "Buy.", rules: [{ name: "max_position", level: 0.25 }] },
+  };
+  const calls = serve({
+    "POST /auth/refresh": [200, { ...signedIn, user: { ...user, permissions: ["learning.manage"] } }],
+    "GET /admin/learning/courses": [200, [stored]],
+    "GET /admin/learning/courses/3": [200, stored],
+    "PUT /admin/learning/courses/3": [200, stored],
+  });
+  open("/admin/learning");
+  fireEvent.click(await screen.findByRole("button", { name: "Change Bonds" }));
+  fireEvent.change(await screen.findByLabelText("Largest position (%)"), { target: { value: "30" } });
+  fireEvent.click(screen.getByLabelText("Answer 1 of question 1 is right"));
+  fireEvent.click(screen.getByRole("button", { name: "Add an answer" }));
+  fireEvent.change(screen.getByLabelText("Answer 3 of question 1"), { target: { value: "C" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save the course" }));
+  expect(await screen.findByRole("button", { name: "New course" })).toBeInTheDocument();
+  expect(bodies(calls, "/admin/learning/courses/3")).toEqual([{
+    ...stored,
+    questions: [{ ...stored.questions[0], options: ["A", "B", "C"], correct_option: 0 }],
+    exercise: { ...stored.exercise, rules: [{ name: "max_position", level: 0.3 }] },
+  }]);
+});

@@ -6,12 +6,17 @@ import { usePortfolioChange, usePortfolios, type PortfolioSummary } from "./api"
 
 const STORED = "portfolio";
 
+/** The next page about portfolios opens on this one. */
+export function rememberPortfolio(id: number) {
+  localStorage.setItem(STORED, String(id));
+}
+
 /** The user's portfolios and the one being looked at, remembered by this browser. */
 export function useCurrentPortfolio(personal = false) {
   const list = usePortfolios();
   const [chosen, setChosen] = useState(() => Number(localStorage.getItem(STORED)));
   const select = (id: number) => {
-    localStorage.setItem(STORED, String(id));
+    rememberPortfolio(id);
     setChosen(id);
   };
   const shown = personal ? list.data?.filter(({ purpose }) => purpose !== "agent") : list.data;

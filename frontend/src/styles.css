@@ -46,7 +46,7 @@ form { display: grid; gap: 1rem; margin: 1rem 0; justify-items: start; }
 form.inline { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin: 0; }
 form.inline .field { width: auto; }
 input, select, textarea, button { font: inherit; border-radius: 6px; }
-input:not([type="checkbox"], [type="radio"]), select, textarea {
+input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea {
   padding: 0.45rem 0.65rem; color: var(--text); background: var(--surface); border: 1px solid var(--muted);
 }
 input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; }
@@ -147,3 +147,23 @@ caption { text-align: left; margin-bottom: 0.4rem; }
 .histogram-zero { stroke: var(--text); stroke-dasharray: 3 3; }
 .estimated { position: relative; background: var(--page); font-style: italic; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.effect > span:last-child { white-space: nowrap; }
+.lesson > p, .lesson > ul { max-width: 44rem; margin: 0.75rem 0; }
+.lesson li { margin: 0.25rem 0; }
+.lesson .widget { margin-top: 1rem; max-width: 32rem; background: var(--page); }
+.widget input { width: 100%; accent-color: var(--accent); }
+.option { display: flex; gap: 0.6rem; align-items: start; padding: 0.3rem 0; }
+.option input { flex: none; margin-top: 0.2rem; }
+.grow { flex: 1 1 12rem; }
+.headline { width: 100%; min-width: 18rem; }
+.notice p { margin: 0.2rem 0; }
+.path [class^="line-"] circle:not(.path-target) { stroke: var(--surface); stroke-width: 2; }
+.line-blue polyline { stroke: light-dark(#2a78d6, #5b9ef0); }
+.line-blue circle { fill: light-dark(#2a78d6, #5b9ef0); }
+.line-orange polyline { stroke: light-dark(#f47230, #e76624); }
+.line-orange circle { fill: light-dark(#f47230, #e76624); }
+.line-aqua polyline { stroke: light-dark(#00b894, #00a888); }
+.line-aqua circle { fill: light-dark(#00b894, #00a888); }
+.line-grey polyline { stroke: light-dark(#7a8494, #8b96a6); }
+.line-grey circle { fill: light-dark(#7a8494, #8b96a6); }
+.news-cell { min-width: 16rem; }

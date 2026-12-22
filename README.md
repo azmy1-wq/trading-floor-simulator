@@ -2,7 +2,7 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D6, trading agent and recommendations.** (Built after D8.) Users let an agent trade by itself in a separate portfolio, read why it decided, judge it and try its settings on past prices. They ask for a better split of their own portfolio, and accept or refuse it. They train a pricing model on real motor insurance contracts, calculate and explain the premium of a driver, simulate the insurer's results and estimate claims reserves. They put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
+**Current phase: D9, learning.** Users follow short courses with quizzes, practise with virtual money, live market crises week by week and compare their results in challenges. They let an agent trade by itself in a separate portfolio, read why it decided, judge it and try its settings on past prices. They ask for a better split of their own portfolio, and accept or refuse it. They train a pricing model on real motor insurance contracts, calculate and explain the premium of a driver, simulate the insurer's results and estimate claims reserves. They put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
 
 ## Start
 
@@ -21,7 +21,7 @@ The API documentation is at <http://localhost:8000/api/docs>. Stop with `Ctrl+C`
 
 1. Create an account in the application.
 2. In a second terminal: `docker compose exec backend python -m app.cli make-admin YOUR_USERNAME`
-3. Reload the page. The menu now shows *Users*, *Roles*, *Audit* and *Data*. The *AI models* page has a *Train again* button, and the shared stress scenarios can be changed.
+3. Reload the page. The menu now shows *Users*, *Roles*, *Audit*, *Data* and *Content*. The *AI models* page has a *Train again* button, and the shared stress scenarios can be changed.
 
 Later administrators are named from the *Users* screen.
 
@@ -215,6 +215,20 @@ One line of business: motor third-party liability, the damage a driver causes to
 
 **Limits.** The contracts are French and old, so the prices are not those of today. Each variable acts alone: the effect of age is the same for all vehicles. Very large claims are rare, so the capital is only an order of magnitude. Inflation, reinsurance and investment income are left out.
 
+## Learning
+
+**Courses.** Seven short courses explain trading, shares, bonds, commodities, currencies, risk and strategies. A lesson can contain a small calculator. The quiz is marked by the server: the answers are never sent to the browser before it is submitted. A quiz is passed with 75% of right answers, and the best score counts.
+
+**Exercises.** An exercise opens a separate portfolio with virtual money. The server grades it from the real content of this portfolio: number of positions, classes of assets, part invested, largest position, Value at Risk, stop-loss. The portfolio is closed once the exercise is passed or abandoned.
+
+**Market scenarios.** The user shares money between a share fund, bonds, gold and cash before each week, then sees the news and the prices. Three stories are invented. Two take real weeks from the stored prices: those in which the shares fell, and rose, the most. They all end before the replay begins, so they say nothing about its future. The weeks to come stay on the server. The goal is simple: lose at most half of what the shares lost, or earn at least half of what they earned.
+
+**Challenges.** Everybody starts with the same money in a separate portfolio, which cannot be reset. The ranking uses the return since the start, and equal results share a rank (1, 1, 3). At the end, the worker stores the final ranking and closes the portfolios. Dates are real ones, while prices follow the simulated market. A participant who joins later has seen fewer market days.
+
+**Content.** Administrators write courses, quizzes, exercises, scenarios and challenges from the *Content* page. Lesson texts accept simple Markdown and never HTML. A change to a scenario does not touch the games already started.
+
+**Limits.** The weekly changes of the invented scenarios are examples chosen by hand, not estimates. One scenario is a single path: success can be luck.
+
 ## Organisation
 
 ```
@@ -245,6 +259,9 @@ backend/
     agent/           trading agent: rules, daily decisions, journal, test on past prices
     stress/          banks, scenarios, calculation for each category, model of bad loans
     actuarial/       insurance: pricing models, products, simulation, reserves
+    learning/        courses, quizzes, exercises, progress
+    scenarios/       market scenarios played week by week
+    challenges/      contests between users and their ranking
     news/            articles linked to assets
     jobs/            long tasks, run by the worker
   alembic/versions/  database changes, in order
@@ -272,7 +289,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0010 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0011 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

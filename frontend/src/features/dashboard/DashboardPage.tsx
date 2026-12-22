@@ -6,6 +6,7 @@ import { FormMessage } from "../../lib/forms";
 import { usePredictions } from "../ai/api";
 import { ModelNotice } from "../ai/Notes";
 import { PredictionTable } from "../ai/PredictionsPage";
+import { LearningPanel } from "../learning/LearnPage";
 import type { Market } from "../market/api";
 import { Change, formatPrice } from "../market/format";
 import { ArticleList } from "../news/ArticleList";
@@ -74,6 +75,7 @@ const PANELS: Record<string, { title: string; wide?: boolean; show: (context: Co
     show: ({ portfolio, marketTime }) => <Orders id={portfolio.id} marketTime={marketTime} limit={5} />,
   },
   predictions: { title: "AI predictions", wide: true, show: ({ marketTime }) => <TopPredictions marketTime={marketTime} /> },
+  learning: { title: "Learning", show: () => <LearningPanel /> },
   news: { title: "News", wide: true, show: () => <ArticleList pageSize={5} /> },
 };
 const ALL = Object.keys(PANELS);

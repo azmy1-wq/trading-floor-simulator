@@ -1,0 +1,687 @@
+{
+  "courses": [
+    {
+      "title": "Your first trades",
+      "summary": "How a market works, what an order costs and how to limit a loss.",
+      "level": "beginner",
+      "topic": "trading",
+      "lessons": [
+        {
+          "title": "What is a market?",
+          "content": "A market is a place where buyers and sellers agree on a price. When more people want to buy than to sell, the price goes up. When more people want to sell, it goes down.\n\nAt any moment there are two prices:\n\n- **The buying price (ask)**: what you pay to buy now.\n- **The selling price (bid)**: what you receive if you sell now.\n\nThe buying price is always a little higher. The gap between them is the **spread**. Because of it, a position starts with a small loss.\n\nIn this simulator the money is virtual, but the market follows past prices, day after day. One market day lasts about two minutes. Look at it on the [Market](/market) page.",
+          "widget": null
+        },
+        {
+          "title": "Orders and their cost",
+          "content": "You choose the asset, the quantity and the type of order.\n\n- **Market order**: carried out now, at the price of the moment. You are sure to trade, but not of the exact price.\n- **Limit order**: carried out only at your price or a better one. You are sure of the price, but not that the trade will happen.\n\nEach trade has three costs: half of the **spread**, the **slippage** (the price moves a little while the order is carried out) and the **commission** of the broker. They look small, but you pay them when you buy and again when you sell.\n\nChange the amount and the number of trades below to see how they add up.",
+          "widget": "cost"
+        },
+        {
+          "title": "Limit your losses",
+          "content": "Nobody is right every time. What matters is that a mistake stays small.\n\nA **stop-loss** sells automatically when the price falls to a level that you choose. A **take-profit** does the same when the price rises enough.\n\nExample: you buy at $100 with a stop-loss at $92. If the price falls to $92, the position is sold and you lose about 8%, plus costs. If the price jumps from $95 to $88 overnight, the sale happens near $88: a stop-loss limits the loss, it does not guarantee a price.\n\nTwo simple habits:\n\n- Never put a large part of your money in one asset.\n- Decide the stop-loss **before** you buy, when you are still calm.\n\nSet these levels from **Open positions** on the [Portfolio](/portfolio) page.",
+          "widget": null
+        }
+      ],
+      "exercise": {
+        "title": "A first protected purchase",
+        "instructions": "Buy at least one asset, then give each of your positions a stop-loss.",
+        "rules": [
+          {
+            "name": "min_positions",
+            "level": 1
+          },
+          {
+            "name": "all_protected",
+            "level": null
+          }
+        ]
+      },
+      "questions": [
+        {
+          "question": "What is the spread?",
+          "options": [
+            "The commission of the broker",
+            "The gap between the buying price and the selling price",
+            "The profit of a trade",
+            "The change of the price in one day"
+          ],
+          "correct_option": 1,
+          "explanation": "You buy a little above the selling price. This gap is a cost, even without commission."
+        },
+        {
+          "question": "You want to buy a share, but only at $50 or less. Which order do you use?",
+          "options": [
+            "A market order",
+            "A limit order at $50",
+            "A stop-loss at $50",
+            "A take-profit at $50"
+          ],
+          "correct_option": 1,
+          "explanation": "A limit order is carried out only at your price or a better one. It may never be carried out."
+        },
+        {
+          "question": "Your stop-loss is at $92. The market opens at $88. What happens?",
+          "options": [
+            "You sell at $92",
+            "You sell near $88",
+            "Nothing, because the price jumped over the level",
+            "The broker pays the difference"
+          ],
+          "correct_option": 1,
+          "explanation": "The sale uses the price of that moment, which can be worse than your level."
+        },
+        {
+          "question": "Why can many small trades lose money, even when the price does not move?",
+          "options": [
+            "Because each trade pays costs",
+            "Because the price falls after a purchase",
+            "Because small orders are refused",
+            "They cannot lose money"
+          ],
+          "correct_option": 0,
+          "explanation": "Spread, slippage and commission are paid at each trade."
+        }
+      ]
+    },
+    {
+      "title": "Shares",
+      "summary": "What you own with a share, and how to judge a company.",
+      "level": "beginner",
+      "topic": "stock",
+      "lessons": [
+        {
+          "title": "What you own",
+          "content": "A share is a small part of a company. If a company has one million shares and you own one hundred, you own 0.01% of it.\n\nYou can earn money in two ways:\n\n- **The price rises**, and you sell for more than you paid.\n- **Dividends**: the company gives part of its profit to its owners. It is free to stop paying them.\n\nYou can also lose. If the company goes bankrupt, owners are paid after everybody else, and usually receive nothing. You cannot lose more than you invested.\n\nA **fund** such as the S&P 500 fund (SPY) holds the shares of 500 large American companies. One bad company then has little effect.",
+          "widget": null
+        },
+        {
+          "title": "Judge a company",
+          "content": "A price alone says nothing: a $10 share can be expensive and a $500 share can be cheap. Investors compare the price with the accounts of the company.\n\n- **Price/earnings (P/E)**: price of a share divided by the yearly profit of a share. A P/E of 20 means that you pay 20 years of current profits. A high figure means that investors expect growth.\n- **Net margin**: profit divided by sales.\n- **Debt/equity**: money borrowed, compared with the owners' money. High debt is dangerous when interest rates rise.\n\nCompare companies of the same sector. A bank and a software company cannot be judged with the same figures.\n\nOpen a company such as [Apple](/market/AAPL) to read its ratios.",
+          "widget": null
+        }
+      ],
+      "exercise": null,
+      "questions": [
+        {
+          "question": "A share costs $60 and the company earns $3 a share each year. What is its price/earnings ratio?",
+          "options": [
+            "3",
+            "20",
+            "57",
+            "180"
+          ],
+          "correct_option": 1,
+          "explanation": "60 / 3 = 20."
+        },
+        {
+          "question": "Is a company obliged to pay a dividend?",
+          "options": [
+            "Yes, each year",
+            "Yes, when it makes a profit",
+            "No, it decides",
+            "Only when its price rises"
+          ],
+          "correct_option": 2,
+          "explanation": "A company can keep its profit to invest it, or stop the dividend in a bad year."
+        },
+        {
+          "question": "You bought a share for $100. What is the most that you can lose?",
+          "options": [
+            "$100, plus costs",
+            "$50",
+            "The debts of the company",
+            "There is no limit"
+          ],
+          "correct_option": 0,
+          "explanation": "An owner is not responsible for the debts of the company, so the loss stops at the money invested."
+        },
+        {
+          "question": "Which comparison makes sense?",
+          "options": [
+            "The price of a $10 share and of a $500 share",
+            "The P/E of two banks",
+            "The P/E of a bank and the net margin of a shop",
+            "The number of employees and the price"
+          ],
+          "correct_option": 1,
+          "explanation": "Ratios compare companies of the same sector. A price alone depends on how many shares exist."
+        }
+      ]
+    },
+    {
+      "title": "Bonds",
+      "summary": "Lending money, and why bond prices fall when interest rates rise.",
+      "level": "beginner",
+      "topic": "bond",
+      "lessons": [
+        {
+          "title": "A loan with a calendar",
+          "content": "When you buy a bond, you lend money to a government or a company. In exchange you receive:\n\n- **Coupons**: fixed interest, usually once or twice a year.\n- **The principal** (100 for each 100 borrowed), at the **maturity** date.\n\nYou know all the payments in advance, if the borrower can pay. The danger that it cannot is called **credit risk**. American government bonds are considered very safe. Bonds of fragile companies pay more, because they are riskier.\n\nA bond can be sold before its maturity, at the price of the day. The buyer also pays the interest earned since the last coupon.",
+          "widget": null
+        },
+        {
+          "title": "Prices and interest rates",
+          "content": "Imagine that you hold a bond that pays 4% a year. New bonds now pay 5%. Nobody will buy yours at the same price: its price must fall until it earns 5% too.\n\nThis is the main rule: **when interest rates rise, the prices of existing bonds fall**, and the other way round.\n\nThe effect is stronger when the maturity is far away, because the difference is paid during more years. **Duration** measures it: with a duration of 8, a rise of one point costs about 8% of the price.\n\nMove the rate and the maturity below.",
+          "widget": "bond"
+        }
+      ],
+      "exercise": null,
+      "questions": [
+        {
+          "question": "Interest rates rise by one point. What happens to the price of a bond that you hold?",
+          "options": [
+            "It rises",
+            "It falls",
+            "It does not change",
+            "It becomes 100"
+          ],
+          "correct_option": 1,
+          "explanation": "New bonds pay more, so yours must become cheaper to stay attractive."
+        },
+        {
+          "question": "Which bond loses the most when rates rise?",
+          "options": [
+            "One that ends in 1 year",
+            "One that ends in 5 years",
+            "One that ends in 20 years",
+            "They all lose the same"
+          ],
+          "correct_option": 2,
+          "explanation": "The lower coupon is paid during more years, so the difference counts more."
+        },
+        {
+          "question": "A bond has a duration of 6. Rates fall by half a point. What is the change of its price, roughly?",
+          "options": [
+            "+3%",
+            "−3%",
+            "+6%",
+            "+0.5%"
+          ],
+          "correct_option": 0,
+          "explanation": "6 × 0.5 = 3%, and the price moves against the rate."
+        },
+        {
+          "question": "Why does the bond of a fragile company pay a higher rate?",
+          "options": [
+            "Its coupons are paid later",
+            "Because its lenders accept a higher risk of not being paid",
+            "Because it is a larger company",
+            "Because the law requires it"
+          ],
+          "correct_option": 1,
+          "explanation": "The extra rate pays for the credit risk."
+        }
+      ]
+    },
+    {
+      "title": "Commodities",
+      "summary": "Gold, silver, oil and gas: what moves them and what they are used for.",
+      "level": "beginner",
+      "topic": "commodity",
+      "lessons": [
+        {
+          "title": "Goods with a world price",
+          "content": "Commodities are goods that are the same everywhere: an ounce of pure gold from one mine is worth the same as from another.\n\n- **Precious metals** (gold, silver): used in jewellery and industry, and kept as a store of value.\n- **Energy** (oil, natural gas): used every day by transport, factories and homes.\n\nA commodity pays no dividend and no coupon. You only earn money if its price rises.\n\nLarge investors do not store barrels. They trade **futures**: contracts to buy or sell at a date in the future. The prices of oil, gas, gold and silver in this simulator come from these contracts.",
+          "widget": null
+        },
+        {
+          "title": "What moves the price",
+          "content": "- **Supply**: a cold winter, a war or a decision of the producing countries can make a good rare within days.\n- **Demand**: a recession lowers the use of oil. Growth raises it.\n- **Interest rates**: gold pays nothing, so it is less attractive when bonds pay well.\n- **Fear**: many investors buy gold when they worry about the economy.\n\nEnergy prices move a lot. Natural gas can change by more than 5% in one day, much more than most shares. Take smaller positions when an asset moves more.\n\nCompare the charts of [gold](/market/GOLD) and [natural gas](/market/GAS), and look at their volatility.",
+          "widget": null
+        }
+      ],
+      "exercise": null,
+      "questions": [
+        {
+          "question": "How do you earn money with gold?",
+          "options": [
+            "It pays a yearly coupon",
+            "It pays a dividend",
+            "Only if its price rises",
+            "It always follows shares"
+          ],
+          "correct_option": 2,
+          "explanation": "A commodity produces no income."
+        },
+        {
+          "question": "A recession is expected. What is the most likely effect on oil?",
+          "options": [
+            "Demand falls, and so does the price",
+            "The price rises, because oil becomes rare",
+            "None: oil does not depend on the economy",
+            "Producers must keep the price fixed"
+          ],
+          "correct_option": 0,
+          "explanation": "Factories and transport use less oil in a recession. Supply can still surprise."
+        },
+        {
+          "question": "Natural gas moves four times as much as gold. What is a careful choice?",
+          "options": [
+            "Buy four times more gas",
+            "Buy a smaller amount of gas than of gold",
+            "Buy the same amount without a stop-loss",
+            "Sell all the gold"
+          ],
+          "correct_option": 1,
+          "explanation": "With a smaller amount, a large move has a limited effect on the whole portfolio."
+        },
+        {
+          "question": "What is a futures contract?",
+          "options": [
+            "A loan to a producer",
+            "An agreement to trade at a later date, at a price fixed today",
+            "A share of a mine",
+            "A tax on commodities"
+          ],
+          "correct_option": 1,
+          "explanation": "Most world prices of commodities come from these contracts."
+        }
+      ]
+    },
+    {
+      "title": "Currencies",
+      "summary": "How to read a currency pair, and why you always hold one currency against another.",
+      "level": "beginner",
+      "topic": "currency",
+      "lessons": [
+        {
+          "title": "Read a pair",
+          "content": "A currency is always priced in another one. **EURUSD = 1.10** means that one euro costs 1.10 US dollars.\n\n- If EURUSD goes **up**, the euro is stronger. Whoever holds euros wins.\n- If it goes **down**, the dollar is stronger.\n\nBuying EURUSD means exchanging dollars for euros. Your portfolio is counted in dollars, so you earn money if the euro rises against the dollar.\n\nA change of 0.0001 is called a **pip**. Currencies move little each day, often less than 1%. That is why professional traders often borrow money to take large positions, which also multiplies their losses. This simulator does not allow borrowing.\n\nTry a trade below.",
+          "widget": "currency"
+        },
+        {
+          "title": "What moves a currency",
+          "content": "- **Interest rates**: money goes to countries where deposits and bonds pay more. If the American central bank raises its rate and Europe does not, the dollar tends to rise.\n- **Inflation**: when prices rise quickly in a country, its currency buys less and tends to weaken.\n- **Trade and confidence**: a country that sells a lot abroad, or that seems safe, attracts buyers for its currency.\n\nA currency also changes the result of other investments. An American share that rises by 5% earns nothing for a European investor if the dollar falls by 5% at the same time.\n\nInterest rates and inflation are on the [Economy](/economy) page.",
+          "widget": null
+        }
+      ],
+      "exercise": null,
+      "questions": [
+        {
+          "question": "EURUSD goes from 1.10 to 1.12. What happened?",
+          "options": [
+            "The dollar became stronger",
+            "The euro became stronger",
+            "Both became stronger",
+            "Nothing changed for a holder of euros"
+          ],
+          "correct_option": 1,
+          "explanation": "One euro now buys more dollars."
+        },
+        {
+          "question": "You buy 1,000 euros at 1.10 and sell them at 1.13. What is your result, before costs?",
+          "options": [
+            "$30 of profit",
+            "$30 of loss",
+            "$3 of profit",
+            "$1,130 of profit"
+          ],
+          "correct_option": 0,
+          "explanation": "1,000 × (1.13 − 1.10) = $30."
+        },
+        {
+          "question": "The American central bank raises its rate, and the European one does not. What usually happens?",
+          "options": [
+            "EURUSD tends to fall",
+            "EURUSD tends to rise",
+            "EURUSD becomes 1",
+            "Currencies ignore interest rates"
+          ],
+          "correct_option": 0,
+          "explanation": "Dollars pay more, so they attract money and become stronger. It is a tendency, not a certainty."
+        },
+        {
+          "question": "A European buys an American share. The share rises by 5% and the dollar falls by 5% against the euro. The result in euros is…",
+          "options": [
+            "About +10%",
+            "About +5%",
+            "About zero",
+            "About −10%"
+          ],
+          "correct_option": 2,
+          "explanation": "The loss on the currency cancels the gain on the share."
+        }
+      ]
+    },
+    {
+      "title": "Build a balanced portfolio",
+      "summary": "Why spreading your money lowers the risk, and how to measure it.",
+      "level": "professional",
+      "topic": "risk",
+      "lessons": [
+        {
+          "title": "Do not put everything in one place",
+          "content": "Two assets that do not move together make a portfolio calmer than each of them alone. When one falls, the other may rise, or at least fall less.\n\n**Correlation** measures this link:\n\n- **+1**: they always move together. Holding both changes nothing.\n- **0**: no link.\n- **−1**: they move in opposite directions.\n\nCorrelations change. In a crisis, shares of all sectors often fall together, and even bonds can fall when rates rise, as in 2022. Spreading your money lowers the risk, but never removes it.\n\nChange the correlation below and look at the volatility of the mix.",
+          "widget": "mix"
+        },
+        {
+          "title": "Measure the risk",
+          "content": "- **Volatility**: how much the value usually moves. 20% a year is common for one large company, 5% for a careful portfolio.\n- **Value at Risk (VaR 95%)**: the loss that is exceeded about one day in 20. A VaR of $1,000 is not a maximum: one day in 20 is worse.\n- **Largest fall (drawdown)**: from the highest point to the lowest point after it. This is what an investor really feels.\n- **Sharpe ratio**: the return above a safe investment, divided by the volatility. It compares two portfolios with different risks.\n\nA loss needs a larger gain to be repaired: after −50%, you need +100%.\n\nRead these figures for your own portfolio on the [Risk](/risk) page, and ask for a better split on the [Recommendations](/recommendations) page.",
+          "widget": null
+        }
+      ],
+      "exercise": {
+        "title": "A balanced portfolio",
+        "instructions": "Invest at least half of the money in three classes of assets or more. No position may exceed a quarter of the portfolio, and the Value at Risk must stay under 1%.",
+        "rules": [
+          {
+            "name": "min_classes",
+            "level": 3
+          },
+          {
+            "name": "min_invested",
+            "level": 0.5
+          },
+          {
+            "name": "max_position",
+            "level": 0.25
+          },
+          {
+            "name": "max_value_at_risk",
+            "level": 0.01
+          }
+        ]
+      },
+      "questions": [
+        {
+          "question": "Which pair spreads the risk best?",
+          "options": [
+            "Two technology shares with a correlation of 0.9",
+            "A share and a bond with a correlation of 0.1",
+            "The same share bought twice",
+            "Two funds that follow the S&P 500"
+          ],
+          "correct_option": 1,
+          "explanation": "The weaker the link, the calmer the mix."
+        },
+        {
+          "question": "Your VaR 95% for one day is $1,000. What does it mean?",
+          "options": [
+            "You cannot lose more than $1,000 in a day",
+            "About one day in 20, you lose more than $1,000",
+            "You lose $1,000 each day",
+            "You have 95% chances to win $1,000"
+          ],
+          "correct_option": 1,
+          "explanation": "It says how often a loss is exceeded, not how large the worst loss can be."
+        },
+        {
+          "question": "A portfolio falls by 50%. What gain brings it back to its starting value?",
+          "options": [
+            "50%",
+            "75%",
+            "100%",
+            "150%"
+          ],
+          "correct_option": 2,
+          "explanation": "100 falls to 50. From 50 to 100 is +100%."
+        },
+        {
+          "question": "Portfolio A earned 10% with a volatility of 20%. B earned 8% with a volatility of 8%. The safe rate is 3%. Which has the best Sharpe ratio?",
+          "options": [
+            "A, because it earned more",
+            "B",
+            "They are equal",
+            "It cannot be calculated"
+          ],
+          "correct_option": 1,
+          "explanation": "A: (10 − 3) / 20 = 0.35. B: (8 − 3) / 8 = 0.63."
+        }
+      ]
+    },
+    {
+      "title": "Strategies, tests and AI",
+      "summary": "Trading by rules, testing without cheating and reading a prediction.",
+      "level": "professional",
+      "topic": "strategy",
+      "lessons": [
+        {
+          "title": "Trade with rules",
+          "content": "A strategy is a rule written in advance. It protects you from fear and greed, and it can be tested.\n\n- **Buy and hold**: buy once and wait. It is the reference that every other strategy must beat.\n- **Moving averages**: buy when the short average passes above the long one. It follows long rises, and loses money when the market hesitates.\n- **RSI**: buy after a strong fall, sell after a strong rise. It works when prices come back to their average, and suffers in a long fall.\n- **Momentum**: buy what has risen in the last months.\n\nTry all four on the same asset and the same days on the [Strategies](/strategies) page.",
+          "widget": null
+        },
+        {
+          "title": "Test without cheating",
+          "content": "A test on past prices is easy to spoil. Check four points:\n\n- **No future data**: the rule may only use what was known at that moment. Deciding with the close of a day and buying at the same close is already cheating.\n- **Costs included**: a strategy that trades every day pays a lot.\n- **Compared with buy and hold**, on the same days.\n- **Not tuned too much**: if you try a hundred settings, one will look excellent by chance. This is called **overfitting**. Keep a period that you never used to choose the settings.\n\nA good past result is a reason to look further, not a promise.",
+          "widget": null
+        },
+        {
+          "title": "Read an AI prediction",
+          "content": "The model of this platform gives the probability that a price is higher in five days. A probability of 55% also means that it is wrong 45 times out of 100.\n\nAsk three questions:\n\n- **Is it better than a simple answer?** Prices rise a little more often than they fall. Always answering “rise” is already right more than half of the time. A model is useful only if it does better.\n- **Why did it answer this?** The SHAP explanation shows how much each variable raised or lowered the probability. It explains the model, not the market.\n- **How often was it right** on days that it had never seen?\n\nRead the answers on the [AI models](/models) page, then watch what an [agent](/agent) does with these predictions.",
+          "widget": null
+        }
+      ],
+      "exercise": null,
+      "questions": [
+        {
+          "question": "A strategy earned 30%. What do you check first?",
+          "options": [
+            "Whether buy and hold did better on the same days",
+            "Whether its name is well known",
+            "Whether it traded often",
+            "Nothing: 30% is good"
+          ],
+          "correct_option": 0,
+          "explanation": "If the asset rose by 50%, the strategy did worse than doing nothing."
+        },
+        {
+          "question": "You try 200 settings and keep the best one. What is the danger?",
+          "options": [
+            "The test becomes slower",
+            "The result is partly luck, and will not repeat",
+            "The costs disappear",
+            "There is no danger"
+          ],
+          "correct_option": 1,
+          "explanation": "This is overfitting. Check the chosen settings on days that you did not use."
+        },
+        {
+          "question": "A model is right 53% of the time. Prices rose on 56% of the days. The model is…",
+          "options": [
+            "Useful, because 53% is above 50%",
+            "Worse than always answering “rise”",
+            "Perfect",
+            "Impossible to judge"
+          ],
+          "correct_option": 1,
+          "explanation": "The right comparison is the simple answer, not a coin."
+        },
+        {
+          "question": "SHAP shows that “Volatility” raised a probability by 4 points. What does it prove?",
+          "options": [
+            "Volatility makes prices rise",
+            "The model used volatility to raise its answer",
+            "The prediction is right",
+            "The price will rise by 4%"
+          ],
+          "correct_option": 1,
+          "explanation": "It explains how the model reached its answer. It says nothing about causes in the market."
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "Interest rates jump",
+      "kind": "simulated",
+      "pattern": null,
+      "description": "Prices in the shops rise faster than expected. The central bank says that it will do what is necessary. Shares are close to their record.",
+      "weeks": [
+        {
+          "shares": -0.021,
+          "bonds": -0.012,
+          "gold": -0.008,
+          "headline": "Inflation reaches 6%. The central bank raises its rate by half a point."
+        },
+        {
+          "shares": -0.034,
+          "bonds": -0.018,
+          "gold": -0.013,
+          "headline": "A second rise, by three quarters of a point. Mortgages become expensive."
+        },
+        {
+          "shares": 0.022,
+          "bonds": 0.006,
+          "gold": 0.004,
+          "headline": "Investors hope that the worst is over. Shares recover a little."
+        },
+        {
+          "shares": -0.045,
+          "bonds": -0.021,
+          "gold": -0.017,
+          "headline": "Inflation is still rising. The central bank announces more increases."
+        },
+        {
+          "shares": -0.038,
+          "bonds": -0.014,
+          "gold": -0.006,
+          "headline": "Large companies lower their profit forecasts."
+        },
+        {
+          "shares": 0.031,
+          "bonds": 0.004,
+          "gold": 0.009,
+          "headline": "Energy prices fall for the first time in months."
+        },
+        {
+          "shares": -0.017,
+          "bonds": -0.007,
+          "gold": 0.005,
+          "headline": "The rate rises again, but more slowly."
+        },
+        {
+          "shares": 0.026,
+          "bonds": 0.013,
+          "gold": 0.014,
+          "headline": "Inflation falls at last. Bonds and shares rise together."
+        }
+      ]
+    },
+    {
+      "name": "A financial crisis",
+      "kind": "simulated",
+      "pattern": null,
+      "description": "After five good years, a large bank delays the publication of its accounts. Nobody worries much yet.",
+      "weeks": [
+        {
+          "shares": 0.008,
+          "bonds": 0.001,
+          "gold": -0.002,
+          "headline": "The bank says that it only needs more time."
+        },
+        {
+          "shares": -0.062,
+          "bonds": 0.012,
+          "gold": 0.021,
+          "headline": "The bank fails. Investors sell shares everywhere and buy government bonds."
+        },
+        {
+          "shares": -0.108,
+          "bonds": 0.019,
+          "gold": -0.024,
+          "headline": "Panic. Some investors must sell even their gold to find cash."
+        },
+        {
+          "shares": -0.071,
+          "bonds": 0.008,
+          "gold": 0.032,
+          "headline": "Other banks stop lending to each other. Factories slow down."
+        },
+        {
+          "shares": 0.054,
+          "bonds": -0.006,
+          "gold": 0.018,
+          "headline": "The central bank lends without limit and lowers its rate to zero."
+        },
+        {
+          "shares": -0.029,
+          "bonds": 0.007,
+          "gold": 0.016,
+          "headline": "Unemployment rises quickly. The government prepares a plan."
+        },
+        {
+          "shares": 0.081,
+          "bonds": -0.009,
+          "gold": -0.011,
+          "headline": "The plan is voted. Shares have their best week in years."
+        },
+        {
+          "shares": 0.043,
+          "bonds": -0.004,
+          "gold": -0.007,
+          "headline": "Banks lend again. The economy is still weak, but prices look ahead."
+        }
+      ]
+    },
+    {
+      "name": "An oil shock",
+      "kind": "simulated",
+      "pattern": null,
+      "description": "Tension grows between two producing countries. The economy is in good health.",
+      "weeks": [
+        {
+          "shares": -0.006,
+          "bonds": 0.002,
+          "gold": 0.014,
+          "headline": "Troops move near a strait used by one tanker out of five."
+        },
+        {
+          "shares": -0.041,
+          "bonds": -0.009,
+          "gold": 0.038,
+          "headline": "The strait is closed. The price of oil rises by 30% in a week."
+        },
+        {
+          "shares": -0.027,
+          "bonds": -0.013,
+          "gold": 0.022,
+          "headline": "Airlines and factories warn about their costs. Inflation is expected to rise."
+        },
+        {
+          "shares": 0.012,
+          "bonds": -0.005,
+          "gold": -0.008,
+          "headline": "Other countries open their oil reserves."
+        },
+        {
+          "shares": -0.033,
+          "bonds": -0.011,
+          "gold": 0.019,
+          "headline": "The conflict continues. Consumers spend less."
+        },
+        {
+          "shares": -0.012,
+          "bonds": 0.003,
+          "gold": 0.007,
+          "headline": "Negotiations begin, without result."
+        },
+        {
+          "shares": 0.046,
+          "bonds": 0.009,
+          "gold": -0.029,
+          "headline": "A ceasefire is signed. The price of oil falls sharply."
+        },
+        {
+          "shares": 0.028,
+          "bonds": 0.004,
+          "gold": -0.012,
+          "headline": "The strait opens again. Investors return to shares."
+        }
+      ]
+    },
+    {
+      "name": "A real period: A",
+      "kind": "historical",
+      "pattern": "fall",
+      "description": "Eight weeks of real life of the market, taken from the stored prices. The dates are shown at the end.",
+      "weeks": null
+    },
+    {
+      "name": "A real period: B",
+      "kind": "historical",
+      "pattern": "rise",
+      "description": "Another eight weeks taken from the stored prices. The dates are shown at the end.",
+      "weeks": null
+    }
+  ]
+}

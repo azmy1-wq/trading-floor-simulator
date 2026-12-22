@@ -12,6 +12,10 @@ from app.modules.analysis.router import router as analysis_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.backtests.router import router as backtests_router
+from app.modules.challenges.router import admin_router as challenges_admin_router
+from app.modules.challenges.router import router as challenges_router
+from app.modules.learning.router import admin_router as learning_admin_router
+from app.modules.learning.router import router as learning_router
 from app.modules.market.live import router as live_router
 from app.modules.market.router import admin_router as market_admin_router
 from app.modules.market.router import router as market_router
@@ -24,6 +28,8 @@ from app.modules.portfolio.router import router as portfolio_router
 from app.modules.predictions.router import router as predictions_router
 from app.modules.recommendations.router import router as recommendations_router
 from app.modules.risk.router import router as risk_router
+from app.modules.scenarios.router import admin_router as scenarios_admin_router
+from app.modules.scenarios.router import router as scenarios_router
 from app.modules.sentiment.router import router as sentiment_router
 from app.modules.stress.router import router as stress_router
 from app.modules.system.router import router as system_router
@@ -52,3 +58,9 @@ api_router.include_router(stress_router)
 api_router.include_router(actuarial_router)
 api_router.include_router(agent_router)
 api_router.include_router(recommendations_router)
+api_router.include_router(learning_router)
+api_router.include_router(learning_admin_router)
+api_router.include_router(scenarios_router)
+api_router.include_router(scenarios_admin_router)
+api_router.include_router(challenges_router)
+api_router.include_router(challenges_admin_router)

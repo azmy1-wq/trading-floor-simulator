@@ -138,7 +138,9 @@ def move_cash(
 def create_portfolio(session: Session, user: User, name: str, ip: str | None) -> Portfolio:
     # Locking the account stops two requests from both passing the limit.
     session.get(User, user.id, with_for_update={"of": User})
-    if len(_active_portfolios(session, user)) >= MAX_PORTFOLIOS:
+    # Those of the agent, exercises and challenges do not count.
+    personal = [p for p in _active_portfolios(session, user) if p.purpose == "personal"]
+    if len(personal) >= MAX_PORTFOLIOS:
         raise ConflictError(f"You can have {MAX_PORTFOLIOS} portfolios at most.")
     portfolio = open_portfolio(session, user.id, name, "personal")
     audit.record(
