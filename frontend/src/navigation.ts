@@ -5,6 +5,7 @@ export const navigation: { path: string; label: string; permission?: string }[] 
   { path: "/risk", label: "Risk", permission: "trading.use" },
   { path: "/strategies", label: "Strategies", permission: "backtests.use" },
   { path: "/predictions", label: "Predictions", permission: "market.read" },
+  { path: "/stress", label: "Stress tests", permission: "stress.use" },
   { path: "/models", label: "AI models", permission: "market.read" },
   { path: "/market", label: "Market", permission: "market.read" },
   { path: "/economy", label: "Economy", permission: "market.read" },

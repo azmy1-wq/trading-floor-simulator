@@ -23,7 +23,7 @@ from app.main import create_app
 from app.modules.users.models import User
 from app.modules.users.service import get_role
 
-pytest_plugins = ["tests.market.fake_sources"]
+pytest_plugins = ["tests.market.fake_sources", "tests.stress.offline"]
 
 
 @pytest.fixture(scope="session")

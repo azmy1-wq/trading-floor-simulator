@@ -19,6 +19,8 @@ import { ParametersPage } from "./features/parameters/ParametersPage";
 import { PortfolioPage } from "./features/portfolio/PortfolioPage";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { RiskPage } from "./features/risk/Risk";
+import { ScenariosPage } from "./features/stress/ScenariosPage";
+import { StressPage } from "./features/stress/StressPage";
 import { SystemPage } from "./features/system/SystemPage";
 import { AppShell } from "./layout/AppShell";
 
@@ -64,6 +66,14 @@ export const routes: RouteObject[] = [
         children: [
           { path: "strategies", element: <StrategiesPage /> },
           { path: "strategies/:id", element: <StrategiesPage /> },
+        ],
+      },
+      {
+        element: <RequireAccess permission="stress.use" />,
+        children: [
+          { path: "stress", element: <StressPage /> },
+          { path: "stress/scenarios", element: <ScenariosPage /> },
+          { path: "stress/:id", element: <StressPage /> },
         ],
       },
       {

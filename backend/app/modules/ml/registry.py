@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 TREND, ANOMALY, TONE = "trend", "anomaly", "news_tone"
+BAD_LOANS = "bad_loans"
 CONTEXT = "model_versions.artifact"
 
 
@@ -66,23 +67,32 @@ def add_version(session: Session, code: str, **values: Any) -> ModelVersion:
     return version
 
 
-def _save_dataset(session: Session, code: str, trained: "Trained", is_synthetic: bool) -> Dataset:
+def save_dataset(
+    session: Session,
+    code: str,
+    *,
+    checksum: str,
+    description: str,
+    first_day: date,
+    last_day: date,
+    row_count: int,
+    is_synthetic: bool,
+) -> Dataset:
+    """Describe the data of a training. The same data is described once."""
     known = session.scalar(
-        select(Dataset).where(Dataset.name == code, Dataset.checksum == trained.checksum)
+        select(Dataset).where(Dataset.name == code, Dataset.checksum == checksum)
     )
     if known is not None:
         return known
     last = session.scalar(select(func.max(Dataset.version)).where(Dataset.name == code))
-    days = trained.samples.days
-    assets = len(np.unique(trained.samples.assets))
     dataset = Dataset(
         name=code,
         version=(last or 0) + 1,
-        description=f"Daily history of {assets} assets, without bonds",
-        first_day=days.min().item(),
-        last_day=days.max().item(),
-        row_count=len(days),
-        checksum=trained.checksum,
+        description=description,
+        first_day=first_day,
+        last_day=last_day,
+        row_count=row_count,
+        checksum=checksum,
         is_synthetic=is_synthetic,
     )
     session.add(dataset)
@@ -94,10 +104,22 @@ def save(
     session: Session, code: str, trained: "Trained", until: date, is_synthetic: bool
 ) -> ModelVersion:
     """Keep a trained model as the new active version."""
+    days = trained.samples.days
+    assets = len(np.unique(trained.samples.assets))
+    dataset = save_dataset(
+        session,
+        code,
+        checksum=trained.checksum,
+        description=f"Daily history of {assets} assets, without bonds",
+        first_day=days.min().item(),
+        last_day=days.max().item(),
+        row_count=len(days),
+        is_synthetic=is_synthetic,
+    )
     version = add_version(
         session,
         code,
-        dataset_id=_save_dataset(session, code, trained, is_synthetic).id,
+        dataset_id=dataset.id,
         algorithm=trained.algorithm,
         settings=trained.settings,
         features=trained.features,

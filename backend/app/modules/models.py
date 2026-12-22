@@ -13,6 +13,7 @@ from app.modules.parameters import models as parameters
 from app.modules.portfolio import models as portfolio
 from app.modules.predictions import models as predictions
 from app.modules.sentiment import models as sentiment
+from app.modules.stress import models as stress
 from app.modules.users import models as users
 
 __all__ = [
@@ -29,5 +30,6 @@ __all__ = [
     "portfolio",
     "predictions",
     "sentiment",
+    "stress",
     "users",
 ]

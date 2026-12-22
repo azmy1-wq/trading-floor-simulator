@@ -53,9 +53,13 @@ def update_is_due(session: Session, pause: timedelta) -> bool:
     if success is None or success < attempt:
         return datetime.now(UTC) - attempt > pause
     imported = jobs.last_success(session, importer.JOB_TYPE)
-    return (imported is not None and imported > attempt) or not all(
-        _fits_the_clock(session, registry.active_version(session, code))
-        for code in (registry.TREND, registry.ANOMALY)
+    return (
+        (imported is not None and imported > attempt)
+        or not all(
+            _fits_the_clock(session, registry.active_version(session, code))
+            for code in (registry.TREND, registry.ANOMALY)
+        )
+        or registry.active_version(session, registry.BAD_LOANS) is None
     )
 
 
@@ -63,6 +67,7 @@ def update(session: Session, parameters: dict[str, Any]) -> dict[str, Any]:
     """Job of the worker. With `retrain`, new versions are trained in every case."""
     # Loaded here: the API does not need these large libraries.
     from app.modules.ml import features, training
+    from app.modules.stress import macro_models
 
     clock, first = replay.get_clock(session), replay.first_day(session)
     if clock is None or first is None:
@@ -96,6 +101,9 @@ def update(session: Session, parameters: dict[str, Any]) -> dict[str, Any]:
     found = predictions.store_anomalies(session, version, fitted, anomalies)
     session.commit()
     read = sentiment.read_new_articles(session)
+    session.commit()
+    if macro_models.update(session, retrain=bool(parameters.get("retrain"))):
+        trained.append(registry.BAD_LOANS)
     session.commit()
     return {"trained": trained, "predictions": added, "anomalies": found, "articles": read}
 

@@ -22,6 +22,7 @@ from app.modules.portfolio.router import router as portfolio_router
 from app.modules.predictions.router import router as predictions_router
 from app.modules.risk.router import router as risk_router
 from app.modules.sentiment.router import router as sentiment_router
+from app.modules.stress.router import router as stress_router
 from app.modules.system.router import router as system_router
 from app.modules.users.router import router as users_router
 
@@ -44,3 +45,4 @@ api_router.include_router(predictions_router)
 api_router.include_router(sentiment_router)
 api_router.include_router(models_router)
 api_router.include_router(models_admin_router)
+api_router.include_router(stress_router)

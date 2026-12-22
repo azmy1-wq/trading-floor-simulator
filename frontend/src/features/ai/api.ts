@@ -71,7 +71,7 @@ export interface Version {
 }
 
 export interface Model {
-  code: "trend" | "anomaly" | "news_tone";
+  code: "trend" | "anomaly" | "news_tone" | "bad_loans";
   name: string;
   description: string;
   versions: Version[];
@@ -112,7 +112,14 @@ export const VARIABLES: Record<string, { label: string; show: (value: number) =>
   rate_change: { label: "US 10-year rate, change in 20 days", show: (value) => `${ratio(value)} points` },
   fear_index: { label: "Fear index (VIX)", show: (value) => value.toFixed(1) },
 };
-export const variableName = (name: string) => VARIABLES[name]?.label ?? name;
+/** Variables of the model of bad loans. */
+const ECONOMY: Record<string, string> = {
+  gdp: "Growth below the country's usual one",
+  unemployment: "Rise of unemployment in the year",
+  interest_rate: "Rise of the lending rate in the year",
+  starting_level: "Bad loans one year before",
+};
+export const variableName = (name: string) => VARIABLES[name]?.label ?? ECONOMY[name] ?? name;
 
 /** Close to one half, the model does not choose a side. */
 export function direction(probability: number): string {

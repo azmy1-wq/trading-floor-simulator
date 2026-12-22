@@ -28,6 +28,8 @@ class Permission(StrEnum):
     TRADING_USE = "trading.use"
     BACKTESTS_USE = "backtests.use"
     MODELS_MANAGE = "models.manage"
+    STRESS_USE = "stress.use"
+    STRESS_MANAGE = "stress.manage"
     PARAMETERS_READ = "parameters.read"
     PARAMETERS_MANAGE = "parameters.manage"
 

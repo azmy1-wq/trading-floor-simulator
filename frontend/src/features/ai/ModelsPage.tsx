@@ -14,6 +14,7 @@ const ALGORITHMS: Record<string, string> = {
   gradient_boosting: "Gradient boosting",
   isolation_forest: "Isolation Forest",
   word_list: "Word list",
+  linear: "Linear regression",
 };
 const STATES = { queued: "waiting", running: "in progress", done: "finished", failed: "failed" };
 
@@ -83,14 +84,86 @@ function ToneQuality({ version }: { version: Version }) {
   );
 }
 
+const ESTIMATORS: Record<string, string> = {
+  no_change: "Bad loans do not change",
+  linear: "Linear regression (used)",
+  gradient_boosting: "Gradient boosting",
+};
+
+function BadLoanQuality({ version }: { version: Version }) {
+  const { scores, periods, countries } = version.metrics as {
+    periods: { start: number; end: number; rows: number; error: number; no_change_error: number }[];
+    scores: Record<string, { error: number; r2: number }>;
+    countries: number;
+  };
+  return (
+    <>
+      <p>
+        Learned from {countries} countries and tested on years that follow the training years. A model is useful only if its
+        error is smaller than on the first line. The stress tests use it.
+      </p>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Method</th>
+              <th scope="col" className="number">Usual error, in points of bad loans</th>
+              <th scope="col" className="number">Share of the changes explained</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.keys(ESTIMATORS).filter((name) => scores[name]).map((name) => (
+              <tr key={name}>
+                <th scope="row">{ESTIMATORS[name]}</th>
+                <td className="number">{scores[name]?.error.toFixed(2)}</td>
+                <td className="number">{percent(scores[name]?.r2 ?? 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Linear regression, period by period</summary>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Tested years</th>
+                <th scope="col" className="number">Countries and years</th>
+                <th scope="col" className="number">Usual error</th>
+                <th scope="col" className="number">Error if bad loans do not change</th>
+              </tr>
+            </thead>
+            <tbody>
+              {periods.map(({ start, end, rows, error, no_change_error }) => (
+                <tr key={start}>
+                  <th scope="row">{start === end ? start : `${start} to ${end}`}</th>
+                  <td className="number">{rows}</td>
+                  <td className="number">{error.toFixed(2)}</td>
+                  <td className="number">{no_change_error.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <p className="muted">
+        The linear model is used even if gradient boosting is slightly better: a stress test asks about years worse than any
+        year of the data, and a model made of trees gives the same answer to all of them.
+      </p>
+    </>
+  );
+}
+
 const QUALITY: Record<Model["code"], (props: { version: Version }) => ReactNode> = {
   trend: TrendQuality,
   anomaly: AnomalyQuality,
   news_tone: ToneQuality,
+  bad_loans: BadLoanQuality,
 };
 
 /** The length of a bar compares the variables. The numbers carry the same information. */
-function Importance({ items }: { items: Model["importance"] }) {
+function Importance({ items, loss: lossName }: { items: Model["importance"]; loss: string }) {
   const largest = Math.max(...items.map(({ size }) => size));
   return (
     <>
@@ -101,7 +174,7 @@ function Importance({ items }: { items: Model["importance"] }) {
             <tr>
               <th scope="col">Variable</th>
               <th scope="col">Average effect (SHAP)</th>
-              <th scope="col" className="number">ROC-AUC lost without it</th>
+              <th scope="col" className="number">{lossName}</th>
             </tr>
           </thead>
           <tbody>
@@ -207,7 +280,7 @@ export function ModelsPage() {
     <section>
       <h1>AI models</h1>
       <p className="muted">
-        The models learn only from days before the start of the market replay. Each training is kept as a version, with the
+        The models of prices learn only from days before the start of the market replay. Each training is kept as a version, with the
         data it used and its results.
       </p>
       <FormMessage error={command.error ?? error} />
@@ -226,7 +299,12 @@ export function ModelsPage() {
             <p>{model.description}</p>
             {!active && <p role="status">Not ready yet. It is prepared after the first data import.</p>}
             {active && <Quality version={active} />}
-            {model.importance.length > 0 && <Importance items={model.importance} />}
+            {model.importance.length > 0 && (
+              <Importance
+                items={model.importance}
+                loss={model.code === "bad_loans" ? "Error added without it (points)" : "ROC-AUC lost without it"}
+              />
+            )}
             {model.versions.length > 0 && <Versions model={model} command={command} disabled={disabled} />}
           </section>
         );

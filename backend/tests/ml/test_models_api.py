@@ -30,7 +30,7 @@ def replayed_days(session: Session) -> list[date]:
 
 def test_first_update(trained: Session, client: TestClient, sign_up: SignUp) -> None:
     answer = client.get(f"{API}/models", headers=sign_up("sami")).json()
-    trend, anomaly, tone = answer["models"]
+    trend, anomaly, tone, bad_loans = answer["models"]
     first_day = trained.scalars(select(MarketClock.market_date)).one()
     for model in (trend, anomaly):
         assert model["versions"][0]["status"] == "active"
@@ -43,6 +43,7 @@ def test_first_update(trained: Session, client: TestClient, sign_up: SignUp) -> 
     sizes = [item["size"] for item in trend["importance"]]
     assert sizes == sorted(sizes, reverse=True)
     assert len(tone["versions"]) == 1
+    assert bad_loans["versions"][0]["dataset"]["is_synthetic"] is True
     # Nothing to add the second time.
     again = service.update(trained, {})
     assert again == {"trained": [], "predictions": 0, "anomalies": 0, "articles": 0}
@@ -135,7 +136,7 @@ def test_train_again_and_roll_back(trained: Session, client: TestClient, sign_up
     assert (second["status"], first["status"]) == ("active", "archived")
     # The data did not change, so the result is the same and the dataset is shared.
     assert second["metrics"] == first["metrics"]
-    assert trained.scalar(select(func.count()).select_from(Dataset)) == 2
+    assert trained.scalar(select(func.count()).select_from(Dataset)) == 3
 
     url = f"{API}/admin/models/versions/{first['id']}/activate"
     trained.execute(delete(Job))
@@ -208,6 +209,6 @@ def test_nothing_before_the_first_import(
     assert client.get(f"{API}/anomalies", headers=user).json() == []
     assert client.get(f"{API}/news/tones", headers=user).json() == []
     models = client.get(f"{API}/models", headers=user).json()["models"]
-    assert [model["versions"] for model in models] == [[], [], []]
+    assert [model["versions"] for model in models] == [[], [], [], []]
     assert session.scalar(select(func.count()).select_from(Prediction)) == 0
     assert session.scalar(select(func.count()).select_from(ModelVersion)) == 0

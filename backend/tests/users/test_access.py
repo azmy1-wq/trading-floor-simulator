@@ -47,6 +47,17 @@ PERSONAL = {
     ("GET", f"{API}/anomalies"),
     ("GET", f"{API}/news/tones"),
     ("GET", f"{API}/models"),
+    # Stress tests and private scenarios belong to the caller. The service protects shared ones.
+    ("GET", f"{API}/stress"),
+    ("POST", f"{API}/stress/scenarios"),
+    ("GET", f"{API}/stress/scenarios/generated"),
+    ("PUT", f"{API}/stress/scenarios/{{scenario_id}}"),
+    ("DELETE", f"{API}/stress/scenarios/{{scenario_id}}"),
+    ("GET", f"{API}/stress/tests"),
+    ("POST", f"{API}/stress/tests"),
+    ("GET", f"{API}/stress/tests/{{test_id}}"),
+    ("DELETE", f"{API}/stress/tests/{{test_id}}"),
+    ("GET", f"{API}/stress/tests/{{test_id}}/difference"),
     # Portfolio addresses only reach the caller's own portfolios.
     ("GET", f"{API}/portfolios"),
     ("POST", f"{API}/portfolios"),

@@ -510,3 +510,91 @@ test("an administrator goes back to an earlier model", async () => {
     expect(calls).toHaveBeenCalledWith("/api/v1/admin/models/versions/7/activate", expect.objectContaining({ method: "POST" })),
   );
 });
+
+const calm = { capital_ratio: 0.15, tier1_ratio: 0.12, npl_ratio: 0.08, loss_share: 0 };
+const hit = { capital_ratio: 0.09, tier1_ratio: 0.06, npl_ratio: 0.14, loss_share: 0.4 };
+const makeBank = (id: number, name: string, category: string) => ({
+  id, name, category, is_synthetic: true, data_source: "Invented.", fiscal_year: 2025, currency: "TND",
+  figures: { total_capital: 1000 }, financing_mix: {}, estimated: [],
+});
+const makeRun = (id: number, bank_id: number, scenario: string, end: typeof calm) => ({
+  id, bank_id, scenario, resilience_level: end === calm ? "solid" : "below_minimum",
+  baseline: [calm, calm, calm, calm], stressed: [calm, calm, end, end],
+  losses: { credit: end === calm ? 0 : 300, market: end === calm ? 0 : 100, margin: 0, income: 0, depositors: 0 },
+  breaking_point: end === calm ? null : 0.7,
+  contributions: [
+    { factor: "gdp", effects: { capital_ratio: end.capital_ratio - calm.capital_ratio + 0.02, npl_ratio: 0.06 } },
+    { factor: "equity_market", effects: { capital_ratio: -0.02, npl_ratio: 0 } },
+  ],
+});
+const stressBanks = [makeBank(1, "North Bank", "conventional"), makeBank(2, "South Bank", "non_conventional")];
+const badLoans = { version: 1, countries: 80, is_synthetic: false, is_useful: true, error: 1.4 };
+const assumptions = { loss_given_default: 0.45, payout: 0.5, alpha: 0.3, tier1_minimum: 0.07, capital_minimum: 0.1 };
+const overview = {
+  banks: stressBanks, assumptions, model: badLoans,
+  scenarios: [
+    { id: 5, name: "Recession", description: "", origin: "predefined", is_public: true, shocks: { gdp: [4, 3, 0] } },
+    { id: 6, name: "Mine", description: "", origin: "user", is_public: false, shocks: { income: [9, 0, 0] } },
+  ],
+};
+const stressTest = {
+  id: 3, created_at: "2026-12-22T10:00:00Z", banks: ["North Bank", "South Bank"], scenarios: ["Mild", "Recession"],
+  assumptions, model: badLoans, bank_details: stressBanks, shocks: {},
+  runs: [makeRun(1, 1, "Mild", calm), makeRun(2, 2, "Mild", calm), makeRun(3, 1, "Recession", hit), makeRun(4, 2, "Recession", calm)],
+};
+const stressUser: Answer = [200, { access_token: "token", user: { ...user, permissions: ["stress.use"] } }];
+
+test("runs a stress test, then explains a result and a difference", async () => {
+  const calls = serve({
+    "POST /auth/refresh": stressUser,
+    "GET /stress": [200, overview],
+    "GET /stress/tests": [200, []],
+    "POST /stress/tests": [201, stressTest],
+    "GET /stress/tests/3/difference?scenario=Recession&first=1&second=non_conventional": [200, {
+      first: "North Bank", second: "Average non-conventional bank", scenario: "Recession", first_impact: -0.06, second_impact: 0,
+      effects: [{ group: "business_model", effect: -0.06 }, { group: "capital", effect: 0 }],
+    }],
+  });
+  open("/stress");
+  fireEvent.click(await screen.findByRole("button", { name: "Run the stress test" }));
+  // The user's own scenario is not chosen at first.
+  expect(await screen.findByRole("button", { name: "North Bank, Recession: 9.0%, Below minimum" })).toHaveAttribute("aria-pressed", "true");
+  expect(bodies(calls, "/stress/tests")).toEqual([{ bank_ids: [1, 2], scenario_ids: [5] }]);
+  expect(screen.getByText(/falls below its minimum in year 2/)).toHaveTextContent("multiplied by 0.70");
+  expect(screen.getByText(/loses 400 million TND more/)).toHaveTextContent("40%");
+  expect(screen.getByText("▼ −4.0 points")).toBeInTheDocument();
+  expect(await screen.findByText(/changes the total capital ratio of North Bank/)).toHaveTextContent("▼ −6.0 points");
+
+  fireEvent.change(screen.getByLabelText("Indicator"), { target: { value: "npl_ratio" } });
+  // A rise of bad loans is bad news.
+  expect(screen.getAllByText("▲ +6.0 points", { selector: ".effect span" })[0]).toHaveClass("down");
+  fireEvent.click(screen.getByRole("button", { name: /South Bank, Mild/ }));
+  expect(screen.getByRole("heading", { name: "South Bank, “Mild”" })).toBeInTheDocument();
+  expect(screen.getByText(/Even ten times stronger/)).toBeInTheDocument();
+});
+
+test("writes a scenario from past crises", async () => {
+  const calls = serve({
+    "POST /auth/refresh": stressUser,
+    "GET /stress": [200, overview],
+    "GET /stress/scenarios/generated?severity=100": [200, {
+      severity: "100", cases: 14, npl_rise: 6.2, is_synthetic: false, shocks: { gdp: [7.5, 3.8, 0] },
+    }],
+    "POST /stress/scenarios": [201, overview.scenarios[1]],
+  });
+  open("/stress/scenarios");
+  // Shared scenarios belong to the administrators.
+  expect(await screen.findByRole("button", { name: "Change Mine" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Change Recession" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "New scenario" }));
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Deep crisis" } });
+  fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "100" } });
+  fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+  await waitFor(() => expect(screen.getByLabelText("Recession, year 1")).toHaveValue(7.5));
+  fireEvent.change(screen.getByLabelText("Fall in share prices, year 1"), { target: { value: "30" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save the scenario" }));
+  await waitFor(() => expect(bodies(calls, "/stress/scenarios")).toEqual([{
+    name: "Deep crisis", description: "", is_public: false, origin: "generated",
+    shocks: { equity_market: [30, 0, 0], gdp: [7.5, 3.8, 0] },
+  }]));
+});

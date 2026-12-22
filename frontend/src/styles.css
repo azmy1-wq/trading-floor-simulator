@@ -114,3 +114,27 @@ summary { cursor: pointer; color: var(--accent); }
 .balance > span { position: absolute; inset-block: 0; border-radius: 3px; }
 .rising { background: light-dark(#2a78d6, #5b9ef0); }
 .falling { background: light-dark(#c23b22, #e8705a); }
+.path { display: block; width: 100%; max-width: 48rem; height: auto; }
+.path text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.path polyline { fill: none; stroke-width: 2; }
+.path-grid { stroke: var(--line); }
+.path-minimum, .path-key-minimum { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 5 4; }
+.path-without polyline, .path-key-without { stroke: light-dark(#7a8494, #8b96a6); }
+.path-without circle { fill: light-dark(#7a8494, #8b96a6); stroke: var(--surface); stroke-width: 2; }
+.path-with polyline, .path-key-with { stroke: light-dark(#2a78d6, #5b9ef0); }
+.path-with circle { fill: light-dark(#2a78d6, #5b9ef0); stroke: var(--surface); stroke-width: 2; }
+.path-key { stroke-width: 2; }
+.path .path-target { fill: transparent; stroke: none; }
+.dense th, .dense td { padding: 0.45rem 0.4rem; }
+.dense th:first-child { padding-left: 0.9rem; }
+.cell { display: grid; gap: 0.25rem; justify-items: start; padding: 0.3rem 0.5rem; background: transparent; color: var(--text); border-color: transparent; font-weight: 400; }
+.cell:hover { border-color: var(--line); }
+.cell[aria-pressed="true"] { background: var(--page); color: var(--text); border-color: var(--accent); }
+.cell .badge { white-space: nowrap; padding-inline: 0.45rem; font-size: 0.75rem; }
+.choice-list { display: grid; gap: 0.6rem; margin-bottom: 1rem; }
+fieldset { margin: 0; }
+legend { padding: 0 0.4rem; font-weight: 600; }
+.size { width: 6rem; }
+h3 { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
+td.actions { display: table-cell; }
+td.actions button { margin: 0 0.35rem 0.35rem 0; }

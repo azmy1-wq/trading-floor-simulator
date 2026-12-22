@@ -2,7 +2,7 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D5, artificial intelligence.** Users see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
+**Current phase: D7, bank stress tests.** Users put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
 
 ## Start
 
@@ -21,7 +21,7 @@ The API documentation is at <http://localhost:8000/api/docs>. Stop with `Ctrl+C`
 
 1. Create an account in the application.
 2. In a second terminal: `docker compose exec backend python -m app.cli make-admin YOUR_USERNAME`
-3. Reload the page. The menu now shows *Users*, *Roles*, *Audit* and *Data*, and the *AI models* page has a *Train again* button.
+3. Reload the page. The menu now shows *Users*, *Roles*, *Audit* and *Data*. The *AI models* page has a *Train again* button, and the shared stress scenarios can be changed.
 
 Later administrators are named from the *Users* screen.
 
@@ -44,6 +44,8 @@ Backend tests use a separate database, `trading_test`, recreated at each run.
 |---|---|---|
 | Prices, yearly accounts, news | Yahoo Finance, through the `yfinance` library | Unofficial access, for personal and educational use. Do not redistribute the data |
 | Yields, inflation, unemployment, growth, volatility | [FRED](https://fred.stlouisfed.org), Federal Reserve Bank of St. Louis | No key needed |
+| Growth, unemployment, lending rates and bad loans of all countries, by year | [World Bank](https://data.worldbank.org) | No key needed. Used only to train the model of bad loans |
+| Accounts of four Tunisian banks | Published accounts and annual reports, copied by hand | Sources and estimates are shown on the *Stress tests* page |
 | Bonds | Calculated | Reference bonds with invented coupons, valued each day from real US yields |
 
 **Simulated data.** When a download fails and nothing real is stored yet, the application invents values and labels them "Simulated". The next successful import replaces them. Simulated values never replace real ones, and news is never invented.
@@ -105,6 +107,7 @@ The worker trains the models after the first import, in about a minute. No exter
 |---|---|---|
 | Will the asset be higher five trading days later? | Gradient boosting on 15 variables: past changes, volatility, indicators, S&P 500, interest rate, fear index | Always the same answer, and logistic regression |
 | Which days are unusual? | Isolation Forest on the size of the move, the volume and the distance from low to high, against the 60 days before | Moves above three standard deviations |
+| How do bad loans change with the economy? | Linear regression on about a hundred countries, with signs that make economic sense | No change, and gradient boosting |
 | Is an article positive or negative? | List of financial words, with negations | Not measured on articles labelled by people |
 
 **No view of the future.** A variable uses only what was known at the close of its day. Economic figures count from their publication. The models learn only from results known before the first day of the replay, so every day of the simulation is new to them. The tests are of the walk-forward kind: learn from the past, test on the following months, move forward, five times.
@@ -116,6 +119,45 @@ The worker trains the models after the first import, in about a minute. No exter
 **Versions.** Each training makes a new version, with its settings, its results and the fingerprint of its data. The same data gives the same results. An administrator can go back to an earlier version. The trained models are stored in the database, encrypted: the application only loads models that it wrote itself.
 
 **Limits.** Bonds have no prediction, because their prices are calculated from interest rates. The tone of the news is not a variable of the model: articles from past years are missing, so it could not learn from them. The word list reads English only and misses irony and context.
+
+## Bank stress tests
+
+A test puts banks through scenarios of three years. It shows each indicator today, after three years without shocks, and after three years with them.
+
+**Shocks.** Seven, alone or together: interest rates, share prices, unemployment, growth, defaults, value of guarantees, income of the bank. The sizes of the ready-made scenarios are choices of this project. The severe crisis takes its loss of growth and its rise of unemployment close to those of the European Banking Authority's 2025 test. *Start from past crises* fills a scenario with the average of the worst years of the World Bank data.
+
+**The calculation, year after year.** The balance sheet does not grow. Without shocks, each year repeats the published one.
+
+| Step | Rule |
+|---|---|
+| Bad loans | The trained model turns growth, unemployment and interest rates into a bad loan ratio. The default shock adds to it |
+| Credit losses | New bad loans × share never repaid (45%). Weaker guarantees raise this share, for old bad loans too. Provisions are never released |
+| Bonds | Loss = duration × rise in rates × value, as if all bonds were sold at market price |
+| Shares held | Follow the fall of the market |
+| Margin | What the bank pays more on deposits, minus what it earns more. A gain is not counted |
+| Capital | Previous capital + profit kept, or minus the loss. Half of a profit is paid to shareholders, and a loss is not taxed |
+| Ratios | Capital / risk-weighted assets, which stay constant. Minimum: 7% for Tier 1 and 10% in total, as in Tunisia |
+
+**Non-conventional banks.** The specification gives no definition. The project reads it as banks that work without interest: sales with a margin, leases, partnerships, and accounts that share profits and losses.
+
+| Difference | Effect in the calculation |
+|---|---|
+| Fixed sale margins | Few contracts follow interest rates: borrowers feel a rise less, and the bank earns no more |
+| Investment accounts | They bear the losses of what they finance, up to their yearly profit, minus the share *alpha* (30%) that the bank takes to keep its clients |
+| Rates higher elsewhere | The bank gives up income to keep these depositors, also for the share alpha |
+| Reserves | One for profits and one for losses. They pay first, once |
+| Partnerships | The bank loses with its client when share prices fall |
+| Second capital ratio | "With shared risk": only the share alpha of the assets financed by investment accounts is counted. It is shown apart, because the published ratios of the Tunisian banks do not use it |
+
+The two example banks are invented and have the same balance sheet, so that only the business model separates them.
+
+**Explanations.** Exact Shapley values share the result between the shocks: the test is calculated for each of the 128 combinations. The same method explains why two banks, or two categories, react differently: their characteristics are exchanged one group at a time. *Multiplied by* is a reverse stress test: how much stronger or weaker the scenario must be to bring the bank to its minimum.
+
+**Quality of the model of bad loans.** On the World Bank figures downloaded in December 2026 (102 countries, 1,326 country-years), its usual error one year ahead is 2.16 points, against 2.12 for "bad loans do not change". It is therefore not a good forecast, and the interface says so. It does better only on some periods, shown on the *AI models* page. In 2020 and 2021, many countries let borrowers pause their payments, which may have hidden bad loans while the economy fell. The model still gives a direction and a size to the effect of the economy, learned from data and not chosen by hand. Adding the growth of the year before, or a method less sensitive to extreme values, did not change this conclusion.
+
+**Limits.** This is a student exercise, not an opinion on real banks. Risk-weighted assets, the split of the securities, durations and links to interest rates are partly estimated, and marked with a star. BIAT's published capital may cover the whole group while its accounts cover the bank alone. Al Baraka's capital ratio is one year older than its accounts. One model of bad loans serves both categories, because the World Bank does not separate them. There is no run of depositors, no reaction of the bank, and no link with the trading simulator.
+
+The assumptions are on the *Parameters* page. A saved test keeps those it used.
 
 ## Organisation
 
@@ -141,8 +183,9 @@ backend/
     backtests/       strategies and their tests on past prices
     ml/              variables, training, tests and versions of the models
     predictions/     predictions of trend, unusual days
-    explanations/    SHAP values: why a model gave its answer
+    explanations/    SHAP and Shapley values: why a model gave its answer
     sentiment/       tone of the news
+    stress/          banks, scenarios, calculation for each category, model of bad loans
     news/            articles linked to assets
     jobs/            long tasks, run by the worker
   alembic/versions/  database changes, in order
@@ -170,7 +213,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0007 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0008 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

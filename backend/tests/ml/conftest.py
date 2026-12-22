@@ -14,7 +14,9 @@ from tests.market.fake_sources import FakeSources
 
 
 @pytest.fixture
-def history(session: Session, sources: FakeSources, monkeypatch: pytest.MonkeyPatch) -> None:
+def history(
+    session: Session, sources: FakeSources, offline: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     sources.online = False
     monkeypatch.setattr(importer, "YEARS", 3)
     importer.run(session, {})

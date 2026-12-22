@@ -15,7 +15,7 @@ def test_defaults_are_available(client: TestClient, sign_up: SignUp) -> None:
     answer = client.get("/api/v1/parameters", headers=sign_up("reader"))
     parameters = {p["key"]: p["value"] for p in answer.json()}
     assert parameters["trading.initial_cash"] == "100000.00"
-    assert parameters["stress.min_cet1_ratio"] == "0.045"
+    assert parameters["stress.tier1_minimum"] == "0.07"
 
 
 def test_unknown_parameter_returns_404(client: TestClient, sign_up: SignUp) -> None:
