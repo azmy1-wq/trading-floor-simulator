@@ -2,7 +2,7 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D1, accounts and security.** Visitors register and sign in. Administrators manage users, roles, parameters and read the audit trail.
+**Current phase: D2, market data and news.** Users follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
 
 ## Start
 
@@ -13,13 +13,15 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), star
 3. Start everything: `docker compose up --build -V`. The `-V` option refreshes the installed libraries and keeps your data. The first start downloads the images and takes a few minutes.
 4. Open <http://localhost:5173>.
 
+The first start then downloads six years of prices, which takes one to three minutes. The *Market* page fills in by itself.
+
 The API documentation is at <http://localhost:8000/api/docs>. Stop with `Ctrl+C`. Your data stays in place. `docker compose down -v` erases it, including the key that decrypts emails and names.
 
 ## Create the first administrator
 
 1. Create an account in the application.
 2. In a second terminal: `docker compose exec backend python -m app.cli make-admin YOUR_USERNAME`
-3. Reload the page. The menu now shows *Users*, *Roles* and *Audit*.
+3. Reload the page. The menu now shows *Users*, *Roles*, *Audit* and *Data*.
 
 Later administrators are named from the *Users* screen.
 
@@ -36,12 +38,27 @@ With the application running, in a second terminal:
 
 Backend tests use a separate database, `trading_test`, recreated at each run.
 
+## Market data
+
+| Data | Source | Note |
+|---|---|---|
+| Prices, yearly accounts, news | Yahoo Finance, through the `yfinance` library | Unofficial access, for personal and educational use. Do not redistribute the data |
+| Yields, inflation, unemployment, growth, volatility | [FRED](https://fred.stlouisfed.org), Federal Reserve Bank of St. Louis | No key needed |
+| Bonds | Calculated | Reference bonds with invented coupons, valued each day from real US yields |
+
+**Simulated data.** When a download fails and nothing real is stored yet, the application invents values and labels them "Simulated". The next successful import replaces them. Simulated values never replace real ones, and news is never invented.
+
+**Market replay.** Prices are not real-time quotes. The worker plays past days as if they were live: 24 updates per market day, from the open to the close, passing through the real high and low. The path between these four prices is invented. A market day lasts two minutes by default. The *Parameters* page changes the speed and the number of days, and the *Data* page pauses or restarts the replay.
+
+**No view of the future.** The API only gives prices up to the simulated date. Accounts appear 90 days after the end of the year, and economic figures after their usual publication delay. Two limits remain: economic figures include later revisions, and news keeps its real date.
+
 ## Organisation
 
 ```
 backend/
   app/core/          settings, database, errors: shared by all modules
   app/cli.py         commands for the installer
+  app/worker.py      background process: imports, market replay
   app/modules/       one folder per business module
     registry.py      list of active modules
     models.py        list of tables, read by Alembic
@@ -50,6 +67,10 @@ backend/
     users/           profiles, roles, permissions
     audit/           record of important operations
     parameters/      simulation settings
+    market/          assets, prices, economy, replay, live quotes
+      providers/     one file per data source
+    news/            articles linked to assets
+    jobs/            long tasks, run by the worker
   alembic/versions/  database changes, in order
   tests/             one folder per module
 frontend/src/
@@ -75,9 +96,11 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0003 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0004 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.
 
-Amounts and rates use `Decimal` in Python and `NUMERIC` or text in the database, never floating point.
+For a long calculation, add a job: write a function that receives a session and parameters, list it in `HANDLERS` in `app/worker.py`, and call `jobs.service.enqueue(...)`. Restart the worker after changing its code: `docker compose restart worker`.
+
+Amounts of money use `Decimal` in Python and `NUMERIC` or text in the database, never floating point. Statistical models may use floating point and are rounded when stored.

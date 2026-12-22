@@ -6,6 +6,7 @@ export interface Readiness {
   database: "connected" | "unreachable";
   schema_version: string | null;
   expected_schema_version: string | null;
+  worker: "running" | "stopped";
 }
 
 export function useReadiness() {

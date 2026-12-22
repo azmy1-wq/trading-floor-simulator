@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 
 import pytest
@@ -28,6 +29,11 @@ PERSONAL = {
     ("PUT", f"{API}/auth/password"),
     ("GET", f"{API}/parameters"),
     ("GET", f"{API}/parameters/{{key}}"),
+    ("GET", f"{API}/market"),
+    ("GET", f"{API}/market/economy"),
+    ("GET", f"{API}/market/assets/{{symbol}}"),
+    ("GET", f"{API}/market/assets/{{symbol}}/bars"),
+    ("GET", f"{API}/news"),
 }
 
 
@@ -37,11 +43,14 @@ def all_operations() -> set[tuple[str, str]]:
 
 
 def call(client: TestClient, method: str, path: str, headers: dict[str, str]) -> int:
-    url = path.replace("{user_id}", "1").replace("{role_id}", "1").replace("{key}", "x")
+    url = re.sub(r"\{\w+\}", "1", path)
     bodies = {
         f"{API}/users/{{user_id}}": {},
         f"{API}/roles/{{role_id}}/permissions": {"permissions": []},
         f"{API}/parameters/{{key}}": {"value": "0.1"},
+        f"{API}/admin/data/assets/{{asset_id}}": {"is_active": True},
+        f"{API}/admin/data/replay": {"action": "pause"},
+        f"{API}/news/{{article_id}}": {"is_visible": True},
     }
     body = bodies.get(path) if method != "GET" else None
     return client.request(method, url, headers=headers, json=body).status_code

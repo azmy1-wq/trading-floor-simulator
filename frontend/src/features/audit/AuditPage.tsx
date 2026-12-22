@@ -14,12 +14,16 @@ interface Entry {
 }
 
 const ACTIONS: Record<string, string> = {
+  "asset.updated": "Showed or hid an asset",
   "auth.password_changed": "Changed the password",
   "auth.sign_in_blocked": "Sign-in blocked after repeated failures",
   "auth.sign_in_failed": "Sign-in failed",
   "auth.signed_in": "Signed in",
   "auth.signed_out": "Signed out",
   "auth.token_reused": "Session ended: old token used twice",
+  "data.import_requested": "Started a data import",
+  "market.replay_controlled": "Controlled the market replay",
+  "news.updated": "Showed or hid an article",
   "parameter.updated": "Changed a parameter",
   "role.permissions_changed": "Changed the permissions of a role",
   "user.registered": "Created an account",
@@ -31,6 +35,11 @@ function describe(data: Record<string, unknown> | null): string {
   return Object.entries(data ?? {})
     .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") || "none" : String(value)}`)
     .join("; ");
+}
+
+function author(entry: Entry): string {
+  if (entry.username) return entry.username;
+  return entry.after_data?.source === "command line" ? "Command line" : "Not signed in";
 }
 
 export function AuditPage() {
@@ -64,7 +73,7 @@ export function AuditPage() {
               {audit.data.pages.flat().map((entry) => (
                 <tr key={entry.id}>
                   <td className="nowrap">{new Date(entry.created_at).toLocaleString("en-GB")}</td>
-                  <td>{entry.username ?? "Not signed in"}</td>
+                  <td>{author(entry)}</td>
                   <td>{ACTIONS[entry.action] ?? entry.action}</td>
                   <td>{entry.entity_name}</td>
                   <td>{describe(entry.before_data)}</td>

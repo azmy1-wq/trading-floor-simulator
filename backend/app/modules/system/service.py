@@ -7,6 +7,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.modules.jobs.service import worker_is_alive
 from app.modules.system.schemas import Readiness
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
@@ -30,10 +31,14 @@ def check_readiness(session: Session) -> Readiness:
             database="unreachable",
             schema_version=None,
             expected_schema_version=expected,
+            worker="stopped",
         )
+    # An older schema may not have the table that is read next.
+    alive = current == expected and worker_is_alive(session)
     return Readiness(
         status="ok" if current == expected else "unavailable",
         database="connected",
         schema_version=current,
         expected_schema_version=expected,
+        worker="running" if alive else "stopped",
     )

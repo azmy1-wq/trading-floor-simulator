@@ -5,26 +5,35 @@ import { useParameters, useUpdateParameter, type Parameter } from "./api";
 
 const GROUPS = [
   { prefix: "trading.", title: "Trading" },
+  { prefix: "market.", title: "Market" },
   { prefix: "risk.", title: "Risk limits" },
   { prefix: "stress.", title: "Bank stress testing" },
 ];
 
-const isAmount = (key: string) => key === "trading.initial_cash";
+/** Amounts and counts are plain numbers. All other values are rates or shares. */
+const isCount = (key: string) => key.startsWith("market.");
+const isPlain = (key: string) => key === "trading.initial_cash" || isCount(key);
+
+function unit(key: string): string {
+  if (isCount(key)) return "";
+  return isPlain(key) ? " (USD)" : " (%)";
+}
 
 /** Rates and shares are stored as fractions: 0.0010 is shown as 0.1%. */
 export function formatValue({ key, value }: Parameter): string {
   const number = Number(value);
-  if (isAmount(key)) return number.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  if (isCount(key)) return number.toLocaleString("en-US");
+  if (isPlain(key)) return number.toLocaleString("en-US", { style: "currency", currency: "USD" });
   return number.toLocaleString("en-US", { style: "percent", maximumFractionDigits: 6 });
 }
 
 /** The value as typed in the form, in percent for rates and shares. */
 function toInput({ key, value }: Parameter): string {
-  return isAmount(key) ? value : String(Number((Number(value) * 100).toFixed(6)));
+  return isPlain(key) ? value : String(Number((Number(value) * 100).toFixed(6)));
 }
 
 function toStored(key: string, input: string): string {
-  return isAmount(key) ? input : String(Number((Number(input) / 100).toFixed(8)));
+  return isPlain(key) ? input : String(Number((Number(input) / 100).toFixed(8)));
 }
 
 function ParameterRow({ parameter, editable }: { parameter: Parameter; editable: boolean }) {
@@ -59,7 +68,7 @@ function ParameterRow({ parameter, editable }: { parameter: Parameter; editable:
           }}
         >
           <label className="field">
-            <span>{description} ({isAmount(key) ? "USD" : "%"})</span>
+            <span>{description}{unit(key)}</span>
             <input name="value" type="number" step="any" min="0" required autoFocus defaultValue={toInput(parameter)} />
           </label>
           <button type="submit" disabled={update.isPending}>Save</button>

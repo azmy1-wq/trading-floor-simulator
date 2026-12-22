@@ -8,6 +8,10 @@ from fastapi import APIRouter
 
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
+from app.modules.market.live import router as live_router
+from app.modules.market.router import admin_router as market_admin_router
+from app.modules.market.router import router as market_router
+from app.modules.news.router import router as news_router
 from app.modules.parameters.router import router as parameters_router
 from app.modules.system.router import router as system_router
 from app.modules.users.router import router as users_router
@@ -18,3 +22,7 @@ api_router.include_router(auth_router)
 api_router.include_router(users_router)
 api_router.include_router(audit_router)
 api_router.include_router(parameters_router)
+api_router.include_router(live_router)
+api_router.include_router(market_router)
+api_router.include_router(market_admin_router)
+api_router.include_router(news_router)

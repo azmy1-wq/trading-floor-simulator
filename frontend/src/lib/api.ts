@@ -30,6 +30,10 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
+export function getAccessToken() {
+  return accessToken;
+}
+
 /** Called once when a request is refused because the access token has expired. */
 export function onAccessExpired(renew: (() => Promise<boolean>) | null) {
   renewAccess = renew;

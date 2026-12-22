@@ -12,3 +12,5 @@ class Readiness(BaseModel):
     database: Literal["connected", "unreachable"]
     schema_version: str | None
     expected_schema_version: str | None
+    # Without the worker the API still answers, so this does not change the status.
+    worker: Literal["running", "stopped"]

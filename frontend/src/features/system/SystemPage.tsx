@@ -47,6 +47,13 @@ export function SystemPage() {
                   detail={`Version ${current}, expected ${expected}`}
                 />
               )}
+              {data.database === "connected" && (
+                <Row
+                  label="Worker"
+                  ok={data.worker === "running"}
+                  detail={data.worker === "running" ? "Collecting data and playing the market" : "Not running: prices do not move"}
+                />
+              )}
             </>
           )}
         </tbody>

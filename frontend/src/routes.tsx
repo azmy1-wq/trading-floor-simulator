@@ -2,13 +2,24 @@ import { Link, Navigate, type RouteObject } from "react-router";
 import { RolesPage } from "./features/admin-roles/RolesPage";
 import { UsersPage } from "./features/admin-users/UsersPage";
 import { AuditPage } from "./features/audit/AuditPage";
+import { useAuth } from "./features/auth/AuthContext";
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { RequireAccess } from "./features/auth/RequireAccess";
 import { SignInPage } from "./features/auth/SignInPage";
+import { AssetPage } from "./features/market/AssetPage";
+import { DataPage } from "./features/market/DataPage";
+import { EconomyPage } from "./features/market/EconomyPage";
+import { MarketPage } from "./features/market/MarketPage";
+import { NewsPage } from "./features/news/NewsPage";
 import { ParametersPage } from "./features/parameters/ParametersPage";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { SystemPage } from "./features/system/SystemPage";
 import { AppShell } from "./layout/AppShell";
+
+function StartPage() {
+  const { can } = useAuth();
+  return <Navigate to={can("market.read") ? "/market" : "/profile"} replace />;
+}
 
 function NotFound() {
   return (
@@ -29,9 +40,22 @@ export const routes: RouteObject[] = [
       {
         element: <RequireAccess />,
         children: [
-          { index: true, element: <Navigate to="/profile" replace /> },
+          { index: true, element: <StartPage /> },
           { path: "profile", element: <ProfilePage /> },
         ],
+      },
+      {
+        element: <RequireAccess permission="market.read" />,
+        children: [
+          { path: "market", element: <MarketPage /> },
+          { path: "market/:symbol", element: <AssetPage /> },
+          { path: "economy", element: <EconomyPage /> },
+          { path: "news", element: <NewsPage /> },
+        ],
+      },
+      {
+        element: <RequireAccess permission="data.manage" />,
+        children: [{ path: "admin/data", element: <DataPage /> }],
       },
       {
         element: <RequireAccess permission="parameters.read" />,

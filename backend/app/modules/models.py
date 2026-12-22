@@ -1,8 +1,11 @@
 """Imports every table so that Alembic compares the full schema."""
 
-from app.modules.audit.models import AuditLog
-from app.modules.auth.models import RefreshToken
-from app.modules.parameters.models import SystemParameter
-from app.modules.users.models import Permission, Role, User
+from app.modules.audit import models as audit
+from app.modules.auth import models as auth
+from app.modules.jobs import models as jobs
+from app.modules.market import models as market
+from app.modules.news import models as news
+from app.modules.parameters import models as parameters
+from app.modules.users import models as users
 
-__all__ = ["AuditLog", "Permission", "RefreshToken", "Role", "SystemParameter", "User"]
+__all__ = ["audit", "auth", "jobs", "market", "news", "parameters", "users"]

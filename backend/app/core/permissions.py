@@ -23,6 +23,8 @@ class Permission(StrEnum):
     USERS_MANAGE = "users.manage"
     ROLES_MANAGE = "roles.manage"
     AUDIT_READ = "audit.read"
+    MARKET_READ = "market.read"
+    DATA_MANAGE = "data.manage"
     PARAMETERS_READ = "parameters.read"
     PARAMETERS_MANAGE = "parameters.manage"
 
