@@ -7,6 +7,8 @@ from pathlib import Path
 # Must be set before the application reads its settings.
 os.environ["DB_NAME"] = os.environ.get("DB_NAME", "trading").removesuffix("_test") + "_test"
 os.environ["ENVIRONMENT"] = "test"
+# Several threads wait for each other on small data, and make training much slower.
+os.environ["OMP_NUM_THREADS"] = os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["APP_SECRET"] = "used-by-automated-tests-only-" + "x" * 16
 
 import psycopg

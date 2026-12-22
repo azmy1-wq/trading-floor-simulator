@@ -2,7 +2,7 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D8, insurance.** Users train a pricing model on real motor insurance contracts, calculate and explain the premium of a driver, simulate the insurer's results and estimate claims reserves. They put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
+**Current phase: D6, trading agent and recommendations.** (Built after D8.) Users let an agent trade by itself in a separate portfolio, read why it decided, judge it and try its settings on past prices. They ask for a better split of their own portfolio, and accept or refuse it. They train a pricing model on real motor insurance contracts, calculate and explain the premium of a driver, simulate the insurer's results and estimate claims reserves. They put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators import data, choose what is shown and control the simulated market.
 
 ## Start
 
@@ -121,6 +121,34 @@ The worker trains the models after the first import, in about a minute. No exter
 
 **Limits.** Bonds have no prediction, because their prices are calculated from interest rates. The tone of the news is not a variable of the model: articles from past years are missing, so it could not learn from them. The word list reads English only and misses irony and context.
 
+## Trading agent and recommendations
+
+**The agent** has a portfolio of its own, filled with virtual money. The worker runs it once at the start of each market day, with what was known at the close of the day before. `agent/policy.py` holds the rules, shared by the live agent and by the test on past prices.
+
+| State of the S&P 500 | Strategy | To buy an asset |
+|---|---|---|
+| Volatility under 25% a year, above its 200-day average | Follow the rise | Strong prediction, price above its 50-day average |
+| Volatility under 25%, below its 200-day average | Buy rebounds | Strong prediction, RSI under 40, half the usual amount |
+| Volatility of 25% or more | Protect the money | No purchase, sells sooner |
+
+- **Strong prediction**: the probability given by the trend model is above the usual share of rises by the margin chosen in the settings. It sells when the probability is below the usual share by the same margin.
+- It also refuses an asset after an unusual day, with a negative tone in its articles of the last seven days, or sold less than seven days ago.
+- Each purchase receives a stop-loss. This level is watched by the usual rules, even when the agent is stopped.
+- **Every order goes through the same risk check as a user's order.** A refused order stays in the journal, with the reason.
+- The journal keeps every decision, including the choice to do nothing: conditions, SHAP explanation, order, change of the price five days later, and the user's rating.
+- Bonds have no prediction, so the agent leaves them out.
+
+**Test on past prices.** Each day uses a prediction from a model trained only on earlier days (walk-forward), and the orders take place at the next opening, with commission, spread and slippage. News is left out, because old articles are missing. The page compares the agent with two portfolios that never sell. An agent that uses a weak model can lose against them: this is a result, not an error.
+
+**Recommendations** use the method of Markowitz: the split with the least risk, tilted by the predictions, for a chosen part invested (50%, 75% or 90%).
+
+- Risk: covariance of the last 250 daily returns. A fifth of it is replaced by a diagonal matrix, because past links between assets are partly chance.
+- Expected gain: the probability is turned into a return, as if returns were normal, and only a tenth of it is counted. Believed fully, a model barely better than chance would put all the money in three or four assets.
+- Limits: 95% of the platform's limits for an asset and for a class, no borrowing, no short sale. Changes under 1% of the portfolio are left out.
+- Nothing is traded before the user accepts, on the same market day. Orders then go through the risk check, sales first.
+
+Installing this version over D8 trains the trend model's past predictions by itself, in the first minute.
+
 ## Bank stress tests
 
 A test puts banks through scenarios of three years. It shows each indicator today, after three years without shocks, and after three years with them.
@@ -213,6 +241,8 @@ backend/
     predictions/     predictions of trend, unusual days
     explanations/    SHAP and Shapley values: why a model gave its answer
     sentiment/       tone of the news
+    recommendations/ split of a portfolio: least risk, tilted by the predictions
+    agent/           trading agent: rules, daily decisions, journal, test on past prices
     stress/          banks, scenarios, calculation for each category, model of bad loans
     actuarial/       insurance: pricing models, products, simulation, reserves
     news/            articles linked to assets
@@ -242,7 +272,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0009 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0010 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

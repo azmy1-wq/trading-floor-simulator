@@ -87,10 +87,14 @@ def list_portfolios(session: Session, user: User) -> list[PortfolioSummary]:
     return result
 
 
+def starting_cash(session: Session) -> Decimal:
+    return get_decimal(session, "trading.initial_cash")
+
+
 def open_portfolio(session: Session, user_id: int, name: str, purpose: str) -> Portfolio:
     """Create a portfolio with its starting cash, in the caller's transaction."""
     clock = get_clock(session)
-    cash = get_decimal(session, "trading.initial_cash")
+    cash = starting_cash(session)
     portfolio = Portfolio(
         user_id=user_id,
         name=name,

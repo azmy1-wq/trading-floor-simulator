@@ -27,7 +27,9 @@ function Effect({ effect, largest }: { effect: number; largest: number }) {
 }
 
 /** From the average answer of the model to this prediction, one variable at a time. */
-export function Explanation({ prediction }: { prediction: AssetPrediction }) {
+export function Explanation({ prediction }: {
+  prediction: Pick<AssetPrediction, "probability" | "base_probability" | "steps">;
+}) {
   const [all, setAll] = useState(false);
   const { steps } = prediction;
   const shown = all ? steps : steps.slice(0, FIRST);

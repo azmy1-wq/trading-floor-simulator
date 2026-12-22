@@ -52,6 +52,7 @@ def update_is_due(session: Session, pause: timedelta) -> bool:
         return True
     if success is None or success < attempt:
         return datetime.now(UTC) - attempt > pause
+    trend = registry.active_version(session, registry.TREND)
     imported = jobs.last_success(session, importer.JOB_TYPE)
     return (
         (imported is not None and imported > attempt)
@@ -60,6 +61,8 @@ def update_is_due(session: Session, pause: timedelta) -> bool:
             for code in (registry.TREND, registry.ANOMALY)
         )
         or registry.active_version(session, registry.BAD_LOANS) is None
+        # Models trained before the agent existed.
+        or (trend is not None and not predictions.has_trial(session, trend))
     )
 
 
@@ -96,6 +99,7 @@ def update(session: Session, parameters: dict[str, Any]) -> dict[str, Any]:
 
     version, fitted = prepare(registry.TREND)
     added = predictions.store_predictions(session, version, fitted, trend)
+    predictions.store_trial(session, version, trend)
     session.commit()
     version, fitted = prepare(registry.ANOMALY)
     found = predictions.store_anomalies(session, version, fitted, anomalies)

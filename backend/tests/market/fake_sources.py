@@ -18,6 +18,12 @@ class FakeSources:
         self.online = True
         self.price_shift = 0.0
 
+    def install(self, patch: pytest.MonkeyPatch) -> None:
+        patch.setattr(yahoo, "fetch_bars", self.bars)
+        patch.setattr(yahoo, "fetch_accounts", self.accounts)
+        patch.setattr(yahoo, "fetch_news", self.news)
+        patch.setattr(fred, "fetch_series", self.series)
+
     def _check(self) -> None:
         if not self.online:
             raise httpx.ConnectError("no network")
@@ -57,10 +63,7 @@ class FakeSources:
 @pytest.fixture
 def sources(monkeypatch: pytest.MonkeyPatch) -> FakeSources:
     fake = FakeSources()
-    monkeypatch.setattr(yahoo, "fetch_bars", fake.bars)
-    monkeypatch.setattr(yahoo, "fetch_accounts", fake.accounts)
-    monkeypatch.setattr(yahoo, "fetch_news", fake.news)
-    monkeypatch.setattr(fred, "fetch_series", fake.series)
+    fake.install(monkeypatch)
     return fake
 
 

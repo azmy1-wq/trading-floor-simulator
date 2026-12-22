@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_engine
 from app.modules import models  # noqa: F401  (registers every table)
 from app.modules.actuarial import importer as insurance
+from app.modules.agent import service as agent
 from app.modules.jobs import service as jobs
 from app.modules.market import importer, replay
 from app.modules.ml import service as ml
@@ -44,6 +45,7 @@ def play_market(session: Session) -> float:
     started = time.monotonic()
     if replay.advance(session):
         orders.process_market(session)
+        agent.run_all(session)
     return max(0.0, seconds - (time.monotonic() - started))
 
 

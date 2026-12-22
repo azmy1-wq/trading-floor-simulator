@@ -46,10 +46,10 @@ form { display: grid; gap: 1rem; margin: 1rem 0; justify-items: start; }
 form.inline { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin: 0; }
 form.inline .field { width: auto; }
 input, select, textarea, button { font: inherit; border-radius: 6px; }
-input:not([type="checkbox"]), select, textarea {
+input:not([type="checkbox"], [type="radio"]), select, textarea {
   padding: 0.45rem 0.65rem; color: var(--text); background: var(--surface); border: 1px solid var(--muted);
 }
-input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
+input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; }
 button { padding: 0.45rem 1rem; border: 1px solid var(--accent); cursor: pointer; background: var(--accent); color: var(--surface); font-weight: 600; }
 button.secondary { background: transparent; color: var(--accent); padding-block: 0.25rem; }
 button:disabled, select:disabled { opacity: 0.55; cursor: default; }

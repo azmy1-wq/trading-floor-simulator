@@ -35,7 +35,8 @@ class Prices:
 class Run:
     values: list[float] = field(default_factory=list)
     trades: list[Trade] = field(default_factory=list)
-    days_invested: int = 0
+    # Sum of the shares invested each day: 1 for a day fully invested.
+    days_invested: float = 0
 
 
 def simulate(

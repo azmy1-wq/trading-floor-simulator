@@ -7,15 +7,16 @@ import { usePortfolioChange, usePortfolios, type PortfolioSummary } from "./api"
 const STORED = "portfolio";
 
 /** The user's portfolios and the one being looked at, remembered by this browser. */
-export function useCurrentPortfolio() {
+export function useCurrentPortfolio(personal = false) {
   const list = usePortfolios();
   const [chosen, setChosen] = useState(() => Number(localStorage.getItem(STORED)));
   const select = (id: number) => {
     localStorage.setItem(STORED, String(id));
     setChosen(id);
   };
-  const current = list.data?.find(({ id }) => id === chosen) ?? list.data?.[0];
-  return { list, current, select };
+  const shown = personal ? list.data?.filter(({ purpose }) => purpose !== "agent") : list.data;
+  const current = shown?.find(({ id }) => id === chosen) ?? shown?.[0];
+  return { list, shown, current, select };
 }
 
 export function PortfolioPicker({ list, current, onSelect }: {
@@ -59,13 +60,15 @@ export function CreatePortfolio({ onCreated }: { onCreated: (id: number) => void
 
 interface Props {
   title: string;
+  /** Leaves out the portfolio of the agent. */
+  personal?: boolean;
   children: (portfolio: PortfolioSummary, market: Market, marketTime: string, select: (id: number) => void) => ReactNode;
 }
 
 /** Shows a screen about one portfolio, once there is a market and a portfolio. */
-export function PortfolioGate({ title, children }: Props) {
+export function PortfolioGate({ title, personal, children }: Props) {
   const market = useMarket();
-  const { list, current, select } = useCurrentPortfolio();
+  const { list, shown, current, select } = useCurrentPortfolio(personal);
 
   if (market.isPending || list.isPending) return <p role="status">Loading…</p>;
   const clock = market.data?.clock;
@@ -87,9 +90,9 @@ export function PortfolioGate({ title, children }: Props) {
           <CreatePortfolio onCreated={select} />
         </>
       )}
-      {market.data && clock && list.data && current && (
+      {market.data && clock && shown && current && (
         <>
-          {list.data.length > 1 && <PortfolioPicker list={list.data} current={current} onSelect={select} />}
+          {shown.length > 1 && <PortfolioPicker list={shown} current={current} onSelect={select} />}
           {children(current, market.data, clock.market_time, select)}
         </>
       )}

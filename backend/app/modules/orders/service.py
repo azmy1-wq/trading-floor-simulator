@@ -67,6 +67,12 @@ def _find_asset(session: Session, data: OrderRequest, prices: Prices) -> Asset:
     return asset
 
 
+def _leave_to_agent(portfolio: Portfolio, side: str) -> None:
+    """Purchases by the user would hide the results of the agent. Sales stay possible."""
+    if portfolio.purpose == "agent" and side == "buy":
+        raise ConflictError("Only the agent buys in this portfolio. You can sell its positions.")
+
+
 def _evaluate(
     session: Session, portfolio: Portfolio, prices: Prices, asset_id: int, side: str, fill: Fill
 ) -> tuple[Assessment, Decimal]:
@@ -117,6 +123,7 @@ def preview_order(
     portfolio = portfolios.get_portfolio(session, user, portfolio_id)
     prices = load_prices(session, portfolios.get_clock(session).market_date)
     asset = _find_asset(session, data, prices)
+    _leave_to_agent(portfolio, data.side)
     fill, now = _planned_fill(
         session, prices[asset.id], data.side, data.order_type, data.quantity, data.limit_price
     )
@@ -148,6 +155,7 @@ def place_order(
     clock = portfolios.get_clock(session)
     prices = load_prices(session, clock.market_date)
     asset = _find_asset(session, data, prices)
+    _leave_to_agent(portfolio, data.side)
     order = submit(
         session,
         portfolio,
@@ -317,16 +325,23 @@ def cancel_order(session: Session, user: User, portfolio_id: int, order_id: int)
     session.commit()
 
 
-def reset_portfolio(session: Session, user: User, portfolio_id: int, ip: str | None) -> Portfolio:
-    """Start again with new cash. The old portfolio is archived, never erased."""
-    old = portfolios.get_portfolio(session, user, portfolio_id, lock=True)
+def replace_portfolio(session: Session, old: Portfolio) -> Portfolio:
+    """Archive a locked portfolio and open a new one, in the caller's transaction."""
     session.execute(
         update(Order)
         .where(Order.portfolio_id == old.id, Order.status == "pending")
         .values(status="cancelled")
     )
     portfolios.archive(old)
-    new = portfolios.open_portfolio(session, user.id, old.name, old.purpose)
+    return portfolios.open_portfolio(session, old.user_id, old.name, old.purpose)
+
+
+def reset_portfolio(session: Session, user: User, portfolio_id: int, ip: str | None) -> Portfolio:
+    """Start again with new cash. The old portfolio is archived, never erased."""
+    old = portfolios.get_portfolio(session, user, portfolio_id, lock=True)
+    if old.purpose == "agent":
+        raise ConflictError("Start this portfolio again from the page of the agent.")
+    new = replace_portfolio(session, old)
     audit.record(
         session,
         "portfolio.reset",

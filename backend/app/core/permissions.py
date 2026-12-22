@@ -30,6 +30,7 @@ class Permission(StrEnum):
     MODELS_MANAGE = "models.manage"
     STRESS_USE = "stress.use"
     STRESS_MANAGE = "stress.manage"
+    AGENT_USE = "agent.use"
     ACTUARIAL_USE = "actuarial.use"
     PARAMETERS_READ = "parameters.read"
     PARAMETERS_MANAGE = "parameters.manage"

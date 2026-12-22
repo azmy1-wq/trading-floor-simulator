@@ -25,6 +25,22 @@ class Prediction(Base):
     probability: Mapped[float] = mapped_column(Float)
 
 
+class TrialPrediction(Base):
+    """A prediction made while the model was judged, by a copy trained on earlier days only.
+
+    They cover years before the replay, and serve to test the trading agent.
+    """
+
+    __tablename__ = "trial_predictions"
+
+    model_version_id: Mapped[int] = mapped_column(ForeignKey("model_versions.id"), primary_key=True)
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"), primary_key=True)
+    as_of: Mapped[date] = mapped_column(Date, primary_key=True)
+    probability: Mapped[float] = mapped_column(Float)
+    # Share of rises in the days that this copy learned from.
+    usual: Mapped[float] = mapped_column(Float)
+
+
 class Anomaly(Base):
     """A day on which an asset behaved very differently from its previous weeks."""
 

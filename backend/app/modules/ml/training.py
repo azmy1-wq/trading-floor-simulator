@@ -1,6 +1,7 @@
 """Training of the two models that learn from prices."""
 
 import hashlib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -104,6 +105,21 @@ def train_trend(samples: TrendSamples, until: date) -> Trained:
             for name, size, loss in zip(TREND_FEATURES, sizes, losses, strict=True)
         ],
     )
+
+
+def trial(samples: TrendSamples, until: date) -> Iterator[tuple[int, date, float, float]]:
+    """The predictions behind the scores: asset, day, probability, usual share of rises."""
+    known = learnable(samples, until)
+    rose = known.target_returns > 0
+    for train, test in validation.walk_forward(known):
+        chances = (
+            _boosting().fit(known.values[train], rose[train]).predict_proba(known.values[test])
+        )
+        usual = float(rose[train].mean())
+        for asset, day, chance in zip(
+            known.assets[test].tolist(), known.days[test].tolist(), chances[:, 1], strict=True
+        ):
+            yield asset, day, float(chance), usual
 
 
 def train_anomalies(samples: Samples, until: date) -> Trained:

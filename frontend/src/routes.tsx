@@ -1,6 +1,7 @@
 import { Link, Navigate, type RouteObject } from "react-router";
 import { RolesPage } from "./features/admin-roles/RolesPage";
 import { UsersPage } from "./features/admin-users/UsersPage";
+import { AgentPage } from "./features/agent/AgentPage";
 import { ModelsPage } from "./features/ai/ModelsPage";
 import { PredictionsPage } from "./features/ai/PredictionsPage";
 import { AuditPage } from "./features/audit/AuditPage";
@@ -21,6 +22,7 @@ import { NewsPage } from "./features/news/NewsPage";
 import { ParametersPage } from "./features/parameters/ParametersPage";
 import { PortfolioPage } from "./features/portfolio/PortfolioPage";
 import { ProfilePage } from "./features/profile/ProfilePage";
+import { RecommendationsPage } from "./features/recommendations/RecommendationsPage";
 import { RiskPage } from "./features/risk/Risk";
 import { ScenariosPage } from "./features/stress/ScenariosPage";
 import { StressPage } from "./features/stress/StressPage";
@@ -62,7 +64,12 @@ export const routes: RouteObject[] = [
           { path: "dashboard", element: <DashboardPage /> },
           { path: "portfolio", element: <PortfolioPage /> },
           { path: "risk", element: <RiskPage /> },
+          { path: "recommendations", element: <RecommendationsPage /> },
         ],
+      },
+      {
+        element: <RequireAccess permission="agent.use" />,
+        children: [{ path: "agent", element: <AgentPage /> }],
       },
       {
         element: <RequireAccess permission="backtests.use" />,

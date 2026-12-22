@@ -71,6 +71,17 @@ PERSONAL = {
     ("POST", f"{API}/actuarial/triangles"),
     ("GET", f"{API}/actuarial/triangles/{{triangle_id}}"),
     ("DELETE", f"{API}/actuarial/triangles/{{triangle_id}}"),
+    # Each user has one agent, and only reaches its own decisions.
+    ("GET", f"{API}/agent"),
+    ("POST", f"{API}/agent"),
+    ("PUT", f"{API}/agent/settings"),
+    ("POST", f"{API}/agent/start"),
+    ("POST", f"{API}/agent/stop"),
+    ("POST", f"{API}/agent/restart"),
+    ("POST", f"{API}/agent/test"),
+    ("GET", f"{API}/agent/decisions"),
+    ("GET", f"{API}/agent/decisions/{{decision_id}}"),
+    ("PUT", f"{API}/agent/decisions/{{decision_id}}/rating"),
     # Portfolio addresses only reach the caller's own portfolios.
     ("GET", f"{API}/portfolios"),
     ("POST", f"{API}/portfolios"),
@@ -85,6 +96,10 @@ PERSONAL = {
     ("GET", f"{PORTFOLIO}/transactions"),
     ("GET", f"{PORTFOLIO}/risk"),
     ("POST", f"{PORTFOLIO}/reset"),
+    ("GET", f"{PORTFOLIO}/recommendations"),
+    ("POST", f"{PORTFOLIO}/recommendations"),
+    ("POST", f"{PORTFOLIO}/recommendations/{{recommendation_id}}/accept"),
+    ("POST", f"{PORTFOLIO}/recommendations/{{recommendation_id}}/dismiss"),
 }
 
 

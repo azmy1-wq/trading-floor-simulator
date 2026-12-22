@@ -5,6 +5,7 @@ import type { AssetClass } from "../market/api";
 export interface PortfolioSummary {
   id: number;
   name: string;
+  purpose: "personal" | "exercise" | "challenge" | "agent";
 }
 
 export interface Position {

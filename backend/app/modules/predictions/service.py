@@ -16,7 +16,7 @@ from app.modules.market import replay
 from app.modules.market.models import Asset, PriceBar
 from app.modules.ml import registry
 from app.modules.ml.models import ModelVersion
-from app.modules.predictions.models import Anomaly, Prediction
+from app.modules.predictions.models import Anomaly, Prediction, TrialPrediction
 from app.modules.predictions.schemas import (
     AnomalyRead,
     AssetPrediction,
@@ -102,6 +102,31 @@ def store_predictions(
     return len(rows)
 
 
+def has_trial(session: Session, version: ModelVersion) -> bool:
+    query = select(TrialPrediction.asset_id).where(TrialPrediction.model_version_id == version.id)
+    return session.scalar(query.limit(1)) is not None
+
+
+def store_trial(session: Session, version: ModelVersion, samples: "TrendSamples") -> None:
+    """Keep what the model would have predicted before the replay, without seeing the future."""
+    from app.modules.ml import training
+
+    if has_trial(session, version) or version.trained_until is None:
+        return
+    rows = [
+        {
+            "model_version_id": version.id,
+            "asset_id": asset,
+            "as_of": day,
+            "probability": chance,
+            "usual": usual,
+        }
+        for asset, day, chance, usual in training.trial(samples, version.trained_until)
+    ]
+    for batch in _in_batches(rows):
+        session.execute(insert(TrialPrediction).values(batch))
+
+
 def store_anomalies(
     session: Session, version: ModelVersion, fitted: Any, samples: "Samples"
 ) -> int:
@@ -132,7 +157,7 @@ def store_anomalies(
     return added
 
 
-def _summary(version: ModelVersion) -> ModelSummary:
+def summarise(version: ModelVersion) -> ModelSummary:
     scores = version.metrics["scores"]
     model, constant = scores[version.algorithm], scores["always_same"]
     if version.trained_until is None or version.dataset is None:
@@ -146,7 +171,7 @@ def _summary(version: ModelVersion) -> ModelSummary:
     )
 
 
-def _current(session: Session) -> tuple[ModelVersion, date] | None:
+def current_model(session: Session) -> tuple[ModelVersion, date] | None:
     """The active trend model and the simulated date, unless the model saw later days."""
     clock = replay.get_clock(session)
     version = registry.active_version(session, registry.TREND)
@@ -199,7 +224,7 @@ def _size(part: dict[str, Any]) -> float:
 
 def read_predictions(session: Session) -> PredictionsRead:
     """The last prediction of each asset, the most confident first."""
-    current = _current(session)
+    current = current_model(session)
     if current is None:
         return PredictionsRead(model=None, record=None, predictions=[])
     version, today = current
@@ -231,25 +256,47 @@ def read_predictions(session: Session) -> PredictionsRead:
         if day in results.get(asset, {})
     ]
     return PredictionsRead(
-        model=_summary(version),
+        model=summarise(version),
         record=_record(finished),
         predictions=sorted(latest, key=lambda item: abs(item.probability - 0.5), reverse=True),
     )
 
 
-def _sigmoid(value: float) -> float:
+def latest_chances(
+    session: Session, fresh: timedelta
+) -> tuple[int | None, dict[int, tuple[float, float]]]:
+    """The active version, then the last recent chance of a rise of each asset and the usual one."""
+    current = current_model(session)
+    if current is None:
+        return None, {}
+    version, today = current
+    rows = session.execute(
+        select(Prediction.asset_id, Prediction.probability)
+        .where(
+            Prediction.model_version_id == version.id,
+            Prediction.as_of < today,
+            Prediction.as_of >= today - fresh,
+        )
+        .order_by(Prediction.asset_id, Prediction.as_of.desc())
+        .ext(distinct_on(Prediction.asset_id))
+    )
+    usual = float(version.metrics["up_share"])
+    return version.id, {asset: (chance, usual) for asset, chance in rows}
+
+
+def sigmoid(value: float) -> float:
     return 1 / (1 + exp(-value))
 
 
-def _steps(base: float, contributions: list[dict[str, Any]]) -> list[Step]:
+def steps(base: float, contributions: list[dict[str, Any]]) -> list[Step]:
     """Turn log-odds into points of probability, the largest contribution first."""
-    steps, position = [], base
+    result, position = [], base
     for part in sorted(contributions, key=_size, reverse=True):
         following = position + part["contribution"]
-        effect = _sigmoid(following) - _sigmoid(position)
-        steps.append(Step(name=part["name"], value=part["value"], effect=effect))
+        effect = sigmoid(following) - sigmoid(position)
+        result.append(Step(name=part["name"], value=part["value"], effect=effect))
         position = following
-    return steps
+    return result
 
 
 def read_asset_prediction(session: Session, symbol: str) -> AssetPrediction | None:
@@ -257,7 +304,7 @@ def read_asset_prediction(session: Session, symbol: str) -> AssetPrediction | No
     asset = session.scalar(select(Asset).where(Asset.symbol == symbol.upper(), Asset.is_active))
     if asset is None:
         raise NotFoundError(f"Unknown asset: {symbol}")
-    current = _current(session)
+    current = current_model(session)
     if current is None:
         return None
     version, today = current
@@ -286,13 +333,13 @@ def read_asset_prediction(session: Session, symbol: str) -> AssetPrediction | No
     return AssetPrediction(
         as_of=items[0].as_of,
         probability=items[0].probability,
-        base_probability=_sigmoid(base),
-        steps=_steps(base, explanation.contributions),
+        base_probability=sigmoid(base),
+        steps=steps(base, explanation.contributions),
         past=past[:PAST_SHOWN],
         record=_record(
             [(item.probability, results[item.as_of]) for item in items if item.as_of in results]
         ),
-        model=_summary(version),
+        model=summarise(version),
     )
 
 

@@ -54,7 +54,7 @@ def _first_day(prices: engine.Prices, data: BacktestRequest) -> int:
     return first
 
 
-def _risk_free_rate(session: Session, start: date, end: date) -> float:
+def risk_free_rate(session: Session, start: date, end: date) -> float:
     """Average yield of the one-year US bond during the test."""
     value = session.scalar(
         select(func.avg(EconomicObservation.value))
@@ -95,7 +95,7 @@ def run_backtest(session: Session, user: User, data: BacktestRequest) -> Backtes
         slippage=float(get_decimal(session, "trading.slippage_rate")),
     )
     dates = prices.dates[first:]
-    rate = _risk_free_rate(session, dates[0], dates[-1])
+    rate = risk_free_rate(session, dates[0], dates[-1])
     cash = float(data.initial_cash)
     backtest = Backtest(
         user_id=user.id,

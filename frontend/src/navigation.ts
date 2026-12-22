@@ -3,6 +3,8 @@ export const navigation: { path: string; label: string; permission?: string }[] 
   { path: "/dashboard", label: "Dashboard", permission: "trading.use" },
   { path: "/portfolio", label: "Portfolio", permission: "trading.use" },
   { path: "/risk", label: "Risk", permission: "trading.use" },
+  { path: "/recommendations", label: "Recommendations", permission: "trading.use" },
+  { path: "/agent", label: "Agent", permission: "agent.use" },
   { path: "/strategies", label: "Strategies", permission: "backtests.use" },
   { path: "/predictions", label: "Predictions", permission: "market.read" },
   { path: "/stress", label: "Stress tests", permission: "stress.use" },

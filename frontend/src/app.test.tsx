@@ -710,3 +710,136 @@ test("reads a claims triangle and accepts one pasted from Excel", async () => {
     { name: "Mine", first_year: 2022, amounts: [[100.5, 150, 160], [120, 180], [130]] },
   ]));
 });
+
+const settings = { margin: 0.02, position_share: 0.1, max_invested: 0.9, stop_loss: 0.08 };
+const agent = {
+  id: 3, portfolio_id: 8, status: "running", settings, last_day: "2026-01-06",
+  record: {
+    buy: { count: 12, average_return: 0.004, right_share: 0.5 }, sell: null, everything: 0.002,
+    ratings: 1, average_rating: 4,
+  },
+};
+const agentState = {
+  agent, model: trendModel,
+  market: { as_of: "2026-01-05", regime: "falling", strategy: "rebound", volatility: 0.14, distance: -0.03 },
+};
+const decision = {
+  id: 21, day: "2026-01-06", symbol: "AAPL", name: "Apple", action: "buy", regime: "falling", strategy: "rebound",
+  probability: 0.6, usual: 0.56, order_status: "rejected", result: null, rating: null,
+};
+const withAgent: Server = {
+  ...withPortfolio,
+  "POST /auth/refresh": [200, { access_token: "token", user: { ...user, permissions: ["market.read", "agent.use"] } }],
+  "GET /agent": [200, agentState],
+  "GET /portfolios/8": [200, { ...portfolio, id: 8, name: "Trading agent", purpose: "agent" }],
+  "GET /portfolios/8/performance": [200, []],
+  "GET /agent/decisions?offset=0&limit=20&action=buy&action=sell": [200, { total: 1, items: [decision] }],
+};
+
+test("explains a decision of the agent, and rates it", async () => {
+  let rating: number | null = null;
+  const calls = serve({
+    ...withAgent,
+    "GET /agent/decisions/21": () => [200, {
+      ...decision, rating, base_probability: 0.52, steps: forecast.steps,
+      checks: [
+        { name: "strong", passed: true, value: 0.04, level: 0.02 },
+        { name: "oversold", passed: true, value: 31.2, level: 40 },
+      ],
+      order: {
+        status: "rejected", quantity: 48.2, price: null, fees: null, risk_decision: "reject",
+        risk_reasons: ["The portfolio would risk too much in one day."],
+      },
+    }],
+    "PUT /agent/decisions/21/rating": () => {
+      rating = 4;
+      return [200, null];
+    },
+  });
+  open("/agent");
+  expect(await screen.findByText("calm and falling")).toBeInTheDocument();
+  expect(await screen.findByText("Buy, refused")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Explain the decision on Apple, 6 Jan 2026" }));
+  expect(await screen.findByText("The portfolio would risk too much in one day.")).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: /compared with the usual.*\+4\.0 points At least \+2\.0 points Met/ })).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: /RSI \(14 days\) 31 Under 40 Met/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "4" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "4" })).toHaveAttribute("aria-pressed", "true"));
+  expect(bodies(calls, "/rating")).toEqual([{ rating: 4 }]);
+});
+
+test("stops the agent, and tries settings on past prices", async () => {
+  let status = "running";
+  const curve = (name: string, value: number) => ({ name, values: [100000, value], metrics: { ...metrics, final_value: value } });
+  const calls = serve({
+    ...withAgent,
+    "GET /agent": () => [200, { ...agentState, agent: { ...agent, status } }],
+    "POST /agent/stop": () => {
+      status = "stopped";
+      return [200, agentState];
+    },
+    "POST /agent/test": [200, {
+      dates: ["2025-01-02", "2025-01-03"], initial_cash: 100000, costs: backtest.costs, risk_free_rate: 0.04,
+      curves: [curve("agent", 99000), curve("equal_parts", 103000), curve("market", 102000)],
+      regimes: { rising: 1, nervous: 1 }, assets: 18, model: trendModel,
+    }],
+  });
+  open("/agent");
+  fireEvent.click(await screen.findByRole("button", { name: "Stop the agent" }));
+  expect(await screen.findByRole("button", { name: "Start the agent" })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText(/Size of a purchase/), { target: { value: "5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Test these settings on past prices" }));
+  expect(await screen.findByText(/did worse than doing nothing/)).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: /The agent \$99,000\.00/ })).toBeInTheDocument();
+  expect(bodies(calls, "/agent/test")).toEqual([{ ...settings, position_share: 0.05 }]);
+  expect(bodies(calls, "/agent/settings")).toEqual([]);
+});
+
+test("asks for a proposal, then accepts it", async () => {
+  const proposal = {
+    id: 5, portfolio_id: 4, profile: "cautious", market_day: "2026-01-06", created_at: "", total_value: 100018,
+    uses_model: true, status: "proposed", is_outdated: false, results: [],
+    lines: [
+      {
+        asset_id: 2, symbol: "BOND2030", name: "US bond 2030", asset_class: "bond", current: 0, target: 0.2, trade: 20000,
+        volatility: 0.03, probability: null, usual: null,
+      },
+      {
+        asset_id: 1, symbol: "AAPL", name: "Apple", asset_class: "stock", current: 0.0102, target: 0, trade: -1020,
+        volatility: 0.25, probability: 0.5, usual: 0.56,
+      },
+    ],
+    measures: {
+      before: { cash: 0.99, volatility: 0.002, value_at_risk: 0.0002, equivalent_holdings: 1 },
+      after: { cash: 0.8, volatility: 0.006, value_at_risk: 0.0006, equivalent_holdings: 1 }, fees: 42,
+    },
+  };
+  let saved: unknown[] = [];
+  const calls = serve({
+    ...withPortfolio,
+    "GET /portfolios": [200, [{ id: 8, name: "Trading agent", purpose: "agent" }, { id: 4, name: "Main", purpose: "personal" }]],
+    "GET /portfolios/4/recommendations": () => [200, saved],
+    "POST /portfolios/4/recommendations": () => {
+      saved = [proposal];
+      return [201, proposal];
+    },
+    "POST /portfolios/4/recommendations/5/accept": () => {
+      saved = [{
+        ...proposal, status: "accepted",
+        results: [{ symbol: "AAPL", side: "sell", status: "closed", quantity: 10, reasons: ["Not traded today."] }],
+      }];
+      return [200, saved[0]];
+    },
+  });
+  // The portfolio of the agent is left out, even when it was the last one opened.
+  localStorage.setItem("portfolio", "8");
+  open("/recommendations");
+  fireEvent.click(await screen.findByLabelText("Cautious"));
+  fireEvent.click(screen.getByRole("button", { name: "Ask for a proposal" }));
+  expect(await screen.findByText("Sell $1,020.00")).toBeInTheDocument();
+  expect(bodies(calls, "/recommendations")).toEqual([{ profile: "cautious" }]);
+  expect(screen.getByText("No prediction: chosen for its risk")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Accept and send the orders" }));
+  expect(await screen.findByText("Not traded today.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Refuse" })).not.toBeInTheDocument();
+});

@@ -15,6 +15,7 @@ dependencies = [
     "pydantic-settings>=2.16",
     "pyjwt>=2.15.1",
     "scikit-learn>=1.10",
+    "scipy>=1.18",
     "shap>=0.54.1",
     "sqlalchemy>=2.1",
     "uvicorn[standard]>=0.58",
@@ -52,7 +53,7 @@ plugins = ["pydantic.mypy"]
 files = ["app"]
 
 [[tool.mypy.overrides]]
-module = ["yfinance.*", "sklearn.*", "shap.*"]
+module = ["yfinance.*", "sklearn.*", "shap.*", "scipy.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

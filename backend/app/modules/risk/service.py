@@ -67,14 +67,22 @@ class Assessment:
             )
 
 
-def get_limits(session: Session, portfolio: Portfolio) -> Limits:
-    def choose(own: Decimal | None, key: str) -> Decimal:
-        return own if own is not None else get_decimal(session, key)
-
+def platform_limits(session: Session) -> Limits:
     return Limits(
-        position=choose(portfolio.max_position_share, "risk.max_position_share"),
-        asset_class=choose(portfolio.max_class_share, "risk.max_class_share"),
-        daily_var=choose(portfolio.max_daily_var_share, "risk.max_daily_var_share"),
+        position=get_decimal(session, "risk.max_position_share"),
+        asset_class=get_decimal(session, "risk.max_class_share"),
+        daily_var=get_decimal(session, "risk.max_daily_var_share"),
+    )
+
+
+def get_limits(session: Session, portfolio: Portfolio) -> Limits:
+    """The limits of the portfolio, or those of the platform."""
+    usual = platform_limits(session)
+    own = (portfolio.max_position_share, portfolio.max_class_share, portfolio.max_daily_var_share)
+    return Limits(
+        position=usual.position if own[0] is None else own[0],
+        asset_class=usual.asset_class if own[1] is None else own[1],
+        daily_var=usual.daily_var if own[2] is None else own[2],
     )
 
 
