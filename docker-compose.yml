@@ -37,6 +37,9 @@ services:
       # Without a key, the assistant answers with prepared texts.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ASSISTANT_MODEL: ${ASSISTANT_MODEL:-claude-opus-5-6}
+      # Two settings for a public site: see deploy/.
+      YAHOO_DATA: ${YAHOO_DATA:-true}
+      REPLAY_LOOP: ${REPLAY_LOOP:-false}
       # Decides when a day of the learning streak starts.
       TIME_ZONE: ${TIME_ZONE:-Africa/Tunis}
     volumes:

@@ -1,0 +1,55 @@
+# A public server, with HTTPS. deploy/setup.sh prepares it and writes .env.
+x-server: &server
+  restart: unless-stopped
+  # Without a limit, the logs would fill the disk in the end.
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  db:
+    <<: *server
+
+  backend:
+    <<: *server
+    environment: &public
+      ENVIRONMENT: production
+      PUBLIC_URL: https://${SITE_ADDRESS:?Run deploy/setup.sh first}
+      # Without a real mail server, the platform says that it sends no email.
+      SMTP_HOST: ${SMTP_HOST:-}
+
+  worker:
+    <<: *server
+    environment: *public
+
+  frontend:
+    <<: *server
+    ports: !reset []
+    volumes:
+      - ./deploy/visitor-address.conf:/etc/nginx/visitor-address.conf:ro
+
+  # The mailbox without a password stays on the computer of the developer.
+  mail:
+    profiles: ["never"]
+
+  # The only container that the Internet reaches.
+  web:
+    <<: *server
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    depends_on:
+      - frontend
+
+volumes:
+  caddy_data:

@@ -69,3 +69,19 @@ jobs:
           for service in backend worker frontend; do
             docker compose exec -T $service grep -E "^CapEff:\s+0+$" /proc/1/status
           done
+
+  # The free server of Oracle Cloud has an Arm processor.
+  public-server:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      # Twice: a second run must keep the password and the secret.
+      - run: sudo sh deploy/setup.sh localhost
+      - run: sudo sh deploy/setup.sh localhost
+      - name: The site answers in HTTPS, and nothing else is open
+        run: |
+          curl --fail --insecure --retry 20 --retry-delay 2 --retry-all-errors https://localhost/api/v1/health/ready
+          curl --silent --insecure --head https://localhost/ | grep -i "strict-transport-security"
+          test "$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' https://localhost/api/docs)" = 404
+          for port in 5173 8000 8025; do ! curl --silent --max-time 3 http://localhost:$port; done
+      - run: sudo docker compose run --rm -T backup

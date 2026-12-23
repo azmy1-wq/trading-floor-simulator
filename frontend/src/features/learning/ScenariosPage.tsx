@@ -124,7 +124,7 @@ function Outcome({ run }: { run: Run }) {
           ? "The goal was to lose at most half of what the shares lost."
           : "The goal was to earn at least half of what the shares earned."}
         {run.first_day && run.last_day && (run.is_invented
-          ? ` These weeks used simulated prices, dated ${formatDate(run.first_day)} to ${formatDate(run.last_day)}: the real ones could not be downloaded.`
+          ? ` These weeks used simulated prices, dated ${formatDate(run.first_day)} to ${formatDate(run.last_day)}: the real ones are not available here.`
           : ` These weeks were real: ${formatDate(run.first_day)} to ${formatDate(run.last_day)}.`)}
       </p>
       <div className="scroll">
