@@ -11,8 +11,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Android only installs an update whose code is higher.
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         // The address of the site: ./gradlew assembleRelease -PappUrl=https://...
         // Without it, the application asks for the address when it starts.
         buildConfigField("String", "APP_URL", "\"${providers.gradleProperty("appUrl").getOrElse("")}\"")

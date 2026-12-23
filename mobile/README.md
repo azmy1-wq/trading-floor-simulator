@@ -9,7 +9,7 @@ Elle ajoute au site une icône, le bouton *retour* d'Android, une page en cas de
 Le site doit être en ligne, avec une adresse en `https://`. Un téléphone ne peut pas ouvrir le `localhost` d'un ordinateur.
 
 - Adresse donnée à la construction : l'application l'ouvre directement.
-- Sans adresse : l'application la demande au premier démarrage, puis la garde. En cas de connexion perdue, le bouton *Change the address* permet de la changer.
+- Sans adresse : l'application la demande au premier démarrage, puis la garde. Si le site ne répond pas, le bouton *Change the address* permet de la corriger. L'application refuse l'adresse d'exemple et les sites qui ne sont pas une salle de marché.
 
 ## Construire
 

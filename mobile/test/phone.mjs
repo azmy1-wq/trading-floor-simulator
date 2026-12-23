@@ -3,12 +3,14 @@
 // Needs adb, Playwright, the debug application installed, and the site on port 5173.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { _android as android } from "playwright";
 
 const APP = "com.tradingfloor.simulator";
 const SITE = "http://localhost:5173";
 /** This computer, seen from the emulator. */
-const PHONE_SITE = "http://10.0.2.2:5173";
+const PHONE = "http://10.0.2.2";
+const PHONE_SITE = `${PHONE}:5173`;
 const folder = process.argv[2] ?? "screens";
 const account = { email: "phone@example.com", password: "Salle-Marche-2026" };
 mkdirSync(folder, { recursive: true });
@@ -39,6 +41,17 @@ async function native(wanted) {
     await sleep(1000);
   }
   return false;
+}
+
+/** The field has the focus, and its old text is selected. */
+function type(address) {
+  adb("shell", "input", "text", address);
+  adb("shell", "input", "keyevent", "ENTER");
+}
+
+function tap(words) {
+  const [, left, top, right, bottom] = new RegExp(`text="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(screen());
+  adb("shell", "input", "tap", String((+left + +right) / 2), String((+top + +bottom) / 2));
 }
 
 async function post(path, body, token) {
@@ -96,10 +109,25 @@ const open = async () => {
 
 start();
 check(await native("Address of the trading floor"), "asks for the address at the first start");
-const [, left, top, right, bottom] = /class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(screen());
-adb("shell", "input", "tap", String((+left + +right) / 2), String((+top + +bottom) / 2));
-adb("shell", "input", "text", PHONE_SITE);
-adb("shell", "input", "keyevent", "ENTER");
+type("nom.duckdns.org");
+check(await native("address of the example"), "refuses the address of the example");
+// The first server closes every connection. The second one is somebody else's.
+const broken = createServer().on("connection", (socket) => socket.resetAndDestroy()).listen(5998);
+const other = createServer((_, answer) => answer.end("<h1>Hello</h1>")).listen(5999);
+type(`${PHONE}:5998`);
+check(await native("does not answer"), "explains a wrong address");
+await sleep(5000);
+check(await native("Change the address"), "keeps this message and proposes to change the address");
+photo("0-wrong-address");
+tap("Change the address");
+await native("Address of the trading floor");
+type(`${PHONE}:5999`);
+check(await native("This is another site"), "does not open another site");
+tap("Change the address");
+await native("Address of the trading floor");
+broken.close();
+other.close();
+type(PHONE_SITE);
 page = await open();
 await page.getByLabel("Email").fill(account.email);
 await page.locator("input[name=password]").fill(account.password);
@@ -143,7 +171,7 @@ adb("shell", "svc", "wifi", "disable");
 adb("shell", "svc", "data", "disable");
 await sleep(3000);
 start();
-check(await native("No connection"), "explains a lost connection");
+check(await native("does not answer"), "explains a lost connection");
 photo("6-no-connection");
 adb("shell", "svc", "wifi", "enable");
 adb("shell", "svc", "data", "enable");

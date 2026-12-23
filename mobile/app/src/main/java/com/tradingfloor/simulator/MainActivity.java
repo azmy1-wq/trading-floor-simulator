@@ -26,6 +26,9 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.Locale;
+import java.util.Set;
+
 /**
  * Shows the site in full screen. Accounts, orders and prices stay on the server, so the phone and
  * the computer always show the same portfolio.
@@ -34,6 +37,14 @@ public class MainActivity extends Activity {
     private static final String ADDRESS = "address";
     /** Sends signed-in users to their first page, and the others to the sign-in page. */
     private static final String START = "/start";
+    /** The addresses of the instructions. They belong to somebody else, or to nobody. */
+    private static final Set<String> EXAMPLES = Set.of("nom.duckdns.org", "name.duckdns.org");
+    /**
+     * What the page really is. After a failure, Android shows an error page of its own, whose
+     * protocol is not the one of the site. Every version of the site has the file theme.js.
+     */
+    private static final String INSPECT = "!/^https?:$/.test(location.protocol) ? 'failed'"
+            + " : document.querySelector('script[src=\"/theme.js\"]') ? 'ours' : 'other'";
 
     private SharedPreferences settings;
     private FrameLayout root;
@@ -44,8 +55,9 @@ public class MainActivity extends Activity {
     private EditText address;
     private Button go;
     private Button change;
-    /** The page that failed to open. "Try again" asks for it once more. */
-    private String failed;
+    private boolean isAsking;
+    /** The web server answered that the site behind it is stopped. */
+    private boolean isDown;
     /** A video in full screen. */
     private View video;
     private WebChromeClient.CustomViewCallback videoClosed;
@@ -69,12 +81,17 @@ public class MainActivity extends Activity {
         prepareWeb();
 
         if (site().isEmpty()) askAddress();
-        else if (state == null || web.restoreState(state) == null) web.loadUrl(site() + START);
+        else if (state == null || web.restoreState(state) == null) open(site() + START);
     }
 
     /** The address chosen on this phone, or else the one given when the application was built. */
     private String site() {
-        return settings.getString(ADDRESS, BuildConfig.APP_URL);
+        String site = settings.getString(ADDRESS, BuildConfig.APP_URL);
+        return isExample(Uri.parse(site)) ? "" : site;
+    }
+
+    private static boolean isExample(Uri link) {
+        return link.getHost() != null && EXAMPLES.contains(link.getHost());
     }
 
     /** Recent versions of Android draw applications under the clock, the buttons and the keyboard. */
@@ -121,21 +138,39 @@ public class MainActivity extends Activity {
     }
 
     private void askAddress() {
-        title.setText(R.string.address_title);
-        text.setText(R.string.address_text);
+        isAsking = true;
+        web.stopLoading();
+        show(R.string.address_title, getString(R.string.address_text));
         address.setText(site());
         address.setVisibility(View.VISIBLE);
-        change.setVisibility(View.GONE);
+        address.requestFocus();
+        address.selectAll();
         go.setText(R.string.open);
+        go.setVisibility(View.VISIBLE);
         go.setOnClickListener(view -> saveAddress());
+    }
+
+    /** Covers the site with a message. Each caller adds the buttons it needs. */
+    private void show(int heading, String message) {
+        title.setText(heading);
+        text.setText(message);
+        address.setVisibility(View.GONE);
+        go.setVisibility(View.GONE);
+        change.setVisibility(isAsking ? View.GONE : View.VISIBLE);
         notice.setVisibility(View.VISIBLE);
     }
 
     private void saveAddress() {
-        Uri typed = Uri.parse(address.getText().toString().trim());
+        // Keyboards write capitals, and people leave out the beginning.
+        String words = address.getText().toString().trim().toLowerCase(Locale.ROOT);
+        Uri typed = Uri.parse(words.contains("://") ? words : "https://" + words);
         boolean isSafe = "https".equals(typed.getScheme()) || (BuildConfig.DEBUG && "http".equals(typed.getScheme()));
-        if (!isSafe || typed.getHost() == null || typed.getHost().isEmpty()) {
-            address.setError(getString(R.string.address_wrong));
+        if (!isSafe || typed.getHost() == null || !typed.getHost().contains(".")) {
+            text.setText(R.string.address_wrong);
+            return;
+        }
+        if (isExample(typed)) {
+            text.setText(R.string.address_example);
             return;
         }
         // Only the site: a page copied from the browser is not part of the address.
@@ -145,19 +180,29 @@ public class MainActivity extends Activity {
     }
 
     private void showOffline(String url) {
-        failed = url;
-        title.setText(R.string.offline_title);
-        text.setText(R.string.offline_text);
-        address.setVisibility(View.GONE);
-        change.setVisibility(View.VISIBLE);
+        if (isAsking) return;
+        show(R.string.offline_title, getString(R.string.offline_text, site()));
         go.setText(R.string.retry);
-        go.setOnClickListener(view -> open(failed));
-        notice.setVisibility(View.VISIBLE);
+        go.setVisibility(View.VISIBLE);
+        go.setOnClickListener(view -> open(url));
     }
 
     private void open(String url) {
-        failed = null;
+        isAsking = false;
+        isDown = false;
+        // A wrong address can stay silent for two minutes: it can be changed at once.
+        show(R.string.opening, site());
         web.loadUrl(url);
+    }
+
+    /** Uncovers the site, once it is certain that the page is the site. */
+    private void inspect() {
+        web.evaluateJavascript(INSPECT, page -> {
+            if (isAsking) return;
+            if ("\"ours\"".equals(page)) notice.setVisibility(View.GONE);
+            else if ("\"other\"".equals(page) && !isDown) show(R.string.other_title, getString(R.string.other_text, site()));
+            else showOffline(site() + START);
+        });
     }
 
     // The manifest keeps this method for Android 16 and later, which this check does not read.
@@ -210,16 +255,17 @@ public class MainActivity extends Activity {
             if (request.isForMainFrame()) showOffline(request.getUrl().toString());
         }
 
-        /** The web server answers, but the application behind it is stopped. */
         @Override
         public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse answer) {
-            if (request.isForMainFrame() && answer.getStatusCode() >= 500) showOffline(request.getUrl().toString());
+            if (!request.isForMainFrame() || answer.getStatusCode() < 500) return;
+            isDown = true;
+            showOffline(request.getUrl().toString());
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
-            // Also called after a failure, whose message must stay.
-            if (failed == null) notice.setVisibility(View.GONE);
+            // Also called after a failure, sometimes without any other sign of it.
+            inspect();
         }
     }
 
