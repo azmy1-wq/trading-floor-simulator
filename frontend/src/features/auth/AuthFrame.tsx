@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { BRAND } from "../../brand";
 import { Logo } from "../../layout/Logo";
-import { ReplayPreview } from "../landing/ReplayPreview";
+import { PromoVideo } from "../landing/PromoVideo";
 
-/** The pages around the account: the form, and next to it the market that waits behind it. */
+/** The pages around the account: the form, and next to it the film of what waits behind it. */
 export function AuthFrame({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <main className="auth">
@@ -18,8 +18,8 @@ export function AuthFrame({ title, intro, children }: { title: string; intro?: R
       </div>
       <aside className="auth-side">
         <h2>Practise on real past markets, with virtual money</h2>
-        <p>Every price below comes from the replay that runs behind the platform.</p>
-        <ReplayPreview />
+        <p>See what you can do here, in 46 seconds.</p>
+        <PromoVideo />
       </aside>
     </main>
   );

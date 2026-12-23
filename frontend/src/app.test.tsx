@@ -121,6 +121,22 @@ test("reports an unreachable server on the sign-in page", async () => {
   expect(await screen.findByText("The server cannot be reached.")).toBeInTheDocument();
 });
 
+test("the film next to the sign-in form starts without sound", async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+  serve({ "POST /auth/refresh": signedOut });
+  open("/sign-in");
+  const film = await screen.findByLabelText<HTMLVideoElement>(/^Film of the platform/);
+  expect(film.muted).toBe(true);
+  film.currentTime = 12;
+  fireEvent.click(screen.getByRole("button", { name: "Turn the sound on" }));
+  expect(film.muted).toBe(false);
+  expect(film.currentTime).toBe(0);
+  expect(play).toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Turn the sound off" }));
+  expect(film.muted).toBe(true);
+  play.mockRestore();
+});
+
 test("asks to sign in, then returns to the requested screen", async () => {
   serve({
     "POST /auth/refresh": signedOut,
