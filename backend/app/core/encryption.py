@@ -27,11 +27,12 @@ def master_secret() -> bytes:
     settings = get_settings()
     if settings.app_secret is not None:
         secret = settings.app_secret.get_secret_value()
-    elif settings.environment == "production":
-        raise RuntimeError("APP_SECRET is required in production.")
     else:
         path = settings.app_secret_file
         if not path.exists():
+            # A new secret could not read the data of an existing database.
+            if settings.environment == "production":
+                raise RuntimeError(f"Production needs APP_SECRET, or a secret in {path}.")
             # Mode 0600: readable by the application account only.
             descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(descriptor, "w") as file:

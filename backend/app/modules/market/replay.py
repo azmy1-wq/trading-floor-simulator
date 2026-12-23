@@ -15,6 +15,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import ConflictError
 from app.modules.market.models import Asset, LatestQuote, MarketClock, PriceBar
 from app.modules.parameters.service import get_decimal
@@ -202,6 +203,8 @@ def advance(session: Session) -> bool:
         clock.step += 1
     else:
         following = _next_day(session, clock.market_date)
+        if following is None and get_settings().replay_loop:
+            following = first_day(session)
         if following is None:
             clock.status = "finished"
         else:

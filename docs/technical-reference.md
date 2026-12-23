@@ -20,6 +20,17 @@ A forgotten password is replaced through a link sent by email. It works once, fo
 
 The current data is replaced only once the backup is entirely loaded, so a damaged file changes nothing. The version of the application must be the one that made the backup, or a later one. To move to another computer, copy the application with its `.env` and the backup, then restore: the containers do not need to exist before.
 
+## Public server
+
+`deploy/setup.sh ADDRESS` installs Docker, writes `.env` with a random database password, creates the master secret, starts the platform and adds a nightly backup, kept seven days. `deploy/update.sh` saves, reads the last version and rebuilds. The steps for Oracle Cloud are in [mise-en-ligne.md](mise-en-ligne.md), in French.
+
+`docker-compose.prod.yml` puts Caddy in front of nginx, for HTTPS. Only ports 80 and 443 are open, the API documentation and the local mailbox are off, and nginx takes the address of the visitor from Caddy (`deploy/visitor-address.conf`), so that each visitor has their own limit of attempts.
+
+| Setting | Computer | Public server | Effect |
+|---|---|---|---|
+| `YAHOO_DATA` | `true` | `false` | `false` never asks Yahoo Finance. Prices and accounts that are not stored yet are simulated, and there is no news. Real prices already stored stay, for example after restoring a backup |
+| `REPLAY_LOOP` | `false` | `true` | `true` starts the replay again after its last day, like the *Restart* button |
+
 ## Market data
 
 | Data | Source | Note |
@@ -312,6 +323,7 @@ frontend/src/
   features/          one folder per module
   routes.tsx         screens
   navigation.ts      menu entries
+deploy/              installation of a public server
 scripts/backup.sh    save and restore
 docs/                user guide in French, this reference, images
 ```
@@ -321,7 +333,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 ## Security rules
 
 - Passwords are hashed with Argon2id. Emails and full names are encrypted with AES-256-GCM.
-- The master secret lives in the `app_keys` volume, apart from the database. In production, set `APP_SECRET` instead.
+- The master secret lives in the `app_keys` volume, apart from the database. In production, the application never creates it: `deploy/setup.sh` does, or set `APP_SECRET`.
 - The access token lasts 15 minutes and stays in memory. The refresh token is in a cookie that scripts cannot read, and works once.
 - The access token names its session, and each request checks that this session is still open. A sign-out, a password change or a locked account therefore takes effect at once.
 - Five wrong passwords block sign-in to an account for 15 minutes. One network address may fail 30 times in 10 minutes, create 30 accounts and ask for 20 reset emails in an hour. These counts are in memory (`app/core/rate_limit.py`), so a restart clears them, and several API processes would each have their own. With Docker Desktop, every visitor of the same computer has the same address.
