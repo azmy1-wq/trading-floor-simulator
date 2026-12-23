@@ -45,11 +45,13 @@ L'utilisateur reçoit un capital virtuel et investit sur de vrais jours de march
 | Serveur | Python 3.13, FastAPI, SQLAlchemy |
 | Base de données | PostgreSQL 17, migrations Alembic |
 | Modèles | scikit-learn, SHAP |
+| Serveur web | nginx |
 | Installation | Docker Compose |
 
 ```mermaid
 flowchart LR
-  N[Navigateur : React] -->|API et WebSocket| B[Serveur : FastAPI]
+  N[Navigateur : React] --> G[Serveur web : nginx]
+  G -->|API et WebSocket| B[Serveur : FastAPI]
   B --> D[(PostgreSQL)]
   W[Worker : imports, marché rejoué, modèles, agent] --> D
   S[Yahoo Finance, FRED, Banque mondiale, OpenML] --> W
@@ -92,15 +94,20 @@ Avec l'application démarrée, dans un second terminal :
 
 | Vérification | Commande |
 |---|---|
-| Serveur (356 tests) | `docker compose exec backend pytest` |
-| Interface (51 tests) | `docker compose exec frontend npm test` |
+| Serveur (367 tests) | `docker compose exec backend pytest` |
+| Interface (52 tests) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend npm test` |
 | Qualité du code serveur | `docker compose exec backend sh -c "ruff check . && ruff format --check . && mypy"` |
-| Qualité et construction de l'interface | `docker compose exec frontend sh -c "npm run lint && npm run build"` |
+| Qualité et construction de l'interface | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend sh -c "npm run lint && npm run build"` |
 
 ## Sécurité
 
 - Mots de passe hachés avec Argon2id. E-mails et noms chiffrés avec AES-256-GCM.
-- Droits vérifiés par le serveur à chaque demande.
+- Droits vérifiés par le serveur à chaque demande. Un gestionnaire de comptes ne peut pas donner un rôle plus élevé que le sien.
+- Tentatives limitées : par compte, et par adresse réseau contre les programmes qui essaient beaucoup de comptes.
+- Nouveaux mots de passe refusés quand ils sont faciles à deviner.
+- La déconnexion ferme la session tout de suite, même si un jeton d'accès a été copié.
+- Un seul point d'entrée, nginx. Le navigateur n'exécute que le code du site (Content Security Policy), et aucun autre site ne peut l'afficher dans un cadre.
+- Les programmes des conteneurs n'ont aucun droit d'administrateur système.
 - Journal d'audit des opérations importantes, sans modification possible.
 - Le prix d'un ordre est fixé par le serveur, jamais par le navigateur.
 
@@ -109,6 +116,7 @@ Avec l'application démarrée, dans un second terminal :
 - Les prix sont ceux de jours passés, et non du temps réel.
 - Le modèle de tendance ne fait pas mieux qu'une réponse constante : 52,8 % contre 56,6 % sur les prix réels. L'application l'affiche.
 - Le modèle des mauvais crédits ne fait pas mieux que « aucun changement » : erreur de 2,16 points contre 2,12.
+- L'application est prévue pour un seul ordinateur. La mettre sur Internet demande HTTPS, `ENVIRONMENT=production`, un vrai serveur d'e-mails et un autre mot de passe de base de données. La boîte aux lettres locale est lisible par toute personne qui utilise cet ordinateur.
 - Certains chiffres de banques sont estimés, et marqués d'une étoile. Deux banques d'exemple sont inventées.
 - Les données de Yahoo Finance servent à un usage personnel et pédagogique. Elles ne sont pas dans ce dépôt.
 
