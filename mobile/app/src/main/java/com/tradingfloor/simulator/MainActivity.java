@@ -1,5 +1,6 @@
 package com.tradingfloor.simulator;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -88,7 +89,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    @SuppressWarnings("SetJavaScriptEnabled")
+    @SuppressLint("SetJavaScriptEnabled")
     private void prepareWeb() {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         web.setBackgroundColor(getColor(R.color.page));
@@ -159,6 +160,8 @@ public class MainActivity extends Activity {
         web.loadUrl(url);
     }
 
+    // The manifest keeps this method for Android 16 and later, which this check does not read.
+    @SuppressLint("GestureBackNavigation")
     @Override
     public void onBackPressed() {
         if (video != null) closeVideo();
