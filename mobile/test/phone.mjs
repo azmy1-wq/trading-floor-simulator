@@ -65,6 +65,20 @@ await post("/onboarding", {
   full_name: "Phone Test", experience_level: "beginner", interests: ["stocks"], starting_capital: "100000",
 }, token);
 
+// A phone that has just started is still busy: other applications stop answering,
+// and the connection moves between Wi-Fi and mobile data.
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1");
+for (let steady = 0, left = 60; steady < 8; left--) {
+  if (left === 0) throw new Error("The phone does not reach the site.");
+  try {
+    adb("shell", "nc -z -w 2 10.0.2.2 5173 </dev/null");
+    steady++;
+  } catch {
+    steady = 0;
+  }
+  await sleep(2000);
+}
+
 const [device] = await android.devices();
 const open = async () => {
   start();
