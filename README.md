@@ -139,7 +139,7 @@ Avec l'application démarrée, dans un second terminal :
 - Les prix sont ceux de jours passés, et non du temps réel.
 - Le modèle de tendance ne fait pas mieux qu'une réponse constante : 52,8 % contre 56,6 % sur les prix réels. L'application l'affiche.
 - Le modèle des mauvais crédits ne fait pas mieux que « aucun changement » : erreur de 2,16 points contre 2,12.
-- `docker compose up` est prévu pour un seul ordinateur. Pour un site public, suivre [Mettre l'application en ligne](docs/mise-en-ligne.md) : l'installation règle HTTPS, les mots de passe et les ports. Les prix y sont simulés, car Yahoo Finance réserve ses données à un usage personnel. La boîte aux lettres locale est lisible par toute personne qui utilise cet ordinateur.
+- `docker compose up` est prévu pour un seul ordinateur. Pour un site public, suivre le guide [Azure for Students](docs/mise-en-ligne-azure.md), sans carte bancaire, ou [Oracle Cloud](docs/mise-en-ligne.md) : l'installation règle HTTPS, les mots de passe et les ports. Les prix y sont simulés, car Yahoo Finance réserve ses données à un usage personnel. La boîte aux lettres locale est lisible par toute personne qui utilise cet ordinateur.
 - Certains chiffres de banques sont estimés, et marqués d'une étoile. Deux banques d'exemple sont inventées.
 - Les données de Yahoo Finance servent à un usage personnel et pédagogique. Elles ne sont pas dans ce dépôt.
 
@@ -147,6 +147,6 @@ Avec l'application démarrée, dans un second terminal :
 
 - [Conformité au cahier des charges](docs/conformite.md), exigence par exigence
 - [Vérification des calculs à la main](docs/verification-calculs.md)
-- [Mettre l'application en ligne](docs/mise-en-ligne.md), sur un serveur gratuit d'Oracle Cloud
+- Mettre l'application en ligne : [avec Azure for Students](docs/mise-en-ligne-azure.md), sans carte bancaire, ou [sur un serveur gratuit d'Oracle Cloud](docs/mise-en-ligne.md)
 - [Guide d'utilisation](docs/guide-utilisateur.md), en français
 - [Référence technique](docs/technical-reference.md), en anglais : sources, règles de calcul, modèles, organisation du code

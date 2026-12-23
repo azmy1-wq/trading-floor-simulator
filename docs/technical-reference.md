@@ -22,7 +22,7 @@ The current data is replaced only once the backup is entirely loaded, so a damag
 
 ## Public server
 
-`deploy/setup.sh ADDRESS` installs Docker, writes `.env` with a random database password, creates the master secret, starts the platform and adds a nightly backup, kept seven days. `deploy/update.sh` saves, reads the last version and rebuilds. The steps for Oracle Cloud are in [mise-en-ligne.md](mise-en-ligne.md), in French.
+`deploy/setup.sh ADDRESS` installs Docker, writes `.env` with a random database password, creates the master secret, starts the platform and adds a nightly backup, kept seven days. `deploy/update.sh` saves, reads the last version and rebuilds. The steps for Oracle Cloud are in [mise-en-ligne.md](mise-en-ligne.md), in French. `deploy/azure.sh` creates and manages the server on Azure for Students from Cloud Shell ([mise-en-ligne-azure.md](mise-en-ligne-azure.md)): it tries the regions that the account may use, and opens no port for administration.
 
 `docker-compose.prod.yml` puts Caddy in front of nginx, for HTTPS. Only ports 80 and 443 are open, the API documentation and the local mailbox are off, and nginx takes the address of the visitor from Caddy (`deploy/visitor-address.conf`), so that each visitor has their own limit of attempts.
 
