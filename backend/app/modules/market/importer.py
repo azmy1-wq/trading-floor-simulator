@@ -15,6 +15,7 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.modules.market import replay
 from app.modules.market.bonds import curve_yield, value_bond
 from app.modules.market.models import (
@@ -125,7 +126,8 @@ def _import_prices(session: Session, start: date, today: date) -> dict[str, str]
     names = {asset.provider_symbol: asset for asset in assets if asset.provider_symbol}
     downloaded: dict[str, list[Bar]] = {}
     try:
-        downloaded = yahoo.fetch_bars(list(names), start, today)
+        if get_settings().yahoo_data:
+            downloaded = yahoo.fetch_bars(list(names), start, today)
     except Exception as error:  # the library lets many kinds of errors through
         logger.warning("Yahoo prices: %s", error)
     report = {}
@@ -194,7 +196,8 @@ def _import_fundamentals(session: Session, today: date) -> dict[str, str]:
     for asset in session.scalars(query).unique().all():
         items: list[Accounts] = []
         try:
-            items = yahoo.fetch_accounts(asset.provider_symbol or asset.symbol)
+            if get_settings().yahoo_data:
+                items = yahoo.fetch_accounts(asset.provider_symbol or asset.symbol)
         except Exception as error:  # see _import_prices
             logger.warning("Yahoo accounts %s: %s", asset.symbol, error)
         known = session.scalar(
@@ -213,6 +216,8 @@ def _import_fundamentals(session: Session, today: date) -> dict[str, str]:
 
 def _import_news(session: Session) -> int:
     """No news is invented: without network, the list stays as it is."""
+    if not get_settings().yahoo_data:
+        return 0
     added = 0
     query = select(Asset).where(Asset.provider_symbol.is_not(None), Asset.is_active)
     for asset in session.scalars(query).unique().all():

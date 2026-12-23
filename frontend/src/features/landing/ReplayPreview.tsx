@@ -26,7 +26,7 @@ export function ReplayPreview({ symbol = "SPY", height = 230 }: { symbol?: strin
         logo={false} period={bars.data ? quote.symbol : null}
       />
       <p className="muted message caption">
-        Market replay, {formatDate(clock.market_time)} at {clock.market_time.slice(11, 16)}: {quote.source === "simulated" ? "invented prices, because the real ones could not be downloaded" : "past prices, not real-time quotes"}.{" "}
+        Market replay, {formatDate(clock.market_time)} at {clock.market_time.slice(11, 16)}: {quote.source === "simulated" ? "invented prices, because the real ones are not available here" : "past prices, not real-time quotes"}.{" "}
         <Link to={`/explore/${quote.symbol}`}>Open the chart</Link>
       </p>
     </div>

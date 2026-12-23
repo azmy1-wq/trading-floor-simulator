@@ -19,8 +19,8 @@ class Settings(BaseSettings):
     db_password: SecretStr
     db_name: str
 
-    # Master secret, at least 32 characters. Required in production. In
-    # development, one is created in `app_secret_file` when it is missing.
+    # Master secret, at least 32 characters, given here or in `app_secret_file`.
+    # In development, the file is created when it is missing.
     app_secret: SecretStr | None = None
     app_secret_file: Path = Path(".app-secret")
 
@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_starttls: bool = False
     mail_from: str = "Trading Floor Simulator <no-reply@trading-floor.example>"
+
+    # False: no download from Yahoo Finance, whose data may not be shown to the
+    # public. Prices that are not stored yet are then simulated, and labelled so.
+    yahoo_data: bool = True
+    # True: the market starts again by itself after its last day. For a site
+    # that stays on, where nobody is there to press Restart.
+    replay_loop: bool = False
 
     # Streak days end at midnight here.
     time_zone: str = "Africa/Tunis"

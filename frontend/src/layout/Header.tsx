@@ -30,7 +30,7 @@ function MarketStatus() {
   return (
     <span className="market-status" title="Past market days, replayed as if they were live. These are not real-time prices.">
       <span className={tone} />
-      {hasSimulated(data.quotes) && <span className="badge badge-warn" title="The real prices could not be downloaded. The next successful import replaces the invented ones.">Simulated prices</span>}
+      {hasSimulated(data.quotes) && <span className="badge badge-warn" title="These prices are invented: the real ones are not available here.">Simulated prices</span>}
       <span className={clock.status === "running" ? undefined : "always"}><strong>{label}</strong> <span className="number">{formatDate(clock.market_time)}, {clock.market_time.slice(11, 16)}</span></span>
     </span>
   );

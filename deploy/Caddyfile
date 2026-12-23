@@ -1,0 +1,8 @@
+# Caddy asks for the HTTPS certificate, and renews it, by itself.
+{$SITE_ADDRESS} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy frontend:5173 {
+		# The assistant writes its answer little by little.
+		flush_interval -1
+	}
+}

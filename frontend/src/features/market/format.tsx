@@ -62,8 +62,7 @@ export function SimulatedNotice({ quotes }: { quotes: Pick<Quote, "source">[] })
   if (!hasSimulated(quotes)) return null;
   return (
     <p className="notice">
-      Prices marked “Simulated” are invented, because the real ones could not be downloaded. The next
-      successful import replaces them.
+      Prices marked “Simulated” are invented, because the real ones are not available here.
     </p>
   );
 }
