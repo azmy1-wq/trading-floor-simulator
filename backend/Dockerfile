@@ -13,5 +13,10 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen
 COPY . .
+RUN useradd --create-home app && mkdir /keys && chown app /keys
+ENV HOME=/home/app PYTHONDONTWRITEBYTECODE=1
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
+ENTRYPOINT ["sh", "/app/start.sh"]
+
+# Only the web server of the platform reaches this port, so its headers are trusted.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-server-header --proxy-headers --forwarded-allow-ips '*'"]

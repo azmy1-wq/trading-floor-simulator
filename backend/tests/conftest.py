@@ -22,6 +22,7 @@ from alembic import command
 from app.core.config import get_settings
 from app.core.database import get_engine, get_session
 from app.main import create_app
+from app.modules.auth import service as auth
 from app.modules.users.models import User
 from app.modules.users.service import get_role
 
@@ -68,6 +69,18 @@ def client(session: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
     with TestClient(app) as client:
         yield client
+
+
+@pytest.fixture(autouse=True)
+def forget_attempts() -> None:
+    """Every test calls from the same address."""
+    for limit in (
+        auth.FAILED_SIGN_INS,
+        auth.REGISTRATIONS,
+        auth.RESET_REQUESTS,
+        auth.WRONG_CURRENT_PASSWORDS,
+    ):
+        limit.clear()
 
 
 PASSWORD = "correct horse battery"

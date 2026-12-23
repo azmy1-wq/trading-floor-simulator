@@ -323,15 +323,25 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 - Passwords are hashed with Argon2id. Emails and full names are encrypted with AES-256-GCM.
 - The master secret lives in the `app_keys` volume, apart from the database. In production, set `APP_SECRET` instead.
 - The access token lasts 15 minutes and stays in memory. The refresh token is in a cookie that scripts cannot read, and works once.
-- Five wrong passwords block sign-in for 15 minutes.
+- The access token names its session, and each request checks that this session is still open. A sign-out, a password change or a locked account therefore takes effect at once.
+- Five wrong passwords block sign-in to an account for 15 minutes. One network address may fail 30 times in 10 minutes, create 30 accounts and ask for 20 reset emails in an hour. These counts are in memory (`app/core/rate_limit.py`), so a restart clears them, and several API processes would each have their own. With Docker Desktop, every visitor of the same computer has the same address.
+- A new password is refused when the zxcvbn estimate is below 2 out of 4. Older passwords keep working.
+- Nobody can give a role, or change an account whose role, has permissions that they do not have. Whoever holds `roles.manage` can still give themselves any permission: keep it for administrators.
+- nginx is the only door. It serves the built pages, adds the security headers (`frontend/nginx/security-headers.conf`) and replaces `X-Forwarded-For`. The backend has no port of its own; `localhost:8000` is nginx too. A new outside source of videos, pictures or scripts must be added to the Content Security Policy.
+- The API and the worker run as the user `app`, without any Linux capability. `backend/start.sh` starts as root only to hand over the `/keys` folder.
+- The automatic checks look for known vulnerabilities in the packages, with `pip-audit` and `npm audit`.
 - Every address requires an account, except those listed as `PUBLIC` in `tests/users/test_access.py`. That test fails when a new address is left unprotected.
 - A service calls `audit.record(...)` before it commits an important operation. Never record passwords, tokens, emails or full names.
+
+## Change the code
+
+The normal start runs finished files, so a change needs `docker compose up --build -V`. To see changes while you work, start with `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -V`. This mode is for development only: it serves the source code.
 
 ## Add a module
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0014 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. In development mode, create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0014 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

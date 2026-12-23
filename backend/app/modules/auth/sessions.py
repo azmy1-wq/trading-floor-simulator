@@ -1,9 +1,9 @@
 """Refresh tokens: creation and revocation. The caller commits."""
 
 from datetime import UTC, datetime, timedelta
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -11,9 +11,7 @@ from app.core.security import hash_token, new_refresh_token
 from app.modules.auth.models import RefreshToken
 
 
-def issue_token(
-    session: Session, user_id: int, family_id: UUID | None = None, *, persistent: bool = True
-) -> str:
+def issue_token(session: Session, user_id: int, family_id: UUID, *, persistent: bool = True) -> str:
     settings = get_settings()
     lifetime = (
         timedelta(days=settings.refresh_token_days)
@@ -24,13 +22,23 @@ def issue_token(
     session.add(
         RefreshToken(
             user_id=user_id,
-            family_id=family_id or uuid4(),
+            family_id=family_id,
             token_hash=hash_token(token),
             expires_at=datetime.now(UTC) + lifetime,
             is_persistent=persistent,
         )
     )
     return token
+
+
+def is_open(session: Session, family_id: UUID) -> bool:
+    """False after a sign-out, a password change, a theft or the end of its duration."""
+    current = select(RefreshToken.id).where(
+        RefreshToken.family_id == family_id,
+        RefreshToken.revoked_at.is_(None),
+        RefreshToken.expires_at > datetime.now(UTC),
+    )
+    return session.scalar(current.limit(1)) is not None
 
 
 def revoke_family(session: Session, family_id: UUID) -> bool:

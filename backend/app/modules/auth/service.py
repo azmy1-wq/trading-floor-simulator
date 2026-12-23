@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -8,6 +9,8 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.encryption import lookup_hash
 from app.core.errors import ConflictError, InvalidValueError, UnauthorizedError
+from app.core.passwords import check_password
+from app.core.rate_limit import RateLimit
 from app.core.security import (
     create_access_token,
     hash_password,
@@ -38,6 +41,14 @@ SIGN_IN_REFUSED = (
 # Stops someone from filling the mailbox of another person.
 RESETS_PER_HOUR = 3
 
+# Per network address, against programs that try many accounts. Wide enough for
+# a class behind one address. Each account also has its own limit.
+FAILED_SIGN_INS = RateLimit(attempts=30, minutes=10)
+REGISTRATIONS = RateLimit(attempts=30, minutes=60)
+RESET_REQUESTS = RateLimit(attempts=20, minutes=60)
+# Per account, against someone who finds an open session.
+WRONG_CURRENT_PASSWORDS = RateLimit(attempts=5, minutes=15)
+
 
 @dataclass(frozen=True)
 class Tokens:
@@ -47,9 +58,21 @@ class Tokens:
     persistent: bool = True
 
 
+def _open_session(
+    session: Session, user: User, family_id: UUID | None = None, *, persistent: bool = True
+) -> Tokens:
+    """Create the tokens of a session, new or continued, and commit."""
+    family_id = family_id or uuid4()
+    refresh_token = issue_token(session, user.id, family_id, persistent=persistent)
+    session.commit()
+    return Tokens(user, create_access_token(user.id, family_id), refresh_token, persistent)
+
+
 def register(session: Session, data: Registration, ip: str | None) -> Tokens:
     if not data.accept_terms:
         raise InvalidValueError("Accept the terms of use to create an account.")
+    check_password(data.password, data.username, data.email, data.full_name or "")
+    REGISTRATIONS.count(ip or "")
     user = User(
         role=get_role(session, DEFAULT_ROLE),
         username=data.username,
@@ -67,14 +90,14 @@ def register(session: Session, data: Registration, ip: str | None) -> Tokens:
         session.rollback()
         raise ConflictError("This username or email is already used.") from error
     audit.record(session, "user.registered", "user", user_id=user.id, entity_id=user.id, ip=ip)
-    refresh_token = issue_token(session, user.id)
-    session.commit()
-    return Tokens(user, create_access_token(user.id), refresh_token)
+    return _open_session(session, user)
 
 
 def sign_in(session: Session, data: SignIn, ip: str | None) -> Tokens:
     settings = get_settings()
     now = datetime.now(UTC)
+    # Before the hash, which is slow on purpose.
+    FAILED_SIGN_INS.count(ip or "")
     # The row lock makes simultaneous attempts count one by one.
     user = session.scalar(
         select(User).where(User.email_lookup == lookup_hash(data.email)).with_for_update(of=User)
@@ -95,12 +118,11 @@ def sign_in(session: Session, data: SignIn, ip: str | None) -> Tokens:
         audit.record(session, action, "user", user_id=None, entity_id=user.id, ip=ip)
         session.commit()
         raise UnauthorizedError(SIGN_IN_REFUSED)
+    FAILED_SIGN_INS.forgive(ip or "")
     user.failed_logins = 0
     user.locked_until = None
     audit.record(session, "auth.signed_in", "user", user_id=user.id, entity_id=user.id, ip=ip)
-    refresh_token = issue_token(session, user.id, persistent=data.remember)
-    session.commit()
-    return Tokens(user, create_access_token(user.id), refresh_token, data.remember)
+    return _open_session(session, user, persistent=data.remember)
 
 
 def _find_token(session: Session, token: str) -> RefreshToken | None:
@@ -130,9 +152,7 @@ def refresh(session: Session, token: str | None, ip: str | None) -> Tokens:
     if row.expires_at <= datetime.now(UTC) or user is None or user.status != "active":
         raise expired
     row.revoked_at = datetime.now(UTC)
-    refresh_token = issue_token(session, user.id, row.family_id, persistent=row.is_persistent)
-    session.commit()
-    return Tokens(user, create_access_token(user.id), refresh_token, row.is_persistent)
+    return _open_session(session, user, row.family_id, persistent=row.is_persistent)
 
 
 def sign_out(session: Session, token: str | None, ip: str | None) -> None:
@@ -148,16 +168,18 @@ def sign_out(session: Session, token: str | None, ip: str | None) -> None:
 
 def change_password(session: Session, user: User, data: PasswordChange, ip: str | None) -> Tokens:
     """Change the password and end the user's other sessions."""
+    caller = str(user.id)
+    WRONG_CURRENT_PASSWORDS.count(caller)
     if not verify_password(data.current_password, user.password_hash):
         raise InvalidValueError("The current password is incorrect.")
+    WRONG_CURRENT_PASSWORDS.forgive(caller)
+    check_password(data.new_password, user.username, user.email, user.full_name or "")
     user.password_hash = hash_password(data.new_password)
     revoke_all_sessions(session, user.id)
     audit.record(
         session, "auth.password_changed", "user", user_id=user.id, entity_id=user.id, ip=ip
     )
-    refresh_token = issue_token(session, user.id)
-    session.commit()
-    return Tokens(user, create_access_token(user.id), refresh_token)
+    return _open_session(session, user)
 
 
 @dataclass(frozen=True)
@@ -171,6 +193,7 @@ def request_reset(session: Session, data: ResetRequest, ip: str | None) -> Reset
     """Prepare the email. None when there is nobody to write to: the caller must not say so."""
     settings = get_settings()
     now = datetime.now(UTC)
+    RESET_REQUESTS.count(ip or "")
     user = session.scalar(
         select(User).where(User.email_lookup == lookup_hash(data.email)).with_for_update(of=User)
     )
@@ -227,6 +250,7 @@ def reset_password(session: Session, data: NewPasswordRequest, ip: str | None) -
         or user.status != "active"
     ):
         raise InvalidValueError("This link has expired or was already used. Ask for a new one.")
+    check_password(data.new_password, user.username, user.email, user.full_name or "")
     # Older links to the same account stop working too.
     session.execute(
         update(PasswordReset)

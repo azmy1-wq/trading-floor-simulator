@@ -36,8 +36,8 @@ def _answer(response: Response, tokens: service.Tokens) -> SignedIn:
         path=COOKIE_PATH,
         httponly=True,
         samesite="strict",
-        # Local development uses plain HTTP.
-        secure=settings.environment == "production",
+        # On this computer, the application uses plain HTTP.
+        secure=settings.environment == "production" or settings.public_url.startswith("https://"),
     )
     response.headers["Cache-Control"] = "no-store"
     return SignedIn(access_token=tokens.access_token, user=to_profile(tokens.user))

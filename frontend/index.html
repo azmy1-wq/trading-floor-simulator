@@ -6,12 +6,7 @@
     <meta name="description" content="A virtual trading floor to learn markets, risk and artificial intelligence. No real money." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Trading Floor Simulator</title>
-    <script>
-      // Before the first paint, so that the light theme never flashes dark.
-      try {
-        if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light";
-      } catch {}
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>
