@@ -26,17 +26,10 @@ android {
             // Tests reach a computer that has no certificate.
             manifestPlaceholders["cleartext"] = "true"
         }
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-        }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    lint.warningsAsErrors = false
 }

@@ -7,6 +7,8 @@ import { _android as android } from "playwright";
 
 const APP = "com.tradingfloor.simulator";
 const SITE = "http://localhost:5173";
+/** This computer, seen from the emulator. */
+const PHONE_SITE = "http://10.0.2.2:5173";
 const folder = process.argv[2] ?? "screens";
 const account = { email: "phone@example.com", password: "Salle-Marche-2026" };
 mkdirSync(folder, { recursive: true });
@@ -21,12 +23,16 @@ function check(isTrue, message) {
   console.log(`ok  ${message}`);
 }
 
-/** The words that Android itself shows, outside the site. */
+/** What Android itself shows, outside the site. */
+function screen() {
+  adb("shell", "uiautomator", "dump", "/sdcard/ui.xml");
+  return adb("exec-out", "cat", "/sdcard/ui.xml").toString();
+}
+
 async function native(wanted) {
   for (let left = 20; left > 0; left--) {
     try {
-      adb("shell", "uiautomator", "dump", "/sdcard/ui.xml");
-      if (adb("exec-out", "cat", "/sdcard/ui.xml").toString().includes(wanted)) return true;
+      if (screen().includes(wanted)) return true;
     } catch {
       // Android refuses while the screen moves.
     }
@@ -88,6 +94,12 @@ const open = async () => {
 };
 
 
+start();
+check(await native("Address of the trading floor"), "asks for the address at the first start");
+const [, left, top, right, bottom] = /class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(screen());
+adb("shell", "input", "tap", String((+left + +right) / 2), String((+top + +bottom) / 2));
+adb("shell", "input", "text", PHONE_SITE);
+adb("shell", "input", "keyevent", "ENTER");
 page = await open();
 await page.getByLabel("Email").fill(account.email);
 await page.locator("input[name=password]").fill(account.password);

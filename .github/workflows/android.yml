@@ -55,8 +55,8 @@ jobs:
           node-version: 22
       - run: cp .env.example .env
       - run: docker compose up --build --wait --wait-timeout 180
-      # 10.0.2.2 is this computer, seen from the emulator.
-      - run: ./gradlew assembleDebug -PappUrl=http://10.0.2.2:5173
+      # Without an address: the test types it, as on a first start.
+      - run: ./gradlew assembleDebug
         working-directory: mobile
       - run: npm install --no-save playwright@1
         working-directory: mobile/test

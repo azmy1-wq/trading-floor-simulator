@@ -33,7 +33,7 @@ Pour chaque mise à jour, augmenter `versionCode` dans `app/build.gradle.kts`.
 
 ## Tester
 
-`test/phone.mjs` se sert de l'application comme une personne : connexion, navigation, bouton retour, session gardée après un arrêt, connexion perdue. GitHub le lance sur un téléphone virtuel à chaque changement de ce dossier.
+`test/phone.mjs` se sert de l'application comme une personne : adresse du site, connexion, navigation, bouton retour, session gardée après un arrêt, connexion perdue. GitHub le lance sur un téléphone virtuel à chaque changement de ce dossier.
 
 ## Sans fichier APK
 
