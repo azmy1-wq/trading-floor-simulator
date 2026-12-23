@@ -100,7 +100,7 @@ docker compose exec backend python -m app.cli make-admin VOTRE_NOM
 
 ## Sauvegarder
 
-Avec l'application démarrée, dans un second terminal : `docker compose run --rm backup`. Le fichier apparaît dans le dossier `backups`. Il contient toutes les données et le secret qui les déchiffre : gardez-le dans un endroit sûr. Pour restaurer, suivez la partie *Save and restore* du README.
+Avec l'application démarrée, dans un second terminal : `docker compose run --rm backup`. Le fichier apparaît dans le dossier `backups`. Il contient toutes les données et le secret qui les déchiffre : gardez-le dans un endroit sûr. Pour restaurer, suivez la partie *Save and restore* de la [référence technique](technical-reference.md#save-and-restore).
 
 ## En cas de problème
 
