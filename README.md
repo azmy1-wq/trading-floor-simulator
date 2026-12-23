@@ -95,7 +95,7 @@ Avec l'application démarrée, dans un second terminal :
 | Vérification | Commande |
 |---|---|
 | Serveur (367 tests) | `docker compose exec backend pytest` |
-| Interface (51 tests) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend npm test` |
+| Interface (52 tests) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend npm test` |
 | Qualité du code serveur | `docker compose exec backend sh -c "ruff check . && ruff format --check . && mypy"` |
 | Qualité et construction de l'interface | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend sh -c "npm run lint && npm run build"` |
 
