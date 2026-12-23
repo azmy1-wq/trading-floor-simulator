@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo of the site, smaller: Android cuts the edges of icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group android:translateX="12" android:translateY="12">
+        <path android:pathData="M6,25.5h20" android:strokeColor="@color/on_accent" android:strokeWidth="2.4" android:strokeLineCap="round" />
+        <path android:pathData="M10,21v-6M16,21V11M22,21V6.5" android:strokeColor="@color/on_accent" android:strokeWidth="4" />
+    </group>
+</vector>

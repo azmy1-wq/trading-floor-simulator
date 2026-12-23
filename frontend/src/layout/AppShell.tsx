@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { AssistantProvider } from "../features/assistant/AssistantProvider";
 import { useAuth } from "../features/auth/AuthContext";
 import { useMarket, useMarketFeed } from "../features/market/api";
 import { adminSections, allowed, isInside, sections } from "../navigation";
+import { BottomBar } from "./BottomBar";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 
@@ -13,10 +14,15 @@ const COLLAPSED = "sidebar-collapsed";
 function Tabs() {
   const { can } = useAuth();
   const { pathname } = useLocation();
+  const nav = useRef<HTMLElement>(null);
+  // On a phone, the tabs scroll sideways: the current one must be visible.
+  useEffect(() => {
+    nav.current?.querySelector(".active")?.scrollIntoView?.({ block: "nearest", inline: "center" });
+  }, [pathname]);
   const section = allowed([...sections, ...adminSections], can).find((item) => isInside(item, pathname));
   if (!section || section.pages.length < 2) return null;
   return (
-    <nav className="tabs" aria-label={section.label}>
+    <nav ref={nav} className="tabs" aria-label={section.label}>
       {section.pages.map(({ path, label, end }) => <NavLink key={path} to={path} end={end}>{label}</NavLink>)}
     </nav>
   );
@@ -71,6 +77,7 @@ export function AppShell() {
           <footer className="shell-footer">
             Virtual money and replayed past prices. Nothing here is a real trade, a real-time quote or investment advice.
           </footer>
+          <BottomBar onMenu={() => setOpen(true)} />
         </div>
       </div>
     </AssistantProvider>

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { Bell, CircleHelp, LogOut, Menu as MenuIcon, Moon, ShieldCheck, Sparkles, Sun, UserRound } from "lucide-react";
+import { Bell, CircleHelp, Download, LogOut, Menu as MenuIcon, Moon, ShieldCheck, Sparkles, Sun, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { EventLine } from "../features/activity/Activity";
 import { useActivity, useMarkSeen } from "../features/activity/api";
@@ -9,6 +9,7 @@ import { useMarket } from "../features/market/api";
 import { formatDate, hasSimulated } from "../features/market/format";
 import { DepositButton } from "../features/trading/DepositButton";
 import { FormMessage } from "../lib/forms";
+import { useInstall } from "../lib/install";
 import { setTheme, useTheme } from "../lib/theme";
 import { Empty, Failure, Loading } from "../lib/ui";
 import { adminSections, allowed } from "../navigation";
@@ -73,6 +74,7 @@ const initials = (name: string) =>
 function ProfileMenu() {
   const { user, can, signOut } = useAuth();
   const navigate = useNavigate();
+  const install = useInstall();
   const leave = useMutation({ mutationFn: signOut, onSuccess: () => navigate("/sign-in") });
   if (!user) return null;
   const [admin] = allowed(adminSections, can);
@@ -81,6 +83,7 @@ function ProfileMenu() {
       <p className="menu-user"><strong>{user.full_name ?? user.username}</strong><span className="muted">{user.email}</span></p>
       <Link className="menu-item" to="/profile"><UserRound size={16} /> Profile and preferences</Link>
       {admin && <Link className="menu-item" to={admin.pages[0]?.path ?? "/"}><ShieldCheck size={16} /> Administration</Link>}
+      {install && <button type="button" className="menu-item ghost" onClick={install}><Download size={16} /> Install the app</button>}
       <button type="button" className="menu-item ghost" disabled={leave.isPending} onClick={() => leave.mutate()}>
         <LogOut size={16} /> Sign out
       </button>

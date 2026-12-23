@@ -210,3 +210,9 @@ fieldset.card > legend + * { clear: both; }
 .choices .card:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .probability { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.75rem; }
 .probability .balance { width: 7rem; margin: 0; }
+
+/* Fingers need more room than a mouse. */
+@media (pointer: coarse) and (max-width: 60rem) {
+  :root { --control: 2.75rem; }
+  .segments button { min-height: 2.3rem; }
+}
