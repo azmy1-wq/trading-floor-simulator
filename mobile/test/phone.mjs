@@ -49,9 +49,11 @@ async function native(wanted) {
 }
 
 /** The field has the focus, and its old text is selected. */
-function type(address) {
+async function type(address) {
   adb("shell", "input", "text", address);
-  adb("shell", "input", "keyevent", "ENTER");
+  // A busy phone loses the Enter key of a keyboard that is still opening.
+  if (!(await native(`text="${address}"`))) throw new Error(`The phone did not receive ${address}.`);
+  tap("Open");
 }
 
 function tap(words) {
@@ -115,25 +117,25 @@ const open = async () => {
 
 start();
 check(await native("Address of the trading floor"), "asks for the address at the first start");
-type("nom.duckdns.org");
+await type("nom.duckdns.org");
 check(await native("address of the example"), "refuses the address of the example");
 // The first server closes every connection. The second one is somebody else's.
 const broken = createServer().on("connection", (socket) => socket.resetAndDestroy()).listen(5998);
 const other = createServer((_, answer) => answer.end("<h1>Hello</h1>")).listen(5999);
-type(`${PHONE}:5998`);
+await type(`${PHONE}:5998`);
 check(await native("does not answer"), "explains a wrong address");
 await sleep(5000);
 check(await native("Change the address"), "keeps this message and proposes to change the address");
 photo("0-wrong-address");
 tap("Change the address");
 await native("Address of the trading floor");
-type(`${PHONE}:5999`);
+await type(`${PHONE}:5999`);
 check(await native("This is another site"), "does not open another site");
 tap("Change the address");
 await native("Address of the trading floor");
 broken.close();
 other.close();
-type(PHONE_SITE);
+await type(PHONE_SITE);
 page = await open();
 await page.getByLabel("Email").fill(account.email);
 await page.locator("input[name=password]").fill(account.password);
