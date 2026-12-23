@@ -28,7 +28,18 @@ function check(isTrue, message) {
 /** What Android itself shows, outside the site. */
 function screen() {
   adb("shell", "uiautomator", "dump", "/sdcard/ui.xml");
-  return adb("exec-out", "cat", "/sdcard/ui.xml").toString();
+  const page = adb("exec-out", "cat", "/sdcard/ui.xml").toString();
+  // The home screen of a slow emulator can stop. Our application must never do so.
+  const [, stopped] = /text="([^"]*) isn(?:'|&apos;|’)t responding"/.exec(page) ?? [];
+  if (!stopped) return page;
+  if (stopped === "Trading Floor") throw new Error("The application stopped answering.");
+  press(page, "Wait");
+  return screen();
+}
+
+function press(page, words) {
+  const [, left, top, right, bottom] = new RegExp(`text="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(page);
+  adb("shell", "input", "tap", String((+left + +right) / 2), String((+top + +bottom) / 2));
 }
 
 async function native(wanted) {
@@ -56,10 +67,7 @@ async function type(address) {
   tap("Open");
 }
 
-function tap(words) {
-  const [, left, top, right, bottom] = new RegExp(`text="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(screen());
-  adb("shell", "input", "tap", String((+left + +right) / 2), String((+top + +bottom) / 2));
-}
+const tap = (words) => press(screen(), words);
 
 async function post(path, body, token) {
   const answer = await fetch(`${SITE}/api/v1${path}`, {
@@ -162,6 +170,7 @@ check(true, "opens the pages from the bar and the menu");
 await sleep(3000);
 photo("5-learn");
 
+screen();
 adb("shell", "input", "keyevent", "BACK");
 await page.waitForURL("**/trade**");
 check(true, "the back button returns to the previous page");
