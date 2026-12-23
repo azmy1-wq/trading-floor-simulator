@@ -53,11 +53,10 @@ function Card({ scenario }: { scenario: Scenario }) {
 export function ScenariosPage() {
   const { data, error, isPending } = useScenarios();
   return (
-    <LearnFrame>
-      <p className="muted">
-        Live a difficult period week by week. Before each week, you share your money between shares, bonds, gold and cash.
-        Then you see the news and the prices. These games do not touch your portfolios.
-      </p>
+    <LearnFrame
+      title="Market scenarios"
+      description="Live a difficult period week by week: share your money between shares, bonds, gold and cash, then see the news and the prices. These games do not touch your portfolios."
+    >
       {isPending && <Loading />}
       <FormMessage error={error} />
       <div className="cards">{data?.map((scenario) => <Card key={scenario.id} scenario={scenario} />)}</div>
@@ -171,8 +170,6 @@ function Game({ run }: { run: Run }) {
   const latest = run.weeks.at(-1);
   return (
     <>
-      <h2>{run.name}</h2>
-      <p>{run.description}</p>
       <p className="quote" role="status">
         <strong>{money(run.values.at(-1) ?? 0)}</strong> after {run.weeks.length} of {run.total_weeks} weeks
       </p>
@@ -222,7 +219,7 @@ function Game({ run }: { run: Run }) {
 export function RunPage() {
   const { data, error, isPending } = useRun(Number(useParams().id));
   return (
-    <LearnFrame>
+    <LearnFrame title={data?.name ?? "Market scenario"} description={data?.description}>
       {isPending && <Loading />}
       <FormMessage error={error} />
       {data && <Game run={data} />}

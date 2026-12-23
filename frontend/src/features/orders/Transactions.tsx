@@ -40,7 +40,7 @@ export function Transactions({ id, marketTime }: { id: number; marketTime: strin
         <Field label="From (market date)" name="start" type="date" />
         <Field label="To" name="end" type="date" />
         <button type="submit">Filter</button>
-        <button type="reset" className="secondary">Clear</button>
+        <button type="reset" className="secondary" disabled={!filters}>Clear</button>
       </form>
       <FormMessage error={error} />
       {isPending && <Loading />}
@@ -48,7 +48,7 @@ export function Transactions({ id, marketTime }: { id: number; marketTime: strin
         <>
           {data.total === 0
             ? <Empty title="No transaction">{filters ? "Nothing matches these filters." : "Executed orders appear here."}</Empty>
-            : <p className="muted">{data.total === 1 ? "1 transaction" : `${data.total} transactions`}</p>}
+            : <p className="muted">{data.total === 1 ? "1 transaction" : `${data.total} transactions`}{filters && " found with these filters"}</p>}
           {data.items.length > 0 && (
             <div className="scroll">
               <table>

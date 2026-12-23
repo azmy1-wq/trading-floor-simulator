@@ -101,7 +101,7 @@ export function MarketScenariosPage() {
     queryKey: [...LEARNING, "admin-scenarios"], queryFn: () => api<(Draft & { id: number })[]>("/admin/scenarios"),
   });
   return (
-    <ContentFrame>
+    <ContentFrame title="Market scenarios">
       {edited ? (
         <>
           <h2>{edited.id === undefined ? "New scenario" : `Change “${edited.name}”`}</h2>

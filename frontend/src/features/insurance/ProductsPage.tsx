@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Field, FormMessage, text } from "../../lib/forms";
+import { ConfirmButton, Empty, Panel } from "../../lib/ui";
 import { formatDate } from "../market/format";
 import { percent } from "../portfolio/format";
 import { euros, useCommand, whole, type Overview, type PricingModel, type Product, type ProductBody, type VariableName } from "./api";
@@ -120,118 +121,127 @@ function Content({ overview }: { overview: Overview }) {
     <>
       <DataNote data={overview.data} />
       <FormMessage error={remove.error} />
-      <h2>1. Pricing models</h2>
-      <p className="muted">
-        A model learns two things from past contracts: how often claims happen, and what they cost. Train two of them with
-        different variables and compare.
-      </p>
-      <NewModel overview={overview} onCreated={({ id }) => setOpened(id)} />
-      {model && (
-        <>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Model</th>
-                  <th scope="col">Depends on</th>
-                  <th scope="col" className="number">Claims expected / observed</th>
-                  <th scope="col" className="number">Differences explained</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {models.map(({ id, name, created_at, is_synthetic, metrics, tariff }) => (
-                  <tr key={id}>
-                    <th scope="row">
-                      {name} {is_synthetic && <span className="badge badge-warn">Invented data</span>}
-                      <br />
-                      <small className="muted">{formatDate(created_at)}</small>
-                    </th>
-                    <td>{(Object.keys(tariff.frequency_factors) as VariableName[]).map((item) => names.get(item)).join(", ")}</td>
-                    <td className="number">{whole(metrics.expected_claims)} / {whole(metrics.observed_claims)}</td>
-                    <td className="number">{percent(metrics.explained)}</td>
-                    <td className="actions">
-                      <button type="button" className="secondary" aria-pressed={id === model.id} aria-label={`Details of ${name}`} onClick={() => setOpened(id)}>
-                        Details
-                      </button>
-                      <button
-                        type="button" className="secondary" aria-label={`Delete ${name}`} disabled={remove.isPending}
-                        onClick={() => remove.mutate({ method: "DELETE", path: `models/${id}` })}
-                      >
-                        Delete
-                      </button>
-                    </td>
+      <Panel title="1. Pricing models">
+        <p className="muted">
+          A model learns two things from past contracts: how often claims happen, and what they cost. Train two of them with
+          different variables and compare.
+        </p>
+        <NewModel overview={overview} onCreated={({ id }) => setOpened(id)} />
+        {model && (
+          <>
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Model</th>
+                    <th scope="col">Depends on</th>
+                    <th scope="col" className="number">Claims expected / observed</th>
+                    <th scope="col" className="number">Differences explained</th>
+                    <th scope="col">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <ModelDetails model={model} variables={variables} />
-        </>
-      )}
-
-      <h2>2. Products</h2>
-      <p className="muted">A product adds the terms of the contract and the insurer’s own costs to a model.</p>
-      {models.length === 0 ? (
-        <p>Train a model first.</p>
-      ) : (
-        <>
-          {draft && <h3>Change “{draft.name}”</h3>}
-          <ProductForm key={draft?.id ?? `new-${products.length}`} product={draft} models={models} onDone={() => setChanged(undefined)} />
-        </>
-      )}
-      {product && (
-        <>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Product</th>
-                  <th scope="col">Model</th>
-                  <th scope="col">Terms</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((item) => (
-                  <tr key={item.id}>
-                    <th scope="row">{item.name}</th>
-                    <td>{models.find(({ id }) => id === item.model_id)?.name}</td>
-                    <td>
-                      {item.months} months, deductible {euros(item.deductible)},{" "}
-                      {item.coverage_limit === null ? "no limit" : `limit ${euros(item.coverage_limit)}`}, safety {percent(item.safety)},
-                      expenses {percent(item.expenses)}, profit {percent(item.profit)}
-                    </td>
-                    <td className="actions">
-                      <button type="button" className="secondary" aria-pressed={item.id === product.id} aria-label={`Margin of ${item.name}`} onClick={() => setMargin(item.id)}>
-                        Margin
-                      </button>
-                      <button type="button" className="secondary" aria-label={`Change ${item.name}`} onClick={() => setChanged(item.id)}>
-                        Change
-                      </button>
-                      <button
-                        type="button" className="secondary" aria-label={`Delete ${item.name} and its quotes`} disabled={remove.isPending}
-                        onClick={() => remove.mutate({ method: "DELETE", path: `products/${item.id}` })}
-                      >
-                        Delete
-                      </button>
-                    </td>
+                </thead>
+                <tbody>
+                  {models.map(({ id, name, created_at, is_synthetic, metrics, tariff }) => (
+                    <tr key={id}>
+                      <th scope="row">
+                        {name} {is_synthetic && <span className="badge badge-warn">Invented data</span>}
+                        <br />
+                        <small className="muted">{formatDate(created_at)}</small>
+                      </th>
+                      <td>{(Object.keys(tariff.frequency_factors) as VariableName[]).map((item) => names.get(item)).join(", ")}</td>
+                      <td className="number">{whole(metrics.expected_claims)} / {whole(metrics.observed_claims)}</td>
+                      <td className="number">{percent(metrics.explained)}</td>
+                      <td className="actions">
+                        <button type="button" className="secondary" aria-pressed={id === model.id} aria-label={`Details of ${name}`} onClick={() => setOpened(id)}>
+                          Details
+                        </button>
+                        <ConfirmButton
+                          label="Delete" name={`Delete ${name}`} question={`Delete “${name}”?`} disabled={remove.isPending}
+                          onConfirm={() => remove.mutate({ method: "DELETE", path: `models/${id}` })}
+                        >
+                          A model used by a product cannot be deleted: delete the product first.
+                        </ConfirmButton>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ModelDetails model={model} variables={variables} />
+          </>
+        )}
+      </Panel>
+      <Panel title="2. Products">
+        <p className="muted">A product adds the terms of the contract and the insurer’s own costs to a model.</p>
+        {models.length === 0 ? (
+          <Empty title="No pricing model yet">Train a model above, then build a product on it.</Empty>
+        ) : (
+          <>
+            {draft && <h3>Change “{draft.name}”</h3>}
+            <ProductForm key={draft?.id ?? `new-${products.length}`} product={draft} models={models} onDone={() => setChanged(undefined)} />
+          </>
+        )}
+        {product && (
+          <>
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Model</th>
+                    <th scope="col">Terms</th>
+                    <th scope="col">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p><Link to="/insurance/quotes">Calculate the premium of a driver</Link></p>
-          <Margins key={product.id} product={product} variables={variables} />
-        </>
-      )}
+                </thead>
+                <tbody>
+                  {products.map((item) => (
+                    <tr key={item.id}>
+                      <th scope="row">{item.name}</th>
+                      <td>{models.find(({ id }) => id === item.model_id)?.name}</td>
+                      <td>
+                        {item.months} months, deductible {euros(item.deductible)},{" "}
+                        {item.coverage_limit === null ? "no limit" : `limit ${euros(item.coverage_limit)}`}, safety {percent(item.safety)},
+                        expenses {percent(item.expenses)}, profit {percent(item.profit)}
+                      </td>
+                      <td className="actions">
+                        <button type="button" className="secondary" aria-pressed={item.id === product.id} aria-label={`Margin of ${item.name}`} onClick={() => setMargin(item.id)}>
+                          Margin
+                        </button>
+                        <button type="button" className="secondary" aria-label={`Change ${item.name}`} onClick={() => setChanged(item.id)}>
+                          Change
+                        </button>
+                        <ConfirmButton
+                          label="Delete" name={`Delete ${item.name} and its quotes`} question={`Delete “${item.name}”?`} disabled={remove.isPending}
+                          onConfirm={() => remove.mutate({ method: "DELETE", path: `products/${item.id}` })}
+                        >
+                          The premiums calculated with it are deleted too.
+                        </ConfirmButton>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p><Link to="/insurance/quotes">Calculate the premium of a driver</Link></p>
+            <Margins key={product.id} product={product} variables={variables} />
+          </>
+        )}
+      </Panel>
     </>
   );
 }
 
 export function ProductsPage() {
   return (
-    <InsurancePage intro="Learn from past motor insurance contracts, then build a product and see what it earns.">
+    <InsurancePage
+      title="Actuarial pricing" intro="Learn from past motor insurance contracts, then build a product and see what it earns."
+      about={[
+        { title: "Input", text: "Past contracts and their claims, and the variables that you allow in the price." },
+        { title: "Output", text: "How often claims happen and what they cost, by type of driver, then the margin of a product." },
+        { title: "Evaluation", text: "Claims expected and observed, on contracts that the model did not see." },
+        { title: "Limits", text: "One country, one guarantee and past years. Very large claims are rare and hard to price." },
+      ]}
+    >
       {(overview) => <Content overview={overview} />}
     </InsurancePage>
   );

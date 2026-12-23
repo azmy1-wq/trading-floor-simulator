@@ -1,5 +1,5 @@
 /** The pieces that every page is made of. Their look is in `styles/`. */
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export function Page({ title, description, actions, children }: {
   title: ReactNode;
@@ -125,5 +125,50 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
         {children}
       </div>
     </dialog>
+  );
+}
+
+/** What a tool is for, what it reads, what it answers, how far to trust it. */
+export function About({ items }: { items: { title: string; text: ReactNode }[] }) {
+  return (
+    <dl className="about">
+      {items.map(({ title, text }) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}
+    </dl>
+  );
+}
+
+/** For an action that cannot be undone: a window says what will happen before anything is sent. */
+export function ConfirmButton({ label, name, question, children, disabled, onConfirm }: {
+  label: string;
+  /** Full name for screen readers, for example "Delete Recession". */
+  name?: string;
+  question: string;
+  /** What happens if the user confirms. */
+  children: ReactNode;
+  disabled?: boolean;
+  onConfirm: () => void;
+}) {
+  const [asked, setAsked] = useState(false);
+  return (
+    <>
+      <button type="button" className="secondary" aria-label={name} disabled={disabled} onClick={() => setAsked(true)}>{label}</button>
+      {asked && (
+        <Dialog title={question} onClose={() => setAsked(false)}>
+          <p>{children}</p>
+          <div className="actions">
+            <button type="button" className="secondary" onClick={() => setAsked(false)}>Cancel</button>
+            <button
+              type="button" className="danger"
+              onClick={() => {
+                setAsked(false);
+                onConfirm();
+              }}
+            >
+              {label}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </>
   );
 }

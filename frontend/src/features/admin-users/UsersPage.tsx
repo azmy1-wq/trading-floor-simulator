@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
+import { ConfirmButton, Empty, Loading, Page } from "../../lib/ui";
 import { useRoles } from "../admin-roles/api";
 import { useAuth } from "../auth/AuthContext";
 
@@ -37,20 +38,19 @@ export function UsersPage() {
   });
 
   return (
-    <section>
-      <h1>Users</h1>
-      <p className="muted">Changes apply immediately and are recorded in the audit trail.</p>
-      <label className="field narrow">
-        <span>Search by username</span>
+    <Page title="Users" description="Changes apply immediately and are recorded in the audit log.">
+      <div className="toolbar">
         <input
-          type="search"
+          type="search" aria-label="Search by username" placeholder="Search by username"
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
             setOffset(0);
           }}
         />
-      </label>
+      </div>
+      {users.isPending && <Loading />}
+      {users.data?.items.length === 0 && <div className="panel"><Empty title="No account matches">Try another username.</Empty></div>}
       <FormMessage error={change.error ?? users.error ?? roles.error} />
       {users.data && (
         <>
@@ -92,17 +92,21 @@ export function UsersPage() {
                       </td>
                       <td>{new Date(row.created_at).toLocaleDateString("en-GB")}</td>
                       <td>
-                        <button
-                          type="button"
-                          className="secondary"
-                          disabled={fixed}
-                          aria-label={`${row.status === "active" ? "Lock" : "Unlock"} ${row.username}`}
-                          onClick={() =>
-                            change.mutate({ id: row.id, status: row.status === "active" ? "locked" : "active" })
-                          }
-                        >
-                          {row.status === "active" ? "Lock" : "Unlock"}
-                        </button>
+                        {row.status === "active" ? (
+                          <ConfirmButton
+                            label="Lock" name={`Lock ${row.username}`} question={`Lock the account ${row.username}?`} disabled={fixed}
+                            onConfirm={() => change.mutate({ id: row.id, status: "locked" })}
+                          >
+                            Its sessions end now, and it cannot sign in until you unlock it. Its data stays.
+                          </ConfirmButton>
+                        ) : (
+                          <button
+                            type="button" className="secondary" disabled={fixed} aria-label={`Unlock ${row.username}`}
+                            onClick={() => change.mutate({ id: row.id, status: "active" })}
+                          >
+                            Unlock
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -129,6 +133,6 @@ export function UsersPage() {
           </p>
         </>
       )}
-    </section>
+    </Page>
   );
 }

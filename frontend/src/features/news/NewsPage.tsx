@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Page } from "../../lib/ui";
 import { useMarket } from "../market/api";
 import { ArticleList } from "./ArticleList";
 
@@ -6,9 +7,8 @@ export function NewsPage() {
   const [symbol, setSymbol] = useState("");
   const quotes = useMarket().data?.quotes.filter((quote) => quote.asset_class !== "bond") ?? [];
   return (
-    <section>
-      <h1>News</h1>
-      <label className="field narrow">
+    <Page title="News" description="Articles about the assets, with the tone found by the word list." actions={
+      <label className="picker">
         <span>Asset</span>
         <select value={symbol} onChange={(event) => setSymbol(event.target.value)}>
           <option value="">All</option>
@@ -17,7 +17,8 @@ export function NewsPage() {
           ))}
         </select>
       </label>
-      <ArticleList symbol={symbol || undefined} />
-    </section>
+    }>
+      <div className="panel"><ArticleList symbol={symbol || undefined} /></div>
+    </Page>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { About, Empty, Loading, Panel } from "../../lib/ui";
 import { formatDate } from "../market/format";
 import { usePortfolioChange, usePortfolioData } from "../portfolio/api";
 import { formatQuantity, money, percent } from "../portfolio/format";
@@ -122,8 +122,7 @@ function Shown({ item }: { item: Recommendation }) {
     answer.mutate({ path: `/${item.portfolio_id}/recommendations/${item.id}/${choice}`, method: "POST" });
   const orders = item.lines.filter(({ trade }) => trade !== 0).length;
   return (
-    <>
-      <h2>{PROFILES[item.profile].title} proposal of {formatDate(item.market_day)}</h2>
+    <Panel title={`${PROFILES[item.profile].title} proposal of ${formatDate(item.market_day)}`}>
       {!item.uses_model && (
         <p className="notice">The trend model was not ready, so this proposal only spreads the risk.</p>
       )}
@@ -159,7 +158,16 @@ function Shown({ item }: { item: Recommendation }) {
           <Outcomes results={item.results} />
         </>
       )}
-    </>
+      <details>
+        <summary>How is a proposal calculated?</summary>
+        <p>
+          The risk comes from the daily returns of the last year, and from the way assets move together. The method is
+          the one of Markowitz, with limits: no asset above 95% of what the platform allows, the same for each class of
+          assets, no borrowing and no short sale. A prediction above the usual share of rises adds an expected gain. Only
+          a tenth of this gain is counted, because the model is barely better than chance.
+        </p>
+      </details>
+    </Panel>
   );
 }
 
@@ -173,12 +181,16 @@ function Content({ id, marketDate }: { id: number; marketDate: string }) {
   const shown = data?.find((item) => item.id === opened) ?? data?.[0];
   return (
     <>
-      <p>
-        A proposal looks for the split of your money with the least risk, then moves it a little towards the assets that
-        the trend model prefers. Nothing is bought or sold before you accept.
-      </p>
+      <About
+        items={[
+          { title: "Input", text: "Your positions and cash, one year of prices, and the predictions of the trend model." },
+          { title: "Output", text: "A share for each asset, with the orders to get there. Nothing is bought or sold before you accept." },
+          { title: "Evaluation", text: "Cash, volatility and Value at Risk of your portfolio, today and after the orders." },
+          { title: "Limits", text: "Past risk can change, and the predictions are barely better than chance, so they count little." },
+        ]}
+      />
       <form
-        className="wide-form"
+        className="wide-form panel"
         onSubmit={(event) => {
           event.preventDefault();
           ask.mutate(
@@ -191,7 +203,7 @@ function Content({ id, marketDate }: { id: number; marketDate: string }) {
           {(Object.keys(PROFILES) as Profile[]).map((name) => (
             <div key={name} className="card">
               <label>
-                <input type="radio" name="profile" checked={profile === name} onChange={() => setProfile(name)} />{" "}
+                <input type="radio" name="profile" checked={profile === name} onChange={() => setProfile(name)} />
                 <strong>{PROFILES[name].title}</strong>
               </label>
               <p className="muted">{PROFILES[name].rule}</p>
@@ -203,21 +215,10 @@ function Content({ id, marketDate }: { id: number; marketDate: string }) {
       </form>
       {isPending && <Loading />}
       <FormMessage error={error} />
+      {data?.length === 0 && <div className="panel"><Empty title="No proposal yet">Choose how much risk you accept, then ask for a proposal.</Empty></div>}
       {shown && <Shown key={shown.id} item={shown} />}
-      {shown && (
-        <details>
-          <summary>How is a proposal calculated?</summary>
-          <p>
-            The risk comes from the daily returns of the last year, and from the way assets move together. The method is
-            the one of Markowitz, with limits: no asset above 95% of what the platform allows, the same for each class of
-            assets, no borrowing and no short sale. A prediction above the usual share of rises adds an expected gain. Only
-            a tenth of this gain is counted, because the model is barely better than chance. Past risk can also change.
-          </p>
-        </details>
-      )}
       {data && data.length > 1 && (
-        <>
-          <h2>Last proposals</h2>
+        <Panel title="Last proposals">
           <div className="scroll">
             <table>
               <thead>
@@ -247,7 +248,7 @@ function Content({ id, marketDate }: { id: number; marketDate: string }) {
               </tbody>
             </table>
           </div>
-        </>
+        </Panel>
       )}
     </>
   );

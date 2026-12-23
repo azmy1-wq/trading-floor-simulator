@@ -40,11 +40,10 @@ export function PerformancePage() {
   const [offset, setOffset] = useState(0);
   const { data, error, isPending } = usePage<UserPerformance>("performance", { search, sort }, offset);
   return (
-    <SupervisionFrame>
-      <p className="muted">
-        Value and return add up the personal portfolios of each user, at current prices. The details also show the portfolios of
-        the agent, the exercises and the challenges.
-      </p>
+    <SupervisionFrame
+      title="Performance of users"
+      description="Value and return add up the personal portfolios of each user, at current prices. The details also show the portfolios of the agent, the exercises and the challenges."
+    >
       <div className="row">
         <label className="field">
           <span>Search by username</span>

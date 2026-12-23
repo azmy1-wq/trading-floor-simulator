@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { Loading, Page } from "../../lib/ui";
 import { useEconomy, type Series } from "./api";
 import { Chart, type Line } from "./Chart";
 import { formatDate, Source } from "./format";
@@ -34,17 +34,15 @@ export function EconomyPage() {
   if (!data) return <FormMessage error={error} />;
 
   return (
-    <section>
-      <h1>Economy</h1>
-      <p className="muted">
-        US figures already published on the market date. Later revisions of the figures are included.
-      </p>
-      <PeriodPicker value={days} onChange={setDays} />
+    <Page
+      title="Economy" description="US figures already published on the market date. Later revisions of the figures are included."
+      actions={<PeriodPicker value={days} onChange={setDays} />}
+    >
       {data.length === 0 && <p role="status">The first data import is in progress.</p>}
       <div className="cards">
         {data.map((series) => <SeriesCard key={series.code} series={series} period={isPlaceholderData ? null : String(days)} />)}
       </div>
       <p className="muted">Charts: <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView</a> Lightweight Charts.</p>
-    </section>
+    </Page>
   );
 }

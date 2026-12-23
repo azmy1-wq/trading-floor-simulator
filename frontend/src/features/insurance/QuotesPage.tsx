@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Field, FormMessage, text } from "../../lib/forms";
+import { Empty, Panel } from "../../lib/ui";
 import { formatDate } from "../market/format";
 import { percent } from "../portfolio/format";
 import { euros, useCommand, type Overview, type Profile, type Quote, type VariableName } from "./api";
@@ -20,7 +21,7 @@ function NewQuote({ overview, onDone }: { overview: Overview; onDone: (quote: Qu
   const product = overview.products.find(({ id }) => id === chosen) ?? overview.products[0];
   const model = overview.models.find(({ id }) => id === product?.model_id);
   const used = model?.tariff.frequency_factors ?? {};
-  if (!product) return <p>There is no product yet. <Link to="/insurance">Create one first</Link>.</p>;
+  if (!product) return <Empty title="No product yet" action={<Link className="button secondary" to="/insurance">Create a product</Link>}>A premium needs a product and its pricing model.</Empty>;
   return (
     <form
       className="wide-form"
@@ -91,50 +92,51 @@ function Details({ quote }: { quote: Quote }) {
   const largest = Math.max(...factors.map(({ factor }) => Math.abs(Math.log(factor))));
   return (
     <>
-      <h2>“{quote.product}”: {euros(price.premium, 2)}</h2>
-      <p>
-        This driver has <strong>{percent(price.claim_probability)}</strong> risk of at least one claim during the contract, and{" "}
-        {percent(price.payment_probability)} of a claim that the insurer must pay. An average claim costs{" "}
-        {euros(price.average_claim)}, of which the insurer pays {euros(price.average_payment)}.
-      </p>
-      <div className="cards panels">
-        <div>
-          <h3>From the average driver to this one</h3>
-          <div className="scroll">
-            <table>
-              <tbody>
-                <tr><th scope="row">Average driver, cost per year</th><td><strong>{euros(quote.average_cost, 2)}</strong></td></tr>
-                {factors.map(({ name, label, factor }) => (
-                  <tr key={name}>
-                    <th scope="row">{label}: {quote.profile[name]}</th>
-                    <td className="effect"><Factor factor={factor} largest={largest} /></td>
+      <Panel title={`“${quote.product}”: ${euros(price.premium, 2)}`}>
+        <p>
+          This driver has <strong>{percent(price.claim_probability)}</strong> risk of at least one claim during the contract, and{" "}
+          {percent(price.payment_probability)} of a claim that the insurer must pay. An average claim costs{" "}
+          {euros(price.average_claim)}, of which the insurer pays {euros(price.average_payment)}.
+        </p>
+        <div className="cards panels">
+          <div>
+            <h3>From the average driver to this one</h3>
+            <div className="scroll">
+              <table>
+                <tbody>
+                  <tr><th scope="row">Average driver, cost per year</th><td><strong>{euros(quote.average_cost, 2)}</strong></td></tr>
+                  {factors.map(({ name, label, factor }) => (
+                    <tr key={name}>
+                      <th scope="row">{label}: {quote.profile[name]}</th>
+                      <td className="effect"><Factor factor={factor} largest={largest} /></td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <th scope="row">This driver, cost per year</th>
+                    <td><strong>{euros(price.yearly_frequency * price.average_claim, 2)}</strong></td>
                   </tr>
-                ))}
-                <tr>
-                  <th scope="row">This driver, cost per year</th>
-                  <td><strong>{euros(price.yearly_frequency * price.average_claim, 2)}</strong></td>
-                </tr>
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3>From the cost to the premium</h3>
+            <div className="scroll">
+              <table>
+                <tbody>
+                  <tr><th scope="row">Expected claims, after the terms of the contract</th><td className="number">{euros(price.expected_claims, 2)}</td></tr>
+                  <tr><th scope="row">+ Safety loading</th><td className="number">{euros(price.safety, 2)}</td></tr>
+                  <tr><th scope="row">+ Expenses</th><td className="number">{euros(price.expenses, 2)}</td></tr>
+                  <tr><th scope="row">+ Profit</th><td className="number">{euros(price.profit, 2)}</td></tr>
+                  <tr><th scope="row">= Premium</th><td className="number"><strong>{euros(price.premium, 2)}</strong></td></tr>
+                  <tr><th scope="row">Margin (premium − expected claims)</th><td className="number">{euros(price.premium - price.expected_claims, 2)}</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div>
-          <h3>From the cost to the premium</h3>
-          <div className="scroll">
-            <table>
-              <tbody>
-                <tr><th scope="row">Expected claims, after the terms of the contract</th><td className="number">{euros(price.expected_claims, 2)}</td></tr>
-                <tr><th scope="row">+ Safety loading</th><td className="number">{euros(price.safety, 2)}</td></tr>
-                <tr><th scope="row">+ Expenses</th><td className="number">{euros(price.expenses, 2)}</td></tr>
-                <tr><th scope="row">+ Profit</th><td className="number">{euros(price.profit, 2)}</td></tr>
-                <tr><th scope="row">= Premium</th><td className="number"><strong>{euros(price.premium, 2)}</strong></td></tr>
-                <tr><th scope="row">Margin (premium − expected claims)</th><td className="number">{euros(price.premium - price.expected_claims, 2)}</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-      <SimulationPanel key={quote.id} quote={quote} />
+      </Panel>
+      <div className="panel"><SimulationPanel key={quote.id} quote={quote} /></div>
     </>
   );
 }
@@ -146,42 +148,43 @@ function Content({ overview }: { overview: Overview }) {
     <>
       <DataNote data={overview.data} />
       <p className="notice">A student exercise. Describe an invented driver: no name is asked, and this is not a real offer.</p>
-      <NewQuote overview={overview} onDone={({ id }) => setOpened(id)} />
+      <Panel title="Describe a driver"><NewQuote overview={overview} onDone={({ id }) => setOpened(id)} /></Panel>
       {quote && (
         <>
           <Details quote={quote} />
-          <h2>Last quotes</h2>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Product</th>
-                  <th scope="col">Driver</th>
-                  <th scope="col" className="number">Risk of a claim</th>
-                  <th scope="col" className="number">Premium</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {overview.quotes.map(({ id, product, created_at, profile, price }) => (
-                  <tr key={id}>
-                    <th scope="row">{product}<br /><small className="muted">{formatDate(created_at)}</small></th>
-                    <td>
-                      Age {profile.driver_age}, bonus-malus {profile.bonus_malus}, vehicle of {profile.vehicle_age} years, power{" "}
-                      {profile.vehicle_power}, {profile.fuel}, area {profile.area}
-                    </td>
-                    <td className="number">{percent(price.claim_probability)}</td>
-                    <td className="number">{euros(price.premium, 2)}</td>
-                    <td>
-                      <button type="button" className="secondary" aria-pressed={id === quote.id} aria-label={`Open the quote of ${euros(price.premium, 2)}`} onClick={() => setOpened(id)}>
-                        Open
-                      </button>
-                    </td>
+          <Panel title="Last premiums calculated">
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Driver</th>
+                    <th scope="col" className="number">Risk of a claim</th>
+                    <th scope="col" className="number">Premium</th>
+                    <th scope="col">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {overview.quotes.map(({ id, product, created_at, profile, price }) => (
+                    <tr key={id}>
+                      <th scope="row">{product}<br /><small className="muted">{formatDate(created_at)}</small></th>
+                      <td>
+                        Age {profile.driver_age}, bonus-malus {profile.bonus_malus}, vehicle of {profile.vehicle_age} years, power{" "}
+                        {profile.vehicle_power}, {profile.fuel}, area {profile.area}
+                      </td>
+                      <td className="number">{percent(price.claim_probability)}</td>
+                      <td className="number">{euros(price.premium, 2)}</td>
+                      <td>
+                        <button type="button" className="secondary" aria-pressed={id === quote.id} aria-label={`Open the quote of ${euros(price.premium, 2)}`} onClick={() => setOpened(id)}>
+                          Open
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
         </>
       )}
     </>
@@ -190,7 +193,15 @@ function Content({ overview }: { overview: Overview }) {
 
 export function QuotesPage() {
   return (
-    <InsurancePage intro="Describe a driver and see the risk, the premium and the reasons behind it.">
+    <InsurancePage
+      title="Policies and premiums" intro="Describe a driver and see the risk, the premium and the reasons behind it."
+      about={[
+        { title: "Input", text: "A product, with its deductible and its limit, and the profile of an invented driver." },
+        { title: "Output", text: "The risk of a claim, the premium, and the result of the insurer over thousands of simulated years." },
+        { title: "Evaluation", text: "Each variable shows how much it raises or lowers the price, compared with the average driver." },
+        { title: "Limits", text: "Not a real offer. The simulation supposes that drivers have accidents independently." },
+      ]}
+    >
       {(overview) => <Content overview={overview} />}
     </InsurancePage>
   );

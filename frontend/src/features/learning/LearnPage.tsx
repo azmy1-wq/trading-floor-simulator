@@ -1,16 +1,13 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { Loading, Page, Panel } from "../../lib/ui";
 import { percent } from "../portfolio/format";
 import { LEVELS, TOPICS, useProgress, type CourseSummary, type Progress } from "./api";
 
-export function LearnFrame({ children }: { children: ReactNode }) {
+export function LearnFrame({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section>
-      <h1>Learn</h1>
-      {children}
-    </section>
+    <Page title={title} description={description}>{children}</Page>
   );
 }
 
@@ -75,17 +72,12 @@ function CourseCard({ course, isNext }: { course: CourseSummary; isNext: boolean
 export function LearnPage() {
   const { data, error, isPending } = useProgress();
   return (
-    <LearnFrame>
-      <p className="muted">
-        Short courses about markets and each type of asset. Each one ends with a quiz, and some have an exercise with virtual money.
-      </p>
+    <LearnFrame title="Courses" description="Short lessons about markets and each type of asset, with a quiz and sometimes an exercise with virtual money.">
       {isPending && <Loading />}
       <FormMessage error={error} />
       {data && (
         <>
-          <h2>Your progress</h2>
-          <div className="card"><ProgressBars progress={data.progress} /></div>
-          <h2>Courses</h2>
+          <Panel title="Your progress"><ProgressBars progress={data.progress} /></Panel>
           <div className="cards">
             {data.courses.map((course) => (
               <CourseCard key={course.id} course={course} isNext={course.id === data.progress.next_course_id} />

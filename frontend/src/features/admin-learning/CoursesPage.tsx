@@ -223,7 +223,7 @@ export function CoursesPage() {
   });
   const close = () => setEdited(null);
   return (
-    <ContentFrame>
+    <ContentFrame title="Courses">
       {edited !== null ? (
         <>
           <h2>{edited === "new" ? "New course" : "Change a course"}</h2>

@@ -49,19 +49,23 @@ Un stop-loss limite la perte, sans garantir le prix : après une forte chute, la
 - **Page d'un actif** : moyennes mobiles, RSI, MACD, ratios financiers, prédiction et explication, jours inhabituels, nouvelles.
 - **Strategy tests** : testez jusqu'à quatre stratégies sur des prix passés, aux mêmes conditions. *Buy and hold* sert de référence.
 - **Predictions** : la probabilité de hausse de chaque actif dans cinq jours de marché. Un avertissement s'affiche quand le modèle ne fait pas mieux qu'une réponse constante.
-- **Models** : la qualité, les variables et les versions de chaque modèle.
-- **Economy** et **News** : chiffres économiques, articles et tonalité.
+- **Sentiment** : la tonalité des articles de chaque actif, avec les mots qui ont décidé.
+- **Explainable AI** : pourquoi le modèle attend une hausse ou une baisse d'un actif.
+- **Models** : la qualité et les versions de chaque modèle.
+- **Economy** et **News** : chiffres économiques et articles.
 
 **Lire une explication.** On part de la réponse moyenne du modèle. Chaque barre montre combien une variable ajoute ou enlève. L'explication décrit le modèle, pas la cause du mouvement des prix.
 
 ## Utiliser l'agent et les recommandations
 
-- **Agent** : il possède son propre portefeuille et décide au début de chaque jour de marché. *Explain* montre les conditions et les variables d'une décision, que vous pouvez noter. *Test these settings on past prices* compare vos réglages à deux portefeuilles qui ne vendent jamais.
+- **Trading agent** : il possède son propre portefeuille et décide au début de chaque jour de marché. *Explain* montre les conditions et les variables d'une décision, que vous pouvez noter. *Test these settings on past prices* compare vos réglages à deux portefeuilles qui ne vendent jamais.
 - **Recommendations** : choisissez un profil, prudent, équilibré ou audacieux. Rien n'est acheté ni vendu avant votre accord.
 
 ## Tester des banques
 
-1. Ouvrez **Stress tests**, choisissez des banques et des scénarios, ou écrivez le vôtre.
+**Banking & Risk** présente les banques sur deux pages, *Conventional banking* et *Islamic banking* : leurs chiffres, ce qu'elles financent et qui supporte les pertes.
+
+1. Ouvrez **Bank stress tests**, choisissez des banques et des scénarios, ou écrivez le vôtre.
 2. Lancez le test. Les tableaux et les graphiques comparent chaque indicateur avant et après trois ans de crise.
 3. Lisez les explications : quel choc a le plus d'effet, pourquoi deux banques réagissent différemment, et ce qui sépare banques conventionnelles et non conventionnelles.
 
@@ -69,9 +73,9 @@ Une étoile marque un chiffre estimé. Deux banques d'exemple sont inventées, p
 
 ## Calculer une assurance
 
-1. **Insurance**, *Models and products* : choisissez les variables et entraînez un modèle, puis créez un produit avec sa franchise, son plafond et ses marges.
-2. *Premium of a driver* : décrivez un conducteur. L'application donne la prime, la probabilité d'un sinistre et l'effet de chaque variable, puis simule le résultat de l'assureur.
-3. *Claims reserves* : estimez ce qui reste à payer avec la méthode Chain Ladder.
+1. **Insurance & Actuarial**, *Actuarial pricing* : choisissez les variables et entraînez un modèle, puis créez un produit avec sa franchise, son plafond et ses marges.
+2. *Policies and premiums* : décrivez un conducteur. L'application donne la prime, la probabilité d'un sinistre et l'effet de chaque variable, puis simule le résultat de l'assureur.
+3. *Claims and reserves* : estimez ce qui reste à payer avec la méthode Chain Ladder.
 
 ## Administrer
 
@@ -86,7 +90,7 @@ Ces pages n'apparaissent que pour un administrateur, dans **Administration** (me
 | **Learning content** | Écrire les cours, les quiz, les exercices, les scénarios de marché et les défis |
 | **Settings** | Changer les frais, les limites de risque et la vitesse du marché |
 | **Model monitoring** | Relancer un entraînement, revenir à une version précédente |
-| **Stress tests** | Modifier les scénarios partagés |
+| **Bank stress tests**, bouton *Scenarios* | Modifier les scénarios partagés |
 
 Pour nommer le premier administrateur, tapez dans un terminal, dans le dossier de l'application :
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { About, Empty, Loading, Page, Panel } from "../../lib/ui";
 import { ModelNotice } from "../ai/Notes";
 import { useMarket } from "../market/api";
 import { ClockBanner, formatDate } from "../market/format";
@@ -17,8 +17,7 @@ import { SettingsForm } from "./SettingsForm";
 function State({ market }: { market: MarketState }) {
   const strategy = STRATEGIES[market.strategy];
   return (
-    <>
-      <h2>Strategy for this market</h2>
+    <Panel title="Strategy for this market">
       <p>
         The market is <strong>{REGIMES[market.regime].toLowerCase()}</strong>, so the agent
         uses “<strong>{strategy.title}</strong>”. {strategy.rule}
@@ -30,7 +29,7 @@ function State({ market }: { market: MarketState }) {
           : ` was ${percent(Math.abs(market.distance))} ${market.distance > 0 ? "above" : "below"} its 200-day average`}
         {market.volatility !== null && `, with a volatility of ${percent(market.volatility)} a year (nervous from 25%)`}.
       </p>
-    </>
+    </Panel>
   );
 }
 
@@ -40,8 +39,8 @@ function Controls({ agent }: { agent: Agent }) {
   const restart = useAgentChange("POST", "/restart");
   const [asked, setAsked] = useState(false);
   return (
-    <>
-      <p>
+    <Panel title="State of the agent">
+      <p className="message">
         <span className={`badge ${running ? "badge-good" : "badge-warn"}`}>{running ? "Running" : "Stopped"}</span>{" "}
         {agent.last_day ? `Last decisions on ${formatDate(agent.last_day)}. ` : "No decision yet: it needs a few seconds. "}
         {!running && "It decides nothing. It keeps its positions, and their automatic sales stay active."}
@@ -66,7 +65,7 @@ function Controls({ agent }: { agent: Agent }) {
         )}
       </div>
       <FormMessage error={change.error ?? restart.error} />
-    </>
+    </Panel>
   );
 }
 
@@ -77,17 +76,18 @@ function Money({ id, marketTime }: { id: number; marketTime: string }) {
   return (
     <>
       <Summary portfolio={data} />
-      <Performance id={id} marketTime={marketTime} />
-      <h2>What it holds</h2>
-      {data.open_positions.length === 0 ? <p>Only cash for now.</p> : (
-        <>
-          <OpenPositions portfolio={data} />
-          <p className="muted">
-            You can sell one of these positions yourself from the <Link to="/portfolio">Portfolio</Link> page. Only the
-            agent can buy here.
-          </p>
-        </>
-      )}
+      <Panel title="Value of its portfolio"><Performance id={id} marketTime={marketTime} /></Panel>
+      <Panel title="What it holds">
+        {data.open_positions.length === 0 ? <p>Only cash for now.</p> : (
+          <>
+            <OpenPositions portfolio={data} />
+            <p className="muted">
+              You can sell one of these positions yourself from the <Link to="/portfolio">Portfolio</Link> page. Only the
+              agent can buy here.
+            </p>
+          </>
+        )}
+      </Panel>
     </>
   );
 }
@@ -141,19 +141,20 @@ export function AgentPage() {
   const { data, error } = useAgent(clock?.market_time);
   const agent = data?.agent;
   return (
-    <section>
-      <h1>Trading agent</h1>
-      {clock && <ClockBanner clock={clock} />}
+    <Page title="Trading agent" description={clock && <ClockBanner clock={clock} />}>
+      <About
+        items={[
+          { title: "Purpose", text: "It buys and sells by itself with virtual money, in a portfolio of its own, and writes down why." },
+          { title: "Input", text: "At the start of each market day: the state of the S&P 500, the predictions, the tone of the news and unusual days." },
+          { title: "Evaluation", text: "Its value against the S&P 500 fund, and what prices did in the five days after each decision." },
+          { title: "Limits", text: "It is only as good as the predictions. All its orders go through the same risk check as yours." },
+        ]}
+      />
       <FormMessage error={market.error ?? error} />
-      {market.data && !clock && <p role="status">The first data import is in progress. The agent can start after it.</p>}
+      {market.data && !clock && <Empty title="The first data import is in progress">The agent can start after it.</Empty>}
       {clock && !data && !error && <Loading />}
       {data && clock && (
         <>
-          <p>
-            The agent buys and sells by itself with virtual money, in a portfolio of its own. At the start of each market
-            day it reads the state of the market, chooses a strategy, then reviews each asset with the predictions of the
-            trend model. All its orders go through the same risk check as yours, and it writes down why it decided.
-          </p>
           {data.model ? <ModelNotice model={data.model} /> : (
             <p className="notice">The trend model is being trained. The agent waits for it. This takes about a minute.</p>
           )}
@@ -161,18 +162,16 @@ export function AgentPage() {
           {data.market && <State market={data.market} />}
           {agent && (
             <>
-              <h2>Its portfolio</h2>
               <Money key={agent.portfolio_id} id={agent.portfolio_id} marketTime={clock.market_time} />
-              <h2>Its decisions</h2>
-              <Journal key={agent.id} marketTime={clock.market_time} />
-              <h2>Were they good?</h2>
-              <Results record={agent.record} />
+              <Panel title="Its decisions"><Journal key={agent.id} marketTime={clock.market_time} /></Panel>
+              <Panel title="Were they good?"><Results record={agent.record} /></Panel>
             </>
           )}
-          <h2>{agent ? "Settings" : "Create your agent"}</h2>
-          <SettingsForm key={agent?.id ?? 0} current={agent?.settings ?? null} />
+          <Panel title={agent ? "Settings" : "Create your agent"}>
+            <SettingsForm key={agent?.id ?? 0} current={agent?.settings ?? null} />
+          </Panel>
         </>
       )}
-    </section>
+    </Page>
   );
 }

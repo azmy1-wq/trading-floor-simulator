@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
+import { Page } from "../../lib/ui";
 
-export function ContentFrame({ children }: { children: ReactNode }) {
+export function ContentFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
-      <h1>Learning content</h1>
-      {children}
-    </section>
+    <Page title={title} description="What users find in Education. Changes are recorded in the audit log.">{children}</Page>
   );
 }
 

@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
-import { Source } from "../market/format";
-import { percent } from "../portfolio/format";
+import { About, ConfirmButton, Empty, Loading, Page, Panel } from "../../lib/ui";
+import { BankTable } from "./BankTable";
 import {
-  CATEGORIES, useDeleteTest, useOverview, useRunTest, useSavedTests, useStressTest, type BadLoanModel, type Bank,
+  CATEGORIES, useDeleteTest, useOverview, useRunTest, useSavedTests, useStressTest, type BadLoanModel,
   type Category, type Overview,
 } from "./api";
 import { Results } from "./Results";
@@ -99,61 +98,6 @@ function NewTest({ overview }: { overview: Overview }) {
   );
 }
 
-const amount = (value: number | undefined) => (value ?? 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
-const FIGURES: [name: string, label: string, show: (value: number | undefined) => string][] = [
-  ["total_assets", "Total assets", amount],
-  ["gross_financing", "Loans and financing", amount],
-  ["npl_ratio", "Bad loan ratio", (value) => percent(value ?? 0)],
-  ["deposits", "Deposits", amount],
-  ["investment_accounts", "Of which share profits and losses", amount],
-  ["equities", "Shares held", amount],
-  ["fixed_income", "Bonds held", amount],
-  ["duration", "Duration of the bonds (years)", amount],
-  ["total_capital", "Total capital", amount],
-  ["risk_weighted_assets", "Risk-weighted assets", amount],
-  ["operating_income", "Yearly income", amount],
-  ["net_income", "Yearly profit", amount],
-  ["floating_share", "Loans that follow interest rates", (value) => percent(value ?? 0, 0)],
-];
-
-function BankTable({ banks }: { banks: Bank[] }) {
-  return (
-    <details>
-      <summary>Figures of the banks and their sources</summary>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Millions of TND</th>
-              {banks.map((bank) => (
-                <th scope="col" key={bank.id} className="number">
-                  {bank.name} {bank.is_synthetic && <Source value="simulated" />}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {FIGURES.map(([name, label, show]) => (
-              <tr key={name}>
-                <th scope="row">{label}</th>
-                {banks.map((bank) => (
-                  <td key={bank.id} className="number">
-                    {show(bank.figures[name])}{bank.estimated.includes(name) && " *"}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="muted">* Estimated for this project: the bank does not publish this figure in the documents used.</p>
-      <ul>
-        {banks.map((bank) => <li key={bank.id}><strong>{bank.name}</strong>: {bank.data_source}</li>)}
-      </ul>
-    </details>
-  );
-}
-
 function Saved() {
   const navigate = useNavigate();
   const current = Number(useParams().id);
@@ -165,7 +109,7 @@ function Saved() {
   return (
     <>
       <FormMessage error={saved.error ?? remove.error} />
-      {saved.data?.length === 0 && <p>None yet. Each test you run is kept here.</p>}
+      {saved.data?.length === 0 && <Empty title="No test yet">Each test you run is kept here.</Empty>}
       {saved.data && saved.data.length > 0 && (
         <div className="scroll">
           <table>
@@ -186,12 +130,12 @@ function Saved() {
                     <td>{test.banks.join(", ")}</td>
                     <td>{test.scenarios.join(", ")}</td>
                     <td>
-                      <button
-                        type="button" className="secondary" disabled={remove.isPending}
-                        aria-label={`Delete the stress test of ${date}`} onClick={() => remove.mutate(test.id)}
+                      <ConfirmButton
+                        label="Delete" name={`Delete the stress test of ${date}`} question="Delete this stress test?"
+                        disabled={remove.isPending} onConfirm={() => remove.mutate(test.id)}
                       >
-                        Delete
-                      </button>
+                        Its results are lost. You can run the same test again.
+                      </ConfirmButton>
                     </td>
                   </tr>
                 );
@@ -221,28 +165,34 @@ export function StressPage() {
   const { id } = useParams();
   const overview = useOverview();
   return (
-    <section>
-      <h1>Bank stress tests</h1>
-      <p className="muted">
-        What happens to a bank in three bad years? Each bank goes through each scenario, year after year.
-      </p>
+    <Page
+      title="Bank stress tests" description="What happens to a bank in three bad years?"
+      actions={<Link className="button secondary" to="/stress/scenarios">Scenarios</Link>}
+    >
+      <About
+        items={[
+          { title: "Input", text: "Public accounts of four Tunisian banks, two invented banks to compare the business models, and up to seven shocks." },
+          { title: "Output", text: "Capital, bad loans and profit of each bank over three years, and the shock that costs most." },
+          { title: "Evaluation", text: "The model of bad loans is tested on years it did not learn from. Its usual error is shown with each test." },
+          { title: "Limits", text: "Simplified calculation. Figures that a bank does not publish are estimated, and marked with a star." },
+        ]}
+      />
       <p className="notice">
-        A student exercise on public figures, with a simplified calculation and several estimates. It says nothing about the
-        real soundness of a bank.
+        A student exercise. It says nothing about the real soundness of a bank.
       </p>
       {id !== undefined && <Opened id={Number(id)} />}
-      <h2>New test</h2>
-      {overview.isPending && <Loading />}
-      <FormMessage error={overview.error} />
-      {overview.data && (
-        <>
-          {id === undefined && overview.data.model && <ModelNote model={overview.data.model} />}
-          <NewTest overview={overview.data} />
-          {id === undefined && <BankTable banks={overview.data.banks} />}
-        </>
-      )}
-      <h2>Saved tests</h2>
-      <Saved />
-    </section>
+      <Panel title="New test">
+        {overview.isPending && <Loading />}
+        <FormMessage error={overview.error} />
+        {overview.data && (
+          <>
+            {id === undefined && overview.data.model && <ModelNote model={overview.data.model} />}
+            <NewTest overview={overview.data} />
+            {id === undefined && <BankTable banks={overview.data.banks} />}
+          </>
+        )}
+      </Panel>
+      <Panel title="Saved tests"><Saved /></Panel>
+    </Page>
   );
 }

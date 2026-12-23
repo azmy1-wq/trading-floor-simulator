@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Field, FormMessage, text } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { ConfirmButton, Loading, Page, Panel } from "../../lib/ui";
 import { useAuth } from "../auth/AuthContext";
 import {
   FACTOR_LIST, FACTORS, useGenerated, useOverview, useScenarioCommand, type Factor, type Scenario, type Shocks,
@@ -142,19 +142,20 @@ export function ScenariosPage() {
   const remove = useScenarioCommand(() => undefined);
   const canChange = (scenario: Scenario) => !scenario.is_public || can("stress.manage");
   return (
-    <section>
-      <h1>Stress scenarios</h1>
-      <p className="muted">
-        A scenario gives the size of up to seven shocks for each of three years. Several shocks can happen together.
-      </p>
-      <p><Link to="/stress">Back to the stress tests</Link></p>
-      {draft ? (
+    <Page
+      title="Stress scenarios"
+      description="A scenario gives the size of up to seven shocks for each of three years. Several shocks can happen together."
+      actions={
         <>
-          <h2>{draft.id === undefined ? "New scenario" : `Change “${draft.name}”`}</h2>
-          <ScenarioForm key={draft.id ?? "new"} draft={draft} canShare={can("stress.manage")} onDone={() => setDraft(null)} />
+          <Link className="button secondary" to="/stress">Back to the stress tests</Link>
+          {!draft && <button type="button" onClick={() => setDraft(EMPTY)}>New scenario</button>}
         </>
-      ) : (
-        <button type="button" onClick={() => setDraft(EMPTY)}>New scenario</button>
+      }
+    >
+      {draft && (
+        <Panel title={draft.id === undefined ? "New scenario" : `Change “${draft.name}”`}>
+          <ScenarioForm key={draft.id ?? "new"} draft={draft} canShare={can("stress.manage")} onDone={() => setDraft(null)} />
+        </Panel>
       )}
       {isPending && <Loading />}
       <FormMessage error={error ?? remove.error} />
@@ -194,12 +195,12 @@ export function ScenariosPage() {
                         >
                           Change
                         </button>
-                        <button
-                          type="button" className="secondary" aria-label={`Delete ${scenario.name}`}
-                          disabled={remove.isPending} onClick={() => remove.mutate({ id: scenario.id })}
+                        <ConfirmButton
+                          label="Delete" name={`Delete ${scenario.name}`} question={`Delete “${scenario.name}”?`}
+                          disabled={remove.isPending} onConfirm={() => remove.mutate({ id: scenario.id })}
                         >
-                          Delete
-                        </button>
+                          Saved tests keep their results.
+                        </ConfirmButton>
                       </>
                     )}
                   </td>
@@ -209,6 +210,6 @@ export function ScenariosPage() {
           </table>
         </div>
       )}
-    </section>
+    </Page>
   );
 }

@@ -52,14 +52,14 @@ export function ManageChallengesPage() {
   const { data, error, isPending } = useChallenges();
   if (edited) {
     return (
-      <ContentFrame>
+      <ContentFrame title="Challenges">
         <h2>{edited === "new" ? "New challenge" : `Change “${edited.title}”`}</h2>
         <ChallengeForm start={edited === "new" ? undefined : edited} onDone={() => setEdited(null)} />
       </ContentFrame>
     );
   }
   return (
-    <ContentFrame>
+    <ContentFrame title="Challenges">
       <button type="button" onClick={() => setEdited("new")}>New challenge</button>
       {isPending && <Loading />}
       <FormMessage error={error} />

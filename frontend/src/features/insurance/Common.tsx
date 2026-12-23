@@ -1,19 +1,23 @@
 import type { ReactNode } from "react";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { About, Loading, Page } from "../../lib/ui";
 import { useOverview, whole, type Overview } from "./api";
 
 /** Title, menu and source of the data, around the content of each page. */
-export function InsurancePage({ intro, children }: { intro: string; children: (overview: Overview) => ReactNode }) {
+export function InsurancePage({ title, intro, about, children }: {
+  title: string;
+  intro: string;
+  about: { title: string; text: string }[];
+  children: (overview: Overview) => ReactNode;
+}) {
   const { data, error, isPending } = useOverview();
   return (
-    <section>
-      <h1>Insurance</h1>
-      <p className="muted">{intro}</p>
+    <Page title={title} description={intro}>
+      <About items={about} />
       {isPending && <Loading />}
       <FormMessage error={error} />
       {data && children(data)}
-    </section>
+    </Page>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
+import { Loading, Page } from "../../lib/ui";
 
 interface Entry {
   id: number;
@@ -20,6 +21,8 @@ const ACTIONS: Record<string, string> = {
   "agent.stopped": "Stopped a trading agent",
   "asset.updated": "Showed or hid an asset",
   "auth.password_changed": "Changed the password",
+  "auth.password_reset": "Chose a new password from an email",
+  "auth.reset_requested": "Asked for a new password",
   "auth.sign_in_blocked": "Sign-in blocked after repeated failures",
   "auth.sign_in_failed": "Sign-in failed",
   "auth.signed_in": "Signed in",
@@ -44,6 +47,7 @@ const ACTIONS: Record<string, string> = {
   "scenario.changed": "Changed a scenario",
   "scenario.created": "Created a scenario",
   "scenario.deleted": "Deleted a scenario",
+  "user.onboarded": "Finished the first questions",
   "user.registered": "Created an account",
   "user.updated": "Changed an account",
 };
@@ -70,9 +74,8 @@ export function AuditPage() {
   });
 
   return (
-    <section>
-      <h1>Audit trail</h1>
-      <p className="muted">Important operations, newest first. Entries cannot be changed or deleted.</p>
+    <Page title="Audit log" description="Important operations, newest first. Entries cannot be changed or deleted.">
+      {audit.isPending && <Loading />}
       <FormMessage error={audit.error} />
       {audit.data && (
         <div className="scroll">
@@ -107,6 +110,6 @@ export function AuditPage() {
           Load older entries
         </button>
       )}
-    </section>
+    </Page>
   );
 }

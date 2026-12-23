@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Field, FormMessage, text } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { ConfirmButton, Loading, Panel } from "../../lib/ui";
 import { useCommand, useTriangle, whole, type Overview, type Triangle } from "./api";
 import { InsurancePage } from "./Common";
 
@@ -51,8 +51,7 @@ function Opened({ id }: { id: number }) {
   if (!data) return <FormMessage error={error} />;
   const { reserve } = data;
   return (
-    <>
-      <h2>{data.name}: {whole(reserve.total)} to keep</h2>
+    <Panel title={`${data.name}: ${whole(reserve.total)} to keep`}>
       <p>
         {whole(reserve.paid.reduce((sum, value) => sum + value, 0))} is already paid for these accidents, and{" "}
         <strong>{whole(reserve.total)}</strong> should still be paid.{" "}
@@ -91,7 +90,7 @@ function Opened({ id }: { id: number }) {
         The Chain Ladder method supposes that payments of recent years will grow as those of past years did. A change in the law,
         in prices or in the way claims are handled makes it wrong.
       </p>
-    </>
+    </Panel>
   );
 }
 
@@ -145,7 +144,7 @@ function Content({ overview }: { overview: Overview }) {
   const chosen = overview.triangles.find(({ id }) => id === opened) ?? overview.triangles[0];
   return (
     <>
-      <div className="row">
+      <div className="row spaced-below">
         <label className="field">
           <span>Triangle</span>
           <select value={chosen?.id} onChange={(event) => setOpened(Number(event.target.value))}>
@@ -153,22 +152,32 @@ function Content({ overview }: { overview: Overview }) {
           </select>
         </label>
         {chosen && !chosen.is_public && (
-          <button type="button" className="secondary" disabled={remove.isPending} onClick={() => remove.mutate({ method: "DELETE", path: `triangles/${chosen.id}` })}>
-            Delete this triangle
-          </button>
+          <ConfirmButton
+            label="Delete" name="Delete this triangle" question={`Delete “${chosen.name}”?`} disabled={remove.isPending}
+            onConfirm={() => remove.mutate({ method: "DELETE", path: `triangles/${chosen.id}` })}
+          >
+            Its amounts and its reserve are lost.
+          </ConfirmButton>
         )}
       </div>
       <FormMessage error={remove.error} />
       {chosen && <Opened id={chosen.id} />}
-      <h2>Your own triangle</h2>
-      <NewTriangle onDone={({ id }) => setOpened(id)} />
+      <Panel title="Your own triangle"><NewTriangle onDone={({ id }) => setOpened(id)} /></Panel>
     </>
   );
 }
 
 export function ReservesPage() {
   return (
-    <InsurancePage intro="Some accidents are paid over many years. How much money must the insurer keep for those that already happened?">
+    <InsurancePage
+      title="Claims and reserves" intro="Some accidents are paid over many years. How much must the insurer keep for those that already happened?"
+      about={[
+        { title: "Input", text: "A triangle: the total paid for the accidents of each year, one year later, two years later, and so on." },
+        { title: "Output", text: "What is still to pay for each year of accident. This is the reserve." },
+        { title: "Evaluation", text: "The usual error of the estimate, by the method of Mack." },
+        { title: "Limits", text: "Chain Ladder supposes that recent accidents will be paid at the same pace as older ones." },
+      ]}
+    >
       {(overview) => <Content overview={overview} />}
     </InsurancePage>
   );

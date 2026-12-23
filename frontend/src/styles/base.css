@@ -28,7 +28,7 @@ tbody th a { color: var(--text); font-weight: 600; text-decoration: none; }
 tbody th a:hover { color: var(--accent); text-decoration: underline; }
 .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .number small { display: block; margin: 0; }
-caption { text-align: left; margin-bottom: 0.4rem; }
+caption { text-align: left; padding: 0.4rem 0.9rem; }
 .scroll { position: relative; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .panel .scroll, .card .scroll, .scroll .scroll { background: none; border: 0; border-radius: 0; }
 .dense th, .dense td { padding: 0.45rem 0.4rem; }
@@ -188,3 +188,24 @@ dialog .actions { justify-content: flex-end; margin: 1.25rem 0 0; }
 @media (max-width: 40rem) {
   .stats:has(> :nth-child(6):last-child) { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* What a tool does, above its results */
+.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.9rem 1.75rem; margin: 0 0 var(--gap); padding: 0.9rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.about dt { font-size: 0.93rem; font-weight: 600; }
+.about dd { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.93rem; }
+.page > .panel, .page > .notice, .page > .stats, .page > .grid { margin-block: 0 var(--gap); }
+.panel > form:first-of-type { margin-top: 0; }
+.panel > form:last-child, .panel > p:last-child { margin-bottom: 0; }
+.panel > .scroll + p { margin-top: 1.6rem; }
+.panel h3:first-child { margin-top: 0; }
+
+/* Lists of boxes to tick: the box stays next to its text */
+.choice-list label { display: flex; gap: 0.6rem; align-items: center; }
+.choice-list label + br { display: none; }
+.choice-list small { display: block; padding-left: 1.7rem; }
+fieldset.card > legend { float: left; width: 100%; padding: 0 0 0.6rem; }
+fieldset.card > legend + * { clear: both; }
+.choices .card label { display: flex; gap: 0.6rem; align-items: center; }
+.choices .card:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.probability { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.75rem; }
+.probability .balance { width: 7rem; margin: 0; }

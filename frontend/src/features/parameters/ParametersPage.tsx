@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FormMessage, text } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { Loading, Page, Panel } from "../../lib/ui";
 import { useAuth } from "../auth/AuthContext";
 import { useParameters, useUpdateParameter, type Parameter } from "./api";
 
@@ -13,7 +13,7 @@ const GROUPS = [
 
 /** Amounts and counts are plain numbers. All other values are rates or shares. */
 const isCount = (key: string) => key.startsWith("market.");
-const isPlain = (key: string) => key === "trading.initial_cash" || isCount(key);
+const isPlain = (key: string) => key.endsWith("initial_cash") || isCount(key);
 
 function unit(key: string): string {
   if (isCount(key)) return "";
@@ -90,13 +90,10 @@ export function ParametersPage() {
   if (error) return <FormMessage error={error} />;
 
   return (
-    <section>
-      <h1>Simulation parameters</h1>
-      <p className="muted">Default values used by the trading, risk and stress testing calculations.</p>
+    <Page title="Costs and limits of the simulation" description="Values used by the trading, risk and stress testing calculations. Each change is recorded in the audit log.">
       {GROUPS.map(({ prefix, title }) => (
-        <div key={prefix}>
-          <h2>{title}</h2>
-          <table>
+        <Panel key={prefix} title={title}>
+          <div className="scroll"><table>
             <thead>
               <tr>
                 <th scope="col">Parameter</th>
@@ -111,9 +108,9 @@ export function ParametersPage() {
                   <ParameterRow key={parameter.key} parameter={parameter} editable={editable} />
                 ))}
             </tbody>
-          </table>
-        </div>
+          </table></div>
+        </Panel>
       ))}
-    </section>
+    </Page>
   );
 }

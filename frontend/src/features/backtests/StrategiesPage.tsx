@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../../lib/api";
 import { Field, FormMessage, text } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { ConfirmButton, Empty, Loading, Page, Panel } from "../../lib/ui";
 import { useMarket, type Quote } from "../market/api";
 import { formatDate } from "../market/format";
 import { STRATEGIES, TYPES, type Backtest, type StrategyType, type Summary } from "./api";
@@ -113,7 +113,7 @@ function Saved() {
   return (
     <>
       <FormMessage error={saved.error ?? remove.error} />
-      {saved.data?.length === 0 && <p>None yet. Each test you run is kept here.</p>}
+      {saved.data?.length === 0 && <Empty title="No test yet">Each test you run is kept here.</Empty>}
       {saved.data && saved.data.length > 0 && (
         <div className="scroll">
           <table>
@@ -134,12 +134,12 @@ function Saved() {
                   <td>{test.strategies.map((type) => STRATEGIES[type].title).join(", ")}</td>
                   <td className="nowrap">{new Date(test.created_at).toLocaleString("en-GB")}</td>
                   <td>
-                    <button
-                      type="button" className="secondary" disabled={remove.isPending}
-                      aria-label={`Delete the test of ${test.symbol} number ${test.id}`} onClick={() => remove.mutate(test.id)}
+                    <ConfirmButton
+                      label="Delete" name={`Delete the test of ${test.symbol} number ${test.id}`} question={`Delete this test of ${test.symbol}?`}
+                      disabled={remove.isPending} onConfirm={() => remove.mutate(test.id)}
                     >
-                      Delete
-                    </button>
+                      Its results are lost. You can run the same test again.
+                    </ConfirmButton>
                   </td>
                 </tr>
               ))}
@@ -165,19 +165,17 @@ export function StrategiesPage() {
   const market = useMarket();
   const clock = market.data?.clock;
   return (
-    <section>
-      <h1>Strategies</h1>
-      <p className="muted">
-        Test simple trading rules on past prices. The rule decides at the close of a day, and the trade takes place at the
-        next opening, so it never uses a price that was not known yet.
-      </p>
+    <Page
+      title="Strategy tests"
+      description="Test simple trading rules on past prices. The rule decides at the close of a day, and the trade takes place at the next opening, so it never uses a price that was not known yet."
+    >
       {id !== undefined && <Opened id={Number(id)} />}
-      <h2>New test</h2>
-      <FormMessage error={market.error} />
-      {market.data && !clock && <p role="status">The first data import is in progress. Tests open when it ends.</p>}
-      {market.data && clock && <NewTest quotes={market.data.quotes} marketDate={clock.market_time.slice(0, 10)} />}
-      <h2>Saved tests</h2>
-      <Saved />
-    </section>
+      <Panel title="New test">
+        <FormMessage error={market.error} />
+        {market.data && !clock && <Empty title="The first data import is in progress">Tests open when it ends.</Empty>}
+        {market.data && clock && <NewTest quotes={market.data.quotes} marketDate={clock.market_time.slice(0, 10)} />}
+      </Panel>
+      <Panel title="Saved tests"><Saved /></Panel>
+    </Page>
   );
 }

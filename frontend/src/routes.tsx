@@ -8,8 +8,10 @@ import { CoursesPage } from "./features/admin-learning/CoursesPage";
 import { ManageChallengesPage } from "./features/admin-learning/ManageChallengesPage";
 import { MarketScenariosPage } from "./features/admin-learning/MarketScenariosPage";
 import { AgentPage } from "./features/agent/AgentPage";
+import { ExplainPage } from "./features/ai/ExplainPage";
 import { ModelsPage } from "./features/ai/ModelsPage";
 import { PredictionsPage } from "./features/ai/PredictionsPage";
+import { SentimentPage } from "./features/ai/SentimentPage";
 import { AnalysisPage } from "./features/analysis/AssetAnalysis";
 import { AuditPage } from "./features/audit/AuditPage";
 import { useAuth } from "./features/auth/AuthContext";
@@ -17,6 +19,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from "./features/auth/PasswordP
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { RequireAccess } from "./features/auth/RequireAccess";
 import { SignInPage } from "./features/auth/SignInPage";
+import { BankingPage } from "./features/banking/BankingPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { StrategiesPage } from "./features/backtests/StrategiesPage";
 import { HelpPage } from "./features/help/HelpPage";
@@ -154,6 +157,8 @@ export const routes: RouteObject[] = [
           { path: "stress", element: <StressPage /> },
           { path: "stress/scenarios", element: <ScenariosPage /> },
           { path: "stress/:id", element: <StressPage /> },
+          { path: "banking/conventional", element: <BankingPage category="conventional" /> },
+          { path: "banking/islamic", element: <BankingPage category="non_conventional" /> },
         ],
       },
       {
@@ -173,6 +178,9 @@ export const routes: RouteObject[] = [
           { path: "analysis", element: <AnalysisPage /> },
           { path: "analysis/:symbol", element: <AnalysisPage /> },
           { path: "predictions", element: <PredictionsPage /> },
+          { path: "sentiment", element: <SentimentPage /> },
+          { path: "explain", element: <ExplainPage /> },
+          { path: "explain/:symbol", element: <ExplainPage /> },
           { path: "models", element: <ModelsPage /> },
           { path: "economy", element: <EconomyPage /> },
           { path: "news", element: <NewsPage /> },

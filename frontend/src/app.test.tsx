@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AuthProvider } from "./features/auth/AuthContext";
@@ -61,6 +61,7 @@ const ready = {
 };
 const parameters = [
   { key: "trading.initial_cash", value: "100000.00", description: "Starting cash", updated_at: "" },
+  { key: "trading.max_initial_cash", value: "1000000", description: "Largest starting cash", updated_at: "" },
   { key: "market.replay_days", value: "250", description: "Days replayed", updated_at: "" },
   { key: "trading.commission_rate", value: "0.0010", description: "Commission", updated_at: "" },
 ];
@@ -131,6 +132,7 @@ test("asks to sign in, then returns to the requested screen", async () => {
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "a long password" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
   expect(await screen.findByText("$100,000.00")).toBeInTheDocument();
+  expect(screen.getByText("$1,000,000.00")).toBeInTheDocument();
   expect(screen.getByText("0.1%")).toBeInTheDocument();
   expect(screen.getByText("250")).toBeInTheDocument();
 });
@@ -150,7 +152,7 @@ test("an administrator edits a rate in percent", async () => {
   const calls = serve({
     "POST /auth/refresh": [200, { access_token: "token", user: admin }],
     "GET /parameters": [200, parameters],
-    "PUT /parameters/trading.commission_rate": [200, { ...parameters[2], value: "0.0025" }],
+    "PUT /parameters/trading.commission_rate": [200, { ...parameters[3], value: "0.0025" }],
   });
   open("/parameters");
   fireEvent.click(await screen.findByRole("button", { name: "Edit: Commission" }));
@@ -709,7 +711,7 @@ test("reads a claims triangle and accepts one pasted from Excel", async () => {
   });
   open("/insurance/reserves");
   expect(await screen.findByRole("heading", { name: "Published example: 95 to keep" })).toBeInTheDocument();
-  expect(screen.getByText(/The usual error/)).toHaveTextContent("11% of it");
+  expect(screen.getByText(/The usual error of this estimate is/)).toHaveTextContent("11% of it");
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mine" } });
   const amounts = screen.getByLabelText(/^Total paid so far/);
   fireEvent.change(amounts, { target: { value: "10 abc" } });
@@ -1066,7 +1068,7 @@ test("deletes a saved simulation only after a confirmation", async () => {
   await screen.findByText("1 to 2 of 2");
   fireEvent.click(screen.getByRole("button", { name: "Delete strategy test 4" }));
   expect(calls.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
-  fireEvent.click(screen.getByRole("button", { name: "Confirm: delete strategy test 4" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
   expect(await screen.findByText("1 to 1 of 1")).toBeInTheDocument();
   expect(screen.queryByText("AAPL")).not.toBeInTheDocument();
 });
@@ -1180,4 +1182,33 @@ test("the header finds an asset, shows the notifications and changes the theme",
   expect(screen.getByRole("option", { name: /Economy/ })).toBeInTheDocument();
   fireEvent.change(search, { target: { value: "nothing like this" } });
   expect(screen.getByText(/Nothing matches/)).toBeInTheDocument();
+});
+
+test("each kind of bank has its page, with its own banks", async () => {
+  const islamic = { ...stressBanks[1], figures: { total_capital: 120, risk_weighted_assets: 1000, npl_ratio: 0.08 }, financing_mix: { sale: 0.65 }, estimated: ["total_capital"] };
+  serve({ "POST /auth/refresh": stressUser, "GET /stress": [200, { ...overview, banks: [stressBanks[0], islamic] }] });
+  open("/banking/islamic");
+  expect(await screen.findByRole("region", { name: "South Bank" })).toHaveTextContent("12.0% *");
+  expect(screen.getByText("Sale with a margin (murabaha)")).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "North Bank" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("link", { name: "Conventional banking" }));
+  expect(await screen.findByRole("region", { name: "North Bank" })).toBeInTheDocument();
+});
+
+test("the sentiment and explanation pages show results, or say why there are none", async () => {
+  serve({
+    "POST /auth/refresh": asTrader,
+    "GET /market": [200, market],
+    "GET /models": [200, { models: [], last_training: null }],
+    "GET /news/tones": [200, [{ symbol: "AAPL", name: "Apple", positive: 3, neutral: 1, negative: 0, score: 0.42 }]],
+    "GET /news?limit=10&offset=0": [200, []],
+    "GET /predictions/AAPL": [200, null],
+    "GET /anomalies?days=365&symbol=AAPL": [500, { error: { code: "internal", message: "The server failed." } }],
+  });
+  open("/sentiment");
+  expect(await screen.findByRole("row", { name: /Apple 3 1 0 0.42/ })).toBeInTheDocument();
+  expect(await screen.findByText(/No articles yet/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("link", { name: "Explainable AI" }));
+  expect(await screen.findByText(/Not available yet/)).toBeInTheDocument();
+  expect(await screen.findByText("The server failed.")).toBeInTheDocument();
 });

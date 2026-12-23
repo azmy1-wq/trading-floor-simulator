@@ -172,8 +172,8 @@ function ExerciseCard({ exercise, isPassed }: { exercise: Exercise; isPassed: bo
       ) : (
         <>
           <p>
-            Your exercise portfolio is open. Buy in the{" "}
-            <Link to="/market" onClick={() => rememberPortfolio(portfolio)}>market</Link>: the order form shows “Exercise:{" "}
+            Your exercise portfolio is open. Buy on the{" "}
+            <Link to="/trade" onClick={() => rememberPortfolio(portfolio)}>Trading</Link> page: the order form shows “Exercise:{" "}
             {exercise.title}” as the portfolio. Your positions are on the <Link to="/portfolio" onClick={() => rememberPortfolio(portfolio)}>Portfolio</Link> page.
           </p>
           <div className="actions">
@@ -192,13 +192,11 @@ export function CoursePage() {
   const id = Number(useParams().id);
   const { data, error, isPending } = useCourse(id);
   return (
-    <LearnFrame>
+    <LearnFrame title={data?.title ?? "Course"} description={data && `${TOPICS[data.topic]}, ${LEVELS[data.level].toLowerCase()}. ${data.summary}`}>
       {isPending && <Loading />}
       <FormMessage error={error} />
       {data && (
-        <div key={data.id}>
-          <h2>{data.title}</h2>
-          <p className="muted">{TOPICS[data.topic]}, {LEVELS[data.level].toLowerCase()}. {data.summary}</p>
+        <div key={data.id} className="panel">
           <Lessons lessons={data.lesson_list} />
           {data.questions.length > 0 && <Quiz course={data} />}
           {data.exercise && <ExerciseCard exercise={data.exercise} isPassed={data.exercise_passed} />}

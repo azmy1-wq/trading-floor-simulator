@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
+import { Loading, Page } from "../../lib/ui";
 import { usePermissions, useRoles, type Role } from "./api";
 
 export function RolesPage() {
@@ -14,9 +15,8 @@ export function RolesPage() {
   });
 
   return (
-    <section>
-      <h1>Roles and permissions</h1>
-      <p className="muted">A tick is saved immediately. The menu of a signed-in user follows after a page reload.</p>
+    <Page title="Roles and permissions" description="A tick is saved immediately. The menu of a signed-in user follows after a page reload.">
+      {(roles.isPending || permissions.isPending) && <Loading />}
       <FormMessage error={save.error ?? roles.error ?? permissions.error} />
       {roles.data && permissions.data && (
         <div className="scroll">
@@ -57,6 +57,6 @@ export function RolesPage() {
           </table>
         </div>
       )}
-    </section>
+    </Page>
   );
 }

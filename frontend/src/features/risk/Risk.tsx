@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { Loading, Panel } from "../../lib/ui";
 import { CLASSES } from "../market/format";
 import { usePortfolioData } from "../portfolio/api";
 import { money, percent, ratio } from "../portfolio/format";
@@ -164,16 +164,16 @@ function Content({ id, marketTime }: { id: number; marketTime: string }) {
           future can be worse than the past.
         </p>
       )}
-      <h2>Exposure</h2>
-      <p className="muted">“15% of 25%” means that 15% of the portfolio is used, out of 25% allowed. A purchase that would exceed a limit is refused. A price increase can exceed one: nothing is sold for you.</p>
-      <div className="cards">
-        <Exposures title="By asset" items={data.by_asset} />
-        <Exposures title="By asset class" items={data.by_class} label={className} />
-        <Exposures title="By currency" items={data.by_currency} />
-      </div>
+      <Panel title="Exposure">
+        <p className="muted">“15% of 25%” means that 15% of the portfolio is used, out of 25% allowed. A purchase that would exceed a limit is refused. A price increase can exceed one: nothing is sold for you.</p>
+        <div className="cards">
+          <Exposures title="By asset" items={data.by_asset} />
+          <Exposures title="By asset class" items={data.by_class} label={className} />
+          <Exposures title="By currency" items={data.by_currency} />
+        </div>
+      </Panel>
       {data.correlation && (
-        <>
-          <h2>Correlation</h2>
+        <Panel title="Correlation">
           <p className="muted">
             1: the two assets move together. 0: no link. Below 0: they move in opposite directions, which lowers the risk.
           </p>
@@ -199,7 +199,7 @@ function Content({ id, marketTime }: { id: number; marketTime: string }) {
               </tbody>
             </table>
           </div>
-        </>
+        </Panel>
       )}
     </>
   );
@@ -207,7 +207,7 @@ function Content({ id, marketTime }: { id: number; marketTime: string }) {
 
 export function RiskPage() {
   return (
-    <PortfolioGate title="Risk">
+    <PortfolioGate title="Portfolio risk">
       {(current, _market, marketTime) => <Content key={current.id} id={current.id} marketTime={marketTime} />}
     </PortfolioGate>
   );

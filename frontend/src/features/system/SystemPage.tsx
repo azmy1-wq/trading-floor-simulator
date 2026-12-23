@@ -1,3 +1,4 @@
+import { Loading, Page } from "../../lib/ui";
 import { useReadiness } from "./api";
 
 function Row({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
@@ -15,15 +16,13 @@ function Row({ label, ok, detail }: { label: string; ok: boolean; detail: string
 export function SystemPage() {
   const { data, error, isPending } = useReadiness();
 
-  if (isPending) return <p role="status">Checking the platform…</p>;
+  if (isPending) return <Loading label="Checking the platform…" />;
 
   const current = data?.schema_version ?? "none";
   const expected = data?.expected_schema_version ?? "unknown";
   return (
-    <section>
-      <h1>System status</h1>
-      <p className="muted">Checked every 10 seconds.</p>
-      <table>
+    <Page title="System status" description="Checked every 10 seconds.">
+      <div className="scroll"><table>
         <thead>
           <tr>
             <th scope="col">Component</th>
@@ -57,7 +56,7 @@ export function SystemPage() {
             </>
           )}
         </tbody>
-      </table>
-    </section>
+      </table></div>
+    </Page>
   );
 }

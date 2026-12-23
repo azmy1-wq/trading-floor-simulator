@@ -4,7 +4,7 @@ ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
 A virtual trading platform: visitors explore the markets, create an account, receive virtual money and trade on past market days replayed as if they were live. The platform adds financial analysis, explained AI, bank stress tests, actuarial tools, courses, and a separate area for administrators.
 
-**Current version: R1, the new design.** It redesigns the whole journey of a user: public pages, accounts, first questions, overview, markets, watchlist, trading and portfolio. The other modules keep all their features inside the new layout.
+**Current version: R2, the complete new design.** All the pages share it, in a dark theme by default and a light one as an option: public pages, accounts, trading, AI, banking, insurance, courses and administration.
 
 ## Start
 
@@ -68,7 +68,7 @@ Backend tests use a separate database, `trading_test`, recreated at each run.
 | Yields, inflation, unemployment, growth, volatility | [FRED](https://fred.stlouisfed.org), Federal Reserve Bank of St. Louis | No key needed |
 | Growth, unemployment, lending rates and bad loans of all countries, by year | [World Bank](https://data.worldbank.org) | No key needed. Used only to train the model of bad loans |
 | 678,013 motor insurance contracts and their claims (freMTPL2) | [OpenML](https://www.openml.org), data sets 41214 and 41215 | No key needed. Downloaded once. Free of rights (CC0). Published with the book *Computational Actuarial Science with R* (A. Charpentier) |
-| Accounts of four Tunisian banks | Published accounts and annual reports, copied by hand | Sources and estimates are shown on the *Stress tests* page |
+| Accounts of four Tunisian banks | Published accounts and annual reports, copied by hand | Sources and estimates are shown on the pages of *Banking & Risk* |
 | Bonds | Calculated | Reference bonds with invented coupons, valued each day from real US yields |
 
 **Simulated data.** When a download fails and nothing real is stored yet, the application invents values and labels them "Simulated". The next successful import replaces them. Simulated values never replace real ones, and news is never invented.
@@ -137,7 +137,7 @@ The worker trains the models after the first import, in about a minute. No exter
 
 **Reading the quality.** Prices are close to unpredictable over a few days. A ROC-AUC between 0.50 and 0.55 is normal, and the interface shows a warning when the model does not beat a constant answer. Do not hide this result: it is the honest one.
 
-**Explanations.** SHAP values start from the average answer of the model and add the effect of each variable, up to the prediction. The effects are shown in points of probability, the largest first. They explain the model, not the causes of price moves. The *Models* page shows the variables that count most in general, with a second method as a check.
+**Explanations.** SHAP values start from the average answer of the model and add the effect of each variable, up to the prediction. The effects are shown in points of probability, the largest first. They explain the model, not the causes of price moves. The *Explainable AI* page shows them for each asset, and the variables that count most in general, with a second method as a check.
 
 **Versions.** Each training makes a new version, with its settings, its results and the fingerprint of its data. The same data gives the same results. An administrator can go back to an earlier version. The trained models are stored in the database, encrypted: the application only loads models that it wrote itself.
 
@@ -189,7 +189,7 @@ A test puts banks through scenarios of three years. It shows each indicator toda
 | Capital | Previous capital + profit kept, or minus the loss. Half of a profit is paid to shareholders, and a loss is not taxed |
 | Ratios | Capital / risk-weighted assets, which stay constant. Minimum: 7% for Tier 1 and 10% in total, as in Tunisia |
 
-**Non-conventional banks.** The specification gives no definition. The project reads it as banks that work without interest: sales with a margin, leases, partnerships, and accounts that share profits and losses.
+**Non-conventional banks.** The *Islamic banking* page shows them, and *Conventional banking* shows the others. The specification gives no definition. The project reads it as banks that work without interest: sales with a margin, leases, partnerships, and accounts that share profits and losses.
 
 | Difference | Effect in the calculation |
 |---|---|
@@ -247,7 +247,7 @@ One line of business: motor third-party liability, the damage a driver causes to
 
 **Challenges.** Everybody starts with the same money in a separate portfolio, which cannot be reset. The ranking uses the return since the start, and equal results share a rank (1, 1, 3). At the end, the worker stores the final ranking and closes the portfolios. Dates are real ones, while prices follow the simulated market. A participant who joins later has seen fewer market days.
 
-**Content.** Administrators write courses, quizzes, exercises, scenarios and challenges from the *Content* page. Lesson texts accept simple Markdown and never HTML. A change to a scenario does not touch the games already started.
+**Content.** Administrators write courses, quizzes, exercises, scenarios and challenges from the *Learning content* page. Lesson texts accept simple Markdown and never HTML. A change to a scenario does not touch the games already started.
 
 **Limits.** The weekly changes of the invented scenarios are examples chosen by hand, not estimates. One scenario is a single path: success can be luck.
 
@@ -257,7 +257,7 @@ The *Supervision* page is for administrators.
 
 - **Statistics**: accounts, activity of each day, use of each feature, state of the worker, prices, models and long tasks.
 - **Performance of users**: value and return of the personal portfolios, orders, learning. Emails and full names are never shown.
-- **Simulation results**: strategy tests, stress tests, insurance premiums, market scenarios and recommendations of all users. An administrator can delete them, except recommendations. The deletion is recorded in the audit trail.
+- **Simulation results**: strategy tests, stress tests, insurance premiums, market scenarios and recommendations of all users. An administrator can delete them, except recommendations. The deletion is recorded in the audit log.
 
 An account counts as active when it opened or renewed a session in the last seven days. Values are sorted in memory, which suits a school or a small company, not thousands of accounts.
 
@@ -301,6 +301,8 @@ backend/
   tests/             one folder per module
 frontend/src/
   lib/api.ts         the only place that calls the API
+  lib/ui.tsx         shared parts: page, panel, figures, window, confirmation
+  styles/            colours of the two themes, common styles
   layout/            page frame and menu
   features/          one folder per module
   routes.tsx         screens
@@ -324,7 +326,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0012 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0013 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

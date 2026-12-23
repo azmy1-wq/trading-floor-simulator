@@ -46,8 +46,10 @@ export const sections: Section[] = [
     label: "AI Intelligence", icon: BrainCircuit,
     pages: [
       { path: "/predictions", label: "Predictions", permission: "market.read" },
+      { path: "/sentiment", label: "Sentiment", permission: "market.read" },
       { path: "/recommendations", label: "Recommendations", permission: "trading.use" },
       { path: "/agent", label: "Trading agent", permission: "agent.use" },
+      { path: "/explain", label: "Explainable AI", permission: "market.read" },
       { path: "/models", label: "Models", permission: "market.read" },
     ],
   },
@@ -56,14 +58,16 @@ export const sections: Section[] = [
     pages: [
       { path: "/risk", label: "Portfolio risk", permission: "trading.use" },
       { path: "/stress", label: "Bank stress tests", permission: "stress.use" },
+      { path: "/banking/conventional", label: "Conventional banking", permission: "stress.use" },
+      { path: "/banking/islamic", label: "Islamic banking", permission: "stress.use" },
     ],
   },
   {
     label: "Insurance & Actuarial", icon: Umbrella,
     pages: [
-      { path: "/insurance", label: "Pricing and products", permission: "actuarial.use", end: true },
+      { path: "/insurance", label: "Actuarial pricing", permission: "actuarial.use", end: true },
       { path: "/insurance/quotes", label: "Policies and premiums", permission: "actuarial.use" },
-      { path: "/insurance/reserves", label: "Claims reserves", permission: "actuarial.use" },
+      { path: "/insurance/reserves", label: "Claims and reserves", permission: "actuarial.use" },
     ],
   },
   {

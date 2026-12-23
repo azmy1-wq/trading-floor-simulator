@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { ConfirmButton, Loading } from "../../lib/ui";
 import { SUPERVISION, usePage, type Kind, type Result } from "./api";
 import { moment, Pager, SupervisionFrame } from "./Common";
 
@@ -16,22 +16,17 @@ const KINDS: Record<Kind, string> = {
 
 function DeleteButton({ result }: { result: Result }) {
   const queryClient = useQueryClient();
-  const [asked, setAsked] = useState(false);
   const remove = useMutation({
     mutationFn: () => api<unknown>(`/admin/supervision/results/${result.kind}/${result.id}`, { method: "DELETE" }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: SUPERVISION }),
   });
   const name = `${KINDS[result.kind].toLowerCase()} ${result.id}`;
   if (result.kind === "recommendation") return null;
-  if (!asked) {
-    return <button type="button" className="secondary" aria-label={`Delete ${name}`} onClick={() => setAsked(true)}>Delete</button>;
-  }
   return (
     <>
-      <div className="actions">
-        <button type="button" disabled={remove.isPending} aria-label={`Confirm: delete ${name}`} onClick={() => remove.mutate()}>Confirm</button>
-        <button type="button" className="secondary" onClick={() => setAsked(false)}>Keep</button>
-      </div>
+      <ConfirmButton label="Delete" name={`Delete ${name}`} question={`Delete the ${name}?`} disabled={remove.isPending} onConfirm={() => remove.mutate()}>
+        {result.username} loses this result for good.
+      </ConfirmButton>
       <FormMessage error={remove.error} />
     </>
   );
@@ -43,11 +38,10 @@ export function ResultsPage() {
   const [offset, setOffset] = useState(0);
   const { data, error, isPending } = usePage<Result>("results", { search, kind }, offset);
   return (
-    <SupervisionFrame>
-      <p className="muted">
-        Every simulation saved by the users, newest first. A deletion is final and recorded in the audit trail. Recommendations
-        stay, because the orders of a portfolio can come from them.
-      </p>
+    <SupervisionFrame
+      title="Simulation results"
+      description="Every simulation saved by the users, newest first. A deletion is final and recorded in the audit log. Recommendations stay, because the orders of a portfolio can come from them."
+    >
       <div className="row">
         <label className="field">
           <span>Search by username</span>

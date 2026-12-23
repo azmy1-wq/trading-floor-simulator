@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { Empty, Loading, Panel } from "../../lib/ui";
 import { percent } from "../portfolio/format";
 import { rememberPortfolio } from "../portfolio/PortfolioGate";
 import { moment, useChallenge, useChallenges, useLearningChange, type Challenge, type ChallengeDetail } from "./api";
@@ -20,13 +20,10 @@ function dates({ status, starts_at, ends_at }: Challenge): string {
 export function ChallengesPage() {
   const { data, error, isPending } = useChallenges();
   return (
-    <LearnFrame>
-      <p className="muted">
-        Everybody starts with the same virtual money, in a separate portfolio. The best return at the end wins.
-      </p>
+    <LearnFrame title="Challenges" description="Everybody starts with the same virtual money, in a separate portfolio. The best return at the end wins.">
       {isPending && <Loading />}
       <FormMessage error={error} />
-      {data?.length === 0 && <p>No challenge yet. An administrator can create one.</p>}
+      {data?.length === 0 && <Empty title="No challenge yet">An administrator can create one.</Empty>}
       <div className="cards">
         {data?.map((challenge) => (
           <article key={challenge.id} className="card" aria-label={challenge.title}>
@@ -50,8 +47,8 @@ function Detail({ challenge }: { challenge: ChallengeDetail }) {
   const join = useLearningChange<ChallengeDetail>();
   const { portfolio_id: portfolio } = challenge;
   return (
-    <>
-      <h2>{challenge.title} <span className={`badge ${STATUS[challenge.status].tone}`}>{STATUS[challenge.status].label}</span></h2>
+    <Panel title="Rules and ranking">
+      <p><span className={`badge ${STATUS[challenge.status].tone}`}>{STATUS[challenge.status].label}</span></p>
       <p>{challenge.description}</p>
       <p className="muted">{dates(challenge)}. You can join until the end, but you cannot start again after a bad beginning.</p>
       <FormMessage error={join.error} />
@@ -69,7 +66,7 @@ function Detail({ challenge }: { challenge: ChallengeDetail }) {
       )}
       {portfolio !== null && (
         <p>
-          Trade in the <Link to="/market" onClick={() => rememberPortfolio(portfolio)}>market</Link> with your portfolio
+          Place your orders on the <Link to="/trade" onClick={() => rememberPortfolio(portfolio)}>Trading</Link> page with your portfolio
           “Challenge: {challenge.title}”, and follow it on the{" "}
           <Link to="/portfolio" onClick={() => rememberPortfolio(portfolio)}>Portfolio</Link> page.
         </p>
@@ -98,14 +95,15 @@ function Detail({ challenge }: { challenge: ChallengeDetail }) {
         </div>
       )}
       <p className="muted">Equal returns share the same rank. When the challenge ends, its portfolios are closed.</p>
-    </>
+    </Panel>
   );
 }
 
 export function ChallengePage() {
   const { data, error, isPending } = useChallenge(Number(useParams().id));
   return (
-    <LearnFrame>
+    <LearnFrame title={data?.title ?? "Challenge"}>
+      <p><Link to="/learn/challenges">All challenges</Link></p>
       {isPending && <Loading />}
       <FormMessage error={error} />
       {data && <Detail challenge={data} />}

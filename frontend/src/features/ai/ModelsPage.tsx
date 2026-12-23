@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { FormMessage } from "../../lib/forms";
-import { Loading } from "../../lib/ui";
+import { Loading, Page, Panel } from "../../lib/ui";
 import { useAuth } from "../auth/AuthContext";
 import { formatDate, Source } from "../market/format";
 import { percent } from "../portfolio/format";
@@ -164,7 +164,7 @@ const QUALITY: Record<Model["code"], (props: { version: Version }) => ReactNode>
 };
 
 /** The length of a bar compares the variables. The numbers carry the same information. */
-function Importance({ items, loss: lossName }: { items: Model["importance"]; loss: string }) {
+export function Importance({ items, loss: lossName }: { items: Model["importance"]; loss: string }) {
   const largest = Math.max(...items.map(({ size }) => size));
   return (
     <>
@@ -278,25 +278,22 @@ export function ModelsPage() {
   if (!data) return <FormMessage error={error} />;
   const disabled = isBusy || command.isPending;
   return (
-    <section>
-      <h1>AI models</h1>
-      <p className="muted">
-        The models of prices learn only from days before the start of the market replay. Each training is kept as a version, with the
-        data it used and its results.
-      </p>
-      <FormMessage error={command.error ?? error} />
-      {can("models.manage") && (
+    <Page
+      title="Models and their quality"
+      description="The models of prices learn only from days before the start of the market replay. Each training is kept as a version, with the data it used and its results."
+      actions={can("models.manage") && (
         <button type="button" disabled={disabled} onClick={() => command.mutate("/train")}>
           {isBusy ? "Training in progress…" : "Train again"}
         </button>
       )}
+    >
+      <FormMessage error={command.error ?? error} />
       {data.last_training && <LastTraining training={data.last_training} />}
       {data.models.map((model) => {
         const active = model.versions.find(({ status }) => status === "active");
         const Quality = QUALITY[model.code];
         return (
-          <section key={model.code} aria-label={model.name}>
-            <h2>{model.name}</h2>
+          <Panel key={model.code} title={model.name}>
             <p>{model.description}</p>
             {!active && <p role="status">Not ready yet. It is prepared after the first data import.</p>}
             {active && <Quality version={active} />}
@@ -307,9 +304,9 @@ export function ModelsPage() {
               />
             )}
             {model.versions.length > 0 && <Versions model={model} command={command} disabled={disabled} />}
-          </section>
+          </Panel>
         );
       })}
-    </section>
+    </Page>
   );
 }
