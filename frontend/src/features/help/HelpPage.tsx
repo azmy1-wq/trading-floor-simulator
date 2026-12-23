@@ -8,6 +8,8 @@ const WORDS: [string, string][] = [
   ["Stop-loss and take-profit", "Prices at which a position is sold for you. Set them on the Portfolio page."],
   ["Unrealized and realized P/L", "Profit or loss on what you still hold, and on what you have already sold."],
   ["Value at risk", "On 95 days out of 100, the loss of one day should stay below this amount."],
+  ["Order book", "The prices waiting to buy and to sell. Here it is simulated around the replayed price."],
+  ["Demo card", "Receives promotional credit when you learn. It is not money and works in no real shop."],
   ["Replay", "Past market days shown one after the other. One market day lasts about two minutes."],
 ];
 
@@ -32,7 +34,7 @@ export function HelpPage() {
         </Panel>
         <Panel title="Go further" className="span-6">
           <ul className="links">
-            {can("learning.use") && <li><Link to="/learn">Follow the courses</Link></li>}
+            {can("learning.use") && <li><Link to="/learn">Learn with short lessons, and keep a streak</Link></li>}
             {can("parameters.read") && <li><Link to="/parameters">See the costs and limits of the simulation</Link></li>}
             <li><Link to="/terms">Read the terms of use, and where prices come from</Link></li>
           </ul>

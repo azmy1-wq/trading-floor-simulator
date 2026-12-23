@@ -17,11 +17,11 @@ import type { Bar } from "./api";
 export type Tone = "grey" | "blue" | "orange" | "aqua";
 
 const LIGHT = {
-  text: "#536175", grid: "#e8ecf2", up: "#0a7a5b", down: "#c42b3c",
+  text: "#5a6370", grid: "#eceef1", up: "#007a56", down: "#c9283d",
   grey: "#7a8494", blue: "#2463d1", orange: "#c2620c", aqua: "#0b8a7a",
 };
 const DARK = {
-  text: "#94a2b7", grid: "#1b2532", up: "#2ebd94", down: "#f0616d",
+  text: "#98a1ae", grid: "#262a31", up: "#00c087", down: "#f6465d",
   grey: "#8391a5", blue: "#4c8dff", orange: "#d4772a", aqua: "#12a594",
 };
 

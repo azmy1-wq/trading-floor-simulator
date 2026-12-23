@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-Kind = Literal["opened", "trade", "refused", "coupon"]
+Kind = Literal["opened", "trade", "refused", "coupon", "deposit"]
 
 
 class Event(BaseModel):

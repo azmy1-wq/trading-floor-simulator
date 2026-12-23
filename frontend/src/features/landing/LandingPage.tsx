@@ -1,5 +1,7 @@
 import { Link, Navigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
+import { Loading } from "../../lib/ui";
+import { hasRung } from "../gate/visit";
 import { usePublicMarket } from "../market/api";
 import { Change, formatPrice } from "../market/format";
 import { ReplayPreview } from "./ReplayPreview";
@@ -24,6 +26,8 @@ export function LandingPage() {
   const { user } = useAuth();
   // A signed-in user goes straight to work.
   if (user) return <Navigate to="/start" replace />;
+  // A visit begins with the opening bell.
+  if (!hasRung()) return user === null ? <Navigate to="/gate" replace /> : <Loading label="Restoring your session…" />;
   return (
     <>
       <div className="wrap hero">
@@ -80,10 +84,11 @@ export function LandingPage() {
         <section className="story" id="education">
           <div>
             <h2>Courses that end on the trading floor</h2>
-            <p>Read a short lesson, pass the quiz, then do the exercise with virtual money.</p>
+            <p>Watch or read a short lesson, pass the quiz, then do the exercise with virtual money.</p>
           </div>
           <dl>
             <div><dt>Courses</dt><dd>Markets, asset classes, orders, diversification and risk, from beginner to advanced.</dd></div>
+            <div><dt>Streak, levels and demo reward</dt><dd>Points for each lesson, five levels, and $100 of promotional credit on your demo card. It is not real money.</dd></div>
             <div><dt>Market scenarios</dt><dd>Live through a crash or a rebound, week after week, and compare your choices.</dd></div>
             <div><dt>Challenges</dt><dd>Everybody starts with the same capital. The best return leads the ranking.</dd></div>
           </dl>

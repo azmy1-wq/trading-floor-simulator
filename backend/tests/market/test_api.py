@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from starlette.websockets import WebSocketDisconnect
 
 from app.modules.jobs import service as jobs
-from app.modules.market import importer, live, service
+from app.modules.market import importer, live, replay, service
 from tests.market.fake_sources import FakeSources
 
 SignUp = Callable[..., dict[str, str]]
@@ -97,3 +97,24 @@ def test_live_quotes_need_a_valid_token(
         with pytest.raises(WebSocketDisconnect) as refusal:
             socket.receive_text()
         assert refusal.value.code == live.NOT_SIGNED_IN
+
+
+def test_the_order_book_surrounds_the_price(
+    client: TestClient, session: Session, sign_up: SignUp, market: FakeSources
+) -> None:
+    user = sign_up("sami")
+    for _ in range(3):
+        replay.advance(session)
+    for symbol in ("AAPL", "EURUSD"):
+        price = client.get(f"/api/v1/market/assets/{symbol}", headers=user).json()["quote"]["price"]
+        url = f"/api/v1/market/assets/{symbol}/book"
+        book = client.get(url, headers=user).json()
+        bids = [level["price"] for level in book["bids"]]
+        asks = [level["price"] for level in book["asks"]]
+        # No price appears twice, and the best prices come first.
+        assert bids == sorted(set(bids), reverse=True) and asks == sorted(set(asks))
+        assert len(bids) == len(asks) == 10
+        assert bids[0] < price < asks[0] or book["spread"] > 0
+        assert client.get(url, headers=user).json() == book
+        times = [trade["time"] for trade in book["trades"]]
+        assert times and times == sorted(times, reverse=True)

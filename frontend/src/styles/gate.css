@@ -1,0 +1,45 @@
+/* The opening bell. Always dark, whatever the theme. */
+.gate { color-scheme: dark; position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; overflow: hidden; color: var(--text);
+  background: radial-gradient(60rem 38rem at 50% 46%, #2a1e08 0%, #14110c 42%, #0b0e11 72%); }
+.gate-top { display: flex; align-items: center; justify-content: space-between; padding: 1rem clamp(1rem, 4vw, 2.5rem); }
+.gate-stage { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; padding: 1rem; text-align: center; }
+.gate h1 { font-size: clamp(1.9rem, 4.6vw, 3.4rem); letter-spacing: -0.03em; }
+.gate-hint { min-height: 1.6rem; margin: 0; color: var(--muted); font-size: 1.05rem; }
+.bell { position: relative; width: min(29rem, 86vw, 50vh); height: auto; aspect-ratio: 1; padding: 0; background: none; border-radius: 50%; }
+.bell:hover:not(:disabled), .bell:active:not(:disabled) { background: none; transform: none; }
+.bell:disabled { opacity: 1; cursor: default; }
+.bell canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms; }
+.bell canvas.is-ready { opacity: 1; }
+.bell-flat { position: absolute; inset: 14%; width: 72%; height: 72%; transform-origin: 50% 14%; }
+.bell-rings i { position: absolute; inset: 9%; border: 1px solid rgb(247 166 0 / 0.5); border-radius: 50%; opacity: 0.4; }
+.bell-rings i:nth-child(2) { inset: 0; opacity: 0.24; }
+.bell-rings i:nth-child(3) { inset: -10%; opacity: 0.13; }
+.ticker { overflow: hidden; padding: 0.55rem 0; border-block: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ticker > div { display: inline-flex; gap: 2.25rem; padding-right: 2.25rem; }
+.gate-figures { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 2.5rem; margin: 1rem 0 0; }
+.gate-figures dt { color: var(--muted); font-size: 0.86rem; }
+.gate-figures dd { margin: 0; font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gate-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; padding: 0.9rem clamp(1rem, 4vw, 2.5rem); color: var(--muted); }
+.gate-foot nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.gate-foot nav a { color: var(--text); }
+@media (prefers-reduced-motion: no-preference) {
+  .ticker > div { animation: tape 90s linear infinite; }
+  .ticker-back > div { animation-direction: reverse; }
+  .bell-rings i { animation: breathe 3.6s ease-in-out infinite; }
+  .bell-rings i:nth-child(2) { animation-delay: 0.35s; }
+  .bell-rings i:nth-child(3) { animation-delay: 0.7s; }
+  .bell-ringing .bell-rings i { border-width: 2px; animation: wave 1.05s ease-out infinite; }
+  .bell-swing { animation: swing 0.6s ease-in-out infinite; }
+  .gate::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, #ffdf9e, #f7a600 40%, transparent 75%); }
+  .gate-opening::after { animation: opening 1.7s ease-in forwards; }
+}
+@keyframes tape { to { transform: translateX(-50%); } }
+@keyframes breathe { 50% { transform: scale(1.035); } }
+@keyframes wave { from { transform: scale(0.8); opacity: 0.9; } to { transform: scale(1.55); opacity: 0; } }
+@keyframes swing { 25% { transform: rotate(9deg); } 75% { transform: rotate(-9deg); } }
+@keyframes opening { 60% { opacity: 0; } to { opacity: 0.55; } }
+@media (max-width: 40rem) {
+  .gate-figures { gap: 0.5rem 1.5rem; }
+  .gate-foot { justify-content: center; text-align: center; }
+  .gate-foot nav { justify-content: center; }
+}

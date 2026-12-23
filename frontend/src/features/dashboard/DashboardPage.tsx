@@ -9,6 +9,8 @@ import { RecentActivity } from "../activity/Activity";
 import { usePredictions } from "../ai/api";
 import { ModelNotice } from "../ai/Notes";
 import { PredictionTable } from "../ai/PredictionsPage";
+import { useAuth } from "../auth/AuthContext";
+import { CardPanel } from "../card/CardPage";
 import { LearningPanel } from "../learning/LearnPage";
 import type { AssetClass, Market } from "../market/api";
 import { AssetSelect } from "../market/AssetSelect";
@@ -116,6 +118,7 @@ interface PanelKind {
   title: string;
   size: string;
   action?: ReactNode;
+  permission?: string;
   /** Figures that carry their own frame. */
   bare?: boolean;
   show: (context: Context) => ReactNode;
@@ -150,16 +153,17 @@ const PANELS: Record<string, PanelKind> = {
     title: "AI predictions", size: "span-8", action: more("/predictions", "All predictions"),
     show: ({ marketTime }) => <TopPredictions marketTime={marketTime} />,
   },
-  learning: { title: "Learning", size: "span-4", show: () => <LearningPanel /> },
+  card: { title: "Demo card", size: "span-6", permission: "learning.use", action: more("/card", "Open the card"), show: () => <CardPanel /> },
+  learning: { title: "Learning", size: "span-6", permission: "learning.use", action: more("/learn", "Open the Learn hub"), show: () => <LearningPanel /> },
   news: { title: "News", size: "span-12", show: () => <ArticleList pageSize={5} /> },
 };
-const ALL = Object.keys(PANELS);
 /** What a new user sees. The other panels can be added. */
-const USUAL = ["summary", "performance", "allocation", "prices", "markets", "watchlist", "activity", "daily", "risk"];
+const USUAL = ["summary", "performance", "allocation", "prices", "markets", "watchlist", "activity", "card", "learning", "daily", "risk"];
 const LAYOUT = ["dashboard"];
 
 function Panels({ portfolioId, market, marketTime }: { portfolioId: number; market: Market; marketTime: string }) {
   const queryClient = useQueryClient();
+  const { can } = useAuth();
   const [editing, setEditing] = useState(false);
   const portfolio = usePortfolioData<Portfolio>(portfolioId, "", marketTime);
   const layout = useQuery({
@@ -177,8 +181,9 @@ function Panels({ portfolioId, market, marketTime }: { portfolioId: number; mark
   if (portfolio.isPending || layout.isPending) return <div className="panel"><Loading /></div>;
   if (!portfolio.data) return <Failure error={portfolio.error} onRetry={() => void portfolio.refetch()} />;
   const context: Context = { portfolio: portfolio.data, market, marketTime };
-  const shown = (layout.data?.panels ?? USUAL).filter((name) => name in PANELS);
-  const hidden = ALL.filter((name) => !shown.includes(name));
+  const all = Object.keys(PANELS).filter((name) => !PANELS[name]?.permission || can(PANELS[name].permission));
+  const shown = (layout.data?.panels ?? USUAL).filter((name) => all.includes(name));
+  const hidden = all.filter((name) => !shown.includes(name));
   const move = (index: number, step: number) => {
     const next = [...shown];
     next.splice(index + step, 0, ...next.splice(index, 1));

@@ -6,14 +6,18 @@ models in `app/modules/models.py` so that Alembic can see its tables.
 
 from fastapi import APIRouter
 
+from app.modules.academy.router import admin_router as academy_admin_router
+from app.modules.academy.router import router as academy_router
 from app.modules.activity.router import router as activity_router
 from app.modules.actuarial.router import router as actuarial_router
 from app.modules.admin.router import router as admin_router
 from app.modules.agent.router import router as agent_router
 from app.modules.analysis.router import router as analysis_router
+from app.modules.assistant.router import router as assistant_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.backtests.router import router as backtests_router
+from app.modules.cards.router import router as cards_router
 from app.modules.challenges.router import admin_router as challenges_admin_router
 from app.modules.challenges.router import router as challenges_router
 from app.modules.learning.router import admin_router as learning_admin_router
@@ -31,6 +35,8 @@ from app.modules.portfolio.router import onboarding_router
 from app.modules.portfolio.router import router as portfolio_router
 from app.modules.predictions.router import router as predictions_router
 from app.modules.recommendations.router import router as recommendations_router
+from app.modules.rewards.router import admin_router as rewards_admin_router
+from app.modules.rewards.router import router as rewards_router
 from app.modules.risk.router import router as risk_router
 from app.modules.scenarios.router import admin_router as scenarios_admin_router
 from app.modules.scenarios.router import router as scenarios_router
@@ -74,3 +80,9 @@ api_router.include_router(scenarios_router)
 api_router.include_router(scenarios_admin_router)
 api_router.include_router(challenges_router)
 api_router.include_router(challenges_admin_router)
+api_router.include_router(academy_router)
+api_router.include_router(academy_admin_router)
+api_router.include_router(rewards_router)
+api_router.include_router(rewards_admin_router)
+api_router.include_router(cards_router)
+api_router.include_router(assistant_router)

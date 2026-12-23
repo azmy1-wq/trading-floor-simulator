@@ -1,5 +1,5 @@
 import {
-  Activity, BookOpen, BrainCircuit, BriefcaseBusiness, CandlestickChart, ChartNoAxesCombined, Database, Eye,
+  Activity, BookOpen, BrainCircuit, BriefcaseBusiness, CandlestickChart, ChartNoAxesCombined, CreditCard, Database, Eye,
   FileClock, GraduationCap, Landmark, LayoutDashboard, LineChart, ServerCog, Settings, ShieldCheck, Umbrella, Users,
   type LucideIcon,
 } from "lucide-react";
@@ -71,14 +71,15 @@ export const sections: Section[] = [
     ],
   },
   {
-    label: "Education", icon: GraduationCap,
+    label: "Learn", icon: GraduationCap,
     pages: [
-      { path: "/learn", label: "Courses", permission: "learning.use", end: true },
+      { path: "/learn", label: "Learn hub", permission: "learning.use", end: true },
+      { path: "/learn/courses", label: "Courses", permission: "learning.use" },
       { path: "/learn/scenarios", label: "Market scenarios", permission: "learning.use" },
       { path: "/learn/challenges", label: "Challenges", permission: "learning.use" },
     ],
-    also: ["/learn/courses"],
   },
+  { label: "Card", icon: CreditCard, pages: [{ path: "/card", label: "Demo card", permission: "learning.use" }] },
 ];
 
 /** The separate area of administrators. */
@@ -107,6 +108,8 @@ export const adminSections: Section[] = [
       { path: "/admin/learning", label: "Courses", permission: "learning.manage", end: true },
       { path: "/admin/learning/scenarios", label: "Market scenarios", permission: "learning.manage" },
       { path: "/admin/learning/challenges", label: "Challenges", permission: "learning.manage" },
+      { path: "/admin/learning/videos", label: "Video lessons", permission: "learning.manage" },
+      { path: "/admin/learning/claims", label: "Reward claims", permission: "learning.manage" },
     ],
   },
   {

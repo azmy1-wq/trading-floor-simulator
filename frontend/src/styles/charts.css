@@ -63,6 +63,7 @@ button.cell:hover:not(:disabled) { border-color: var(--line-strong); background:
 .line-aqua circle { fill: var(--series-3); }
 .line-grey polyline { stroke: var(--series-5); }
 .line-grey circle { fill: var(--series-5); }
+.streak-mark { color: var(--accent); vertical-align: -2px; }
 .news-cell { min-width: 16rem; }
 .bar-blue { fill: var(--series-1); }
 .bar-orange { fill: var(--series-2); }

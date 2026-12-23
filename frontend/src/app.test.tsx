@@ -884,7 +884,7 @@ test("shows the progress and the next course", async () => {
       courses: [lessonCard],
     }],
   });
-  open("/learn");
+  open("/learn/courses");
   expect(await screen.findByText("3 of 4")).toBeInTheDocument();
   expect(screen.getByText("Your next course")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Bonds" })).toHaveAttribute("href", "/learn/courses/3");
@@ -1224,4 +1224,206 @@ test("the audit log writes nested values in full", async () => {
   });
   open("/admin/audit");
   expect(await screen.findByText("settings: (margin: 0.02; classes: stock, currency)")).toBeInTheDocument();
+});
+
+const rewards = {
+  points: 1000, goal: 1000, prize: 100, level: 1,
+  levels: [{ number: 0, name: "Explorer", points: 0, is_reached: true }, { number: 1, name: "Practitioner", points: 150, is_reached: true }],
+  streak: {
+    current: 2, longest: 5, freezes: 1, is_done_today: true, next_bonus_days: 3, next_bonus_points: 50,
+    week: [{ day: "2026-12-21", state: "missed" }, { day: "2026-12-22", state: "done" }, { day: "2026-12-23", state: "done" }],
+  },
+  recent: [], claim: null as null | { id: number; amount: number; status: string; created_at: string; decided_at: string | null },
+};
+const videoLesson = {
+  id: 1, category: "crypto", level: "beginner", title: "What a blockchain records", summary: "A shared ledger.", minutes: 3,
+  has_video: false, is_watched: false, is_passed: false, is_complete: false,
+};
+const demoCard = {
+  holder: "sami", last_digits: "4017", expires: "12/29", tier: "Practitioner", level: 1, is_frozen: false, is_contactless: true,
+  monthly_limit: 200, spent_this_month: 5, balance: 20, merchants: ["Bookshop"], entries: [],
+};
+
+test("the bell opens the visit once, then leads to the sign-in page", async () => {
+  sessionStorage.clear();
+  serve({ "POST /auth/refresh": signedOut, "GET /public/market": [200, market] });
+  open("/");
+  fireEvent.click(await screen.findByRole("button", { name: "Sound on" }));
+  expect(localStorage.getItem("bell-muted")).toBe("yes");
+  fireEvent.click(screen.getByRole("button", { name: "Ring the opening bell" }));
+  expect(screen.getByText("The market is open")).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  cleanup();
+  open("/");
+  expect(await screen.findByText("Learn to trade before it costs you anything")).toBeInTheDocument();
+  sessionStorage.clear();
+});
+
+test("the bell plays its strikes, and says when the browser refuses", async () => {
+  const strikes = vi.fn();
+  const node = () => ({
+    frequency: {}, detune: {}, start: strikes, stop: () => undefined, connect: (next: unknown) => next,
+    gain: { setValueAtTime: () => undefined, exponentialRampToValueAtTime: () => undefined },
+  });
+  let state = "suspended";
+  vi.stubGlobal("AudioContext", class {
+    currentTime = 0;
+    destination = {};
+    get state() { return state; }
+    resume = () => Promise.resolve();
+    close = () => Promise.resolve();
+    createOscillator = node;
+    createGain = node;
+    createDynamicsCompressor = node;
+  });
+  const { ringBell, silenceBell, STRIKES } = await import("./features/gate/sound");
+  expect(await ringBell()).toBe("blocked");
+  state = "running";
+  expect(await ringBell()).toBe("played");
+  expect(strikes).toHaveBeenCalledTimes(STRIKES.length * 9);
+  silenceBell();
+  localStorage.setItem("bell-muted", "yes");
+  expect(await ringBell()).toBe("muted");
+});
+
+test("the Learn hub shows the streak and sends the claim", async () => {
+  let current = rewards;
+  const calls = serve({
+    "POST /auth/refresh": signedLearner,
+    "GET /academy/lessons": [200, [videoLesson]],
+    "GET /rewards": () => [200, current],
+    "GET /card": [200, demoCard],
+    "POST /rewards/claims": () => {
+      const claim = { id: 1, amount: 100, status: "pending", created_at: "2026-12-23T10:00:00Z", decided_at: null };
+      current = { ...rewards, claim };
+      return [201, claim];
+    },
+  });
+  open("/learn");
+  expect(await screen.findByText("Completed today")).toBeInTheDocument();
+  expect(screen.getByText("Current level").closest("li")).toHaveTextContent("Practitioner");
+  fireEvent.click(screen.getByRole("button", { name: "Claim to card" }));
+  expect(await screen.findByText("Waiting for approval.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Claim to card" })).not.toBeInTheDocument();
+  expect(calls.mock.calls.filter(([url]) => url.endsWith("/rewards/claims"))).toHaveLength(1);
+});
+
+test("a lesson without a video plays its text, then the quiz is marked", async () => {
+  let lesson = {
+    ...videoLesson, video_url: null, transcript: "First idea.\n\nSecond idea.", takeaways: ["Blocks are linked"], quiz_score: null,
+    questions: [{ question: "What links blocks?", options: ["A hash", "A name"] }],
+  };
+  const calls = serve({
+    "POST /auth/refresh": signedLearner,
+    "GET /academy/lessons": [200, [videoLesson]],
+    "GET /academy/lessons/1": () => [200, lesson],
+    "GET /rewards": [200, rewards],
+    "POST /academy/lessons/1/watched": () => {
+      lesson = { ...lesson, is_watched: true };
+      return [200, null];
+    },
+    "POST /academy/lessons/1/quiz": [200, { score: 1, passed: true, results: [{ chosen: 0, correct: 0, explanation: "The hash of the block before." }] }],
+  });
+  open("/learn/videos/1");
+  fireEvent.click(await screen.findByRole("button", { name: "Play: What a blockchain records" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
+  fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+  expect(await screen.findByText("Lesson watched")).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText("A hash"));
+  fireEvent.click(screen.getByRole("button", { name: "Check my answers" }));
+  expect(await screen.findByText("The hash of the block before.")).toBeInTheDocument();
+  expect(bodies(calls, "/quiz")).toEqual([{ answers: [0] }]);
+});
+
+test("videos only open in known players", async () => {
+  const { embedAddress } = await import("./features/academy/Player");
+  expect(embedAddress("https://www.youtube.com/watch?v=abc&t=3")).toBe("https://www.youtube-nocookie.com/embed/abc");
+  expect(embedAddress("https://youtu.be/abc")).toBe("https://www.youtube-nocookie.com/embed/abc");
+  expect(embedAddress("https://vimeo.com/123")).toBe("https://player.vimeo.com/video/123");
+  expect(embedAddress("https://notyoutube.com/abc.mp4")).toBeNull();
+});
+
+test("the card is shown, frozen, and labelled as a demo", async () => {
+  const calls = serve({
+    "POST /auth/refresh": signedLearner,
+    "GET /card": [200, demoCard],
+    "POST /card/reveal": [200, { number: "5868992497224017", security_code: "682" }],
+    "PATCH /card": [200, { ...demoCard, is_frozen: true }],
+  });
+  open("/card");
+  expect(await screen.findByText("Demo / Promotional Reward Balance")).toBeInTheDocument();
+  expect(screen.getByText("•••• •••• •••• 4017")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Show the details" }));
+  expect(await screen.findByText("5868 9924 9722 4017")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Hide the details" }));
+  await waitFor(() => expect(screen.queryByText("682")).not.toBeInTheDocument());
+  fireEvent.click(screen.getByRole("switch", { name: "Freeze the card" }));
+  expect(await screen.findByText("Frozen")).toBeInTheDocument();
+  expect(bodies(calls, "/card")).toEqual([{ is_frozen: true }]);
+});
+
+test("the assistant sends the page with the question and shows the answer", async () => {
+  const messages: unknown[] = [];
+  const calls = serve({
+    "POST /auth/refresh": [200, { ...signedIn, user: { ...user, permissions: ["learning.use", "market.read"] } }],
+    "GET /market": [200, market],
+    "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
+    "GET /assistant": () => [200, { mode: "rules", messages: [...messages] }],
+    "POST /assistant/messages": () => {
+      messages.push(
+        { id: 1, role: "user", content: "Market or limit order?", source: null, created_at: "2026-12-23T10:00:00Z" },
+        { id: 2, role: "assistant", content: "A **limit** order waits.", source: "rules", created_at: "2026-12-23T10:00:01Z" },
+      );
+      return [200, "A limit order waits."];
+    },
+  });
+  open("/market/AAPL");
+  fireEvent.click(await screen.findByRole("button", { name: "Trading assistant" }));
+  expect(await screen.findByText("Prepared answers, no AI key is set")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Market or limit order?" }));
+  expect(await screen.findByText("limit")).toBeInTheDocument();
+  expect(bodies(calls, "/assistant/messages")).toEqual([{ text: "Market or limit order?", context: { symbol: "AAPL", lesson_id: null } }]);
+});
+
+test("virtual money goes into a personal portfolio", async () => {
+  const calls = serve({
+    ...withPortfolio,
+    "GET /portfolios": [200, [{ id: 4, name: "Main", purpose: "personal" }, { id: 5, name: "Agent", purpose: "agent" }]],
+    "GET /users/me/dashboard": [200, { panels: [] }],
+    "POST /portfolios/4/deposits": [200, null],
+  });
+  open("/dashboard");
+  fireEvent.click(await screen.findByRole("button", { name: "Deposit" }));
+  fireEvent.click(await screen.findByRole("button", { name: "$10,000" }));
+  expect(within(screen.getByRole("dialog")).queryByRole("option", { name: "Agent" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Add virtual money" }));
+  expect(await screen.findByText("$10,000.00 of virtual money added to Main.")).toBeInTheDocument();
+  expect(bodies(calls, "/deposits")).toEqual([{ amount: 10000 }]);
+});
+
+test("the order book shows both sides, and the last trades", async () => {
+  serve({
+    ...withPortfolio,
+    "GET /watchlist": [200, []],
+    "GET /market/assets/AAPL/book": [200, {
+      bids: [{ price: 101.9, quantity: 10 }, { price: 101.8, quantity: 5 }], asks: [{ price: 102.1, quantity: 7 }], spread: 0.2,
+      trades: [{ time: "2026-01-06T10:00:00", price: 102, quantity: 3, side: "buy" }],
+    }],
+  });
+  open("/trade/AAPL");
+  expect(await screen.findByRole("row", { name: "101.80 5 15" })).toBeInTheDocument();
+  expect(screen.getByText("Spread 0.20")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Recent trades" }));
+  expect(screen.getByRole("row", { name: "▲ 102.00 3 10:00" })).toBeInTheDocument();
+});
+
+test("an administrator approves a claim", async () => {
+  const calls = serve({
+    "POST /auth/refresh": [200, { ...signedIn, user: { ...user, permissions: ["learning.manage"] } }],
+    "GET /admin/rewards/claims": [200, [{ id: 3, username: "leila", points: 1000, amount: 100, status: "pending", created_at: "2026-12-23T10:00:00Z", decided_at: null }]],
+    "POST /admin/rewards/claims/3": [200, null],
+  });
+  open("/admin/learning/claims");
+  fireEvent.click(await screen.findByRole("button", { name: "Approve leila" }));
+  await waitFor(() => expect(bodies(calls, "/claims/3")).toEqual([{ decision: "pay" }]));
 });

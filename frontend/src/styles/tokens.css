@@ -1,28 +1,32 @@
 /* Every colour, size and duration of the interface. Dark is the default theme. */
 :root {
   color-scheme: dark;
-  --page: light-dark(#f2f4f8, #0a0f16);
-  --surface: light-dark(#ffffff, #111822);
-  --raised: light-dark(#f5f7fa, #18212e);
-  --hover: light-dark(#eaeef4, #1f2a39);
-  --line: light-dark(#dde3eb, #212c3a);
-  --line-strong: light-dark(#b9c3d0, #3a4759);
-  --text: light-dark(#121a26, #e8edf4);
-  --muted: light-dark(#536175, #94a2b7);
-  --accent: light-dark(#1d5bc9, #6ba1ff);
-  --accent-solid: light-dark(#1d5bc9, #2f6fe4);
-  --accent-hover: light-dark(#174aa6, #4280ee);
-  --accent-soft: light-dark(#e4edfc, #162740);
-  --good: light-dark(#0a6f53, #3cc79c);
-  --bad: light-dark(#bb2637, #f5727d);
-  --warn: light-dark(#8a5300, #e8b352);
-  --up: light-dark(#0a7a5b, #2ebd94);
-  --down: light-dark(#c42b3c, #f0616d);
-  --up-solid: light-dark(#0a7a5b, #14805f);
-  --down-solid: light-dark(#c42b3c, #c93445);
-  --up-soft: light-dark(#e0f3ec, #10291f);
-  --down-soft: light-dark(#fbe7e9, #321a20);
-  --warn-soft: light-dark(#fbf0dc, #2c2415);
+  --page: light-dark(#f3f4f6, #0b0e11);
+  /* Sidebar, header and side areas: between the page and the panels. */
+  --chrome: light-dark(#ffffff, #121417);
+  --surface: light-dark(#ffffff, #181b20);
+  --raised: light-dark(#f6f7f8, #1f2329);
+  --hover: light-dark(#eceef1, #282d35);
+  --line: light-dark(#e1e4e8, #262a31);
+  --line-strong: light-dark(#bcc2cb, #414853);
+  --text: light-dark(#121417, #f5f7fa);
+  --muted: light-dark(#5a6370, #98a1ae);
+  --accent: light-dark(#955600, #f7a600);
+  --accent-solid: light-dark(#f7a600, #f7a600);
+  /* Text on the three solid colours. White would be hard to read on them. */
+  --on-solid: #14100a;
+  --accent-hover: light-dark(#ff9900, #ffb629);
+  --accent-soft: light-dark(#fff1d6, #2d2412);
+  --good: light-dark(#00704f, #2ad19c);
+  --bad: light-dark(#bd2236, #ff6b7e);
+  --warn: light-dark(#6f5c00, #f0d060);
+  --up: light-dark(#007a56, #00c087);
+  --down: light-dark(#c9283d, #f6465d);
+  --up-solid: light-dark(#00c087, #00c087);
+  --down-solid: light-dark(#f6465d, #f6465d);
+  --up-soft: light-dark(#dcf5ec, #0f2a22);
+  --down-soft: light-dark(#fde8eb, #33191f);
+  --warn-soft: light-dark(#faf3d3, #2b2714);
   /* Series, in a fixed order. features/market/Chart.tsx repeats them. */
   --series-1: light-dark(#2463d1, #4c8dff);
   --series-2: light-dark(#c2620c, #d4772a);
@@ -32,7 +36,7 @@
   --shadow: 0 12px 32px light-dark(rgb(18 26 38 / 0.16), rgb(0 0 0 / 0.55));
   --sans: "IBM Plex Sans Variable", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
-  --radius: 6px;
+  --radius: 8px;
   --gap: 0.75rem;
   --control: 2.125rem;
   --sidebar: 14.5rem;

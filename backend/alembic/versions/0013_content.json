@@ -1,0 +1,962 @@
+[
+ {
+  "category": "crypto",
+  "level": "beginner",
+  "minutes": 3,
+  "title": "What a blockchain records",
+  "summary": "A shared ledger, blocks and why old entries are hard to change.",
+  "transcript": "A blockchain is a ledger, a list of transfers, that many computers keep at the same time. No bank owns the master copy: every participant can check the whole history.\n\nNew transfers are grouped into blocks. Each block carries a fingerprint, called a hash, of the block before it. Changing an old transfer changes its hash, and breaks every block that follows.\n\nTo add a block, the network needs a rule that everyone accepts. Bitcoin uses proof of work: computers spend energy to win the right to write. Ethereum uses proof of stake: validators lock coins, and lose some if they cheat.\n\nA blockchain proves that a transfer was recorded. It does not prove that the asset behind it is worth anything.",
+  "takeaways": [
+   "Many computers keep the same ledger",
+   "Each block is tied to the previous one by its hash",
+   "Recorded does not mean valuable"
+  ],
+  "questions": [
+   {
+    "question": "What links a block to the one before it?",
+    "options": [
+     "A password",
+     "The hash of the previous block",
+     "The name of the owner",
+     "The price of the coin"
+    ],
+    "correct_option": 1,
+    "explanation": "Each block contains the fingerprint of the block before it."
+   },
+   {
+    "question": "What do validators risk in proof of stake?",
+    "options": [
+     "Their electricity bill only",
+     "Nothing",
+     "Part of the coins they locked",
+     "Their bank account"
+    ],
+    "correct_option": 2,
+    "explanation": "Validators who cheat can lose a part of their stake."
+   },
+   {
+    "question": "What does a blockchain prove?",
+    "options": [
+     "That an asset is a good investment",
+     "That a transfer was recorded",
+     "That the owner is honest",
+     "That the price will rise"
+    ],
+    "correct_option": 1,
+    "explanation": "It records transfers. It says nothing about value."
+   }
+  ]
+ },
+ {
+  "category": "crypto",
+  "level": "beginner",
+  "minutes": 3,
+  "title": "Coins, tokens and stablecoins",
+  "summary": "Three words that are often mixed up, and what each one depends on.",
+  "transcript": "A coin, such as bitcoin or ether, belongs to its own blockchain and pays for its use. A token is created on an existing blockchain by a program.\n\nA stablecoin is a token that aims to stay at one dollar. Some hold cash and short government bonds as a reserve. Others hold crypto assets, or rely on an algorithm.\n\nThe promise of one dollar is only as good as the reserve and the right to exchange the token for it. In May 2022 the algorithmic stablecoin TerraUSD lost its peg and almost all its value within days.\n\nBefore using a token, ask who issued it, what stands behind it, and who can create more of it.",
+  "takeaways": [
+   "A coin has its own chain, a token uses another one",
+   "A stablecoin depends on its reserve",
+   "Ask who can create more units"
+  ],
+  "questions": [
+   {
+    "question": "What is a token?",
+    "options": [
+     "A coin with its own blockchain",
+     "A unit created by a program on an existing blockchain",
+     "A paper certificate",
+     "A bank deposit"
+    ],
+    "correct_option": 1,
+    "explanation": "Tokens live on a blockchain that already exists."
+   },
+   {
+    "question": "What supports a stablecoin backed by a reserve?",
+    "options": [
+     "A football club",
+     "Cash and short bonds that can be exchanged for it",
+     "The number of its users",
+     "Its logo"
+    ],
+    "correct_option": 1,
+    "explanation": "The reserve, and the right to redeem, hold the price near one dollar."
+   },
+   {
+    "question": "What happened to TerraUSD in May 2022?",
+    "options": [
+     "It became a bank",
+     "It doubled",
+     "It lost its peg and almost all its value",
+     "Nothing"
+    ],
+    "correct_option": 2,
+    "explanation": "It had no solid reserve, and confidence disappeared in days."
+   }
+  ]
+ },
+ {
+  "category": "crypto",
+  "level": "beginner",
+  "minutes": 4,
+  "title": "Wallets and private keys",
+  "summary": "Who really controls a crypto asset, and how people lose access.",
+  "transcript": "A crypto wallet does not hold coins. It holds a private key, a secret number that signs transfers. Whoever has the key controls the assets.\n\nWith a custodial account, a platform keeps the key for you. It is convenient, but you depend on that platform. With your own wallet, you depend only on yourself.\n\nMost wallets give a recovery phrase of 12 or 24 words. Anyone who reads it can take everything, and nobody can restore it if you lose it.\n\nNo real support team ever asks for a recovery phrase. A message that asks for it is a theft attempt.",
+  "takeaways": [
+   "The key controls the asset",
+   "Custody is a choice between trust and responsibility",
+   "Never share a recovery phrase"
+  ],
+  "questions": [
+   {
+    "question": "What does a wallet hold?",
+    "options": [
+     "The coins themselves",
+     "A private key",
+     "Bank notes",
+     "The blockchain"
+    ],
+    "correct_option": 1,
+    "explanation": "The coins are entries in the ledger. The key lets you move them."
+   },
+   {
+    "question": "A support agent asks for your recovery phrase. What is it?",
+    "options": [
+     "A normal check",
+     "A theft attempt",
+     "A tax rule",
+     "An update"
+    ],
+    "correct_option": 1,
+    "explanation": "Nobody legitimate needs this phrase."
+   },
+   {
+    "question": "What is the main risk of a custodial account?",
+    "options": [
+     "You depend on the platform",
+     "You must write 24 words",
+     "It uses more energy",
+     "It cannot hold bitcoin"
+    ],
+    "correct_option": 0,
+    "explanation": "If the platform fails or blocks you, you cannot use the key yourself."
+   }
+  ]
+ },
+ {
+  "category": "finance",
+  "level": "beginner",
+  "minutes": 3,
+  "title": "Risk and return",
+  "summary": "Why a higher expected gain comes with wider swings.",
+  "transcript": "The return of an investment is what it earned, as a share of what you put in. If 100 dollars become 108, the return is 8%.\n\nRisk is how far results can spread around the average. A share can gain 40% one year and lose 30% the next. A short government bond moves much less.\n\nInvestors ask to be paid for uncertainty, so riskier assets need a higher expected return. Expected is the important word: the gain is not promised.\n\nA loss needs a larger gain to recover. After a fall of 50%, you need a gain of 100% to be back where you started.",
+  "takeaways": [
+   "Return is a share of the money invested",
+   "Risk is the spread of possible results",
+   "A 50% loss needs a 100% gain"
+  ],
+  "questions": [
+   {
+    "question": "You invest $100 and end with $108. What is the return?",
+    "options": [
+     "108%",
+     "8%",
+     "0.8%",
+     "92%"
+    ],
+    "correct_option": 1,
+    "explanation": "The gain of 8 divided by the 100 invested."
+   },
+   {
+    "question": "After a fall of 50%, which gain brings you back?",
+    "options": [
+     "50%",
+     "75%",
+     "100%",
+     "150%"
+    ],
+    "correct_option": 2,
+    "explanation": "From 50 back to 100, the money must double."
+   },
+   {
+    "question": "Why do risky assets have a higher expected return?",
+    "options": [
+     "Because the gain is guaranteed",
+     "Because investors ask to be paid for uncertainty",
+     "Because they are newer",
+     "Because banks decide it"
+    ],
+    "correct_option": 1,
+    "explanation": "Without it, nobody would accept the wider swings."
+   }
+  ]
+ },
+ {
+  "category": "finance",
+  "level": "beginner",
+  "minutes": 3,
+  "title": "Inflation and interest rates",
+  "summary": "How the price of money moves every other price.",
+  "transcript": "Inflation is the general rise of prices. If prices rise by 5% and your savings earn 3%, you can buy about 2% less than before.\n\nCentral banks raise their interest rate to slow inflation: borrowing costs more, so people and companies spend less.\n\nHigher rates pull down the price of existing bonds, because new bonds pay more. They often weigh on shares too, since future profits are worth less today.\n\nThe real rate is the interest rate minus inflation. It tells you whether money truly grows.",
+  "takeaways": [
+   "Real rate = interest rate minus inflation",
+   "Rates up, existing bonds down",
+   "Central banks use rates to slow prices"
+  ],
+  "questions": [
+   {
+    "question": "Savings earn 3% and inflation is 5%. What is the real rate, about?",
+    "options": [
+     "8%",
+     "2%",
+     "-2%",
+     "15%"
+    ],
+    "correct_option": 2,
+    "explanation": "3 minus 5 is -2: the money buys less."
+   },
+   {
+    "question": "Rates rise. What happens to existing bonds?",
+    "options": [
+     "Their price falls",
+     "Their price rises",
+     "Their coupon rises",
+     "Nothing"
+    ],
+    "correct_option": 0,
+    "explanation": "New bonds pay more, so old ones are worth less."
+   },
+   {
+    "question": "Why does a central bank raise its rate?",
+    "options": [
+     "To make shares rise",
+     "To slow inflation",
+     "To print money",
+     "To pay its staff"
+    ],
+    "correct_option": 1,
+    "explanation": "Costlier credit reduces spending."
+   }
+  ]
+ },
+ {
+  "category": "trading",
+  "level": "beginner",
+  "minutes": 4,
+  "title": "Market, limit and protective orders",
+  "summary": "Four orders, and the question each one answers.",
+  "transcript": "A market order says: trade now, at the best price available. You are sure to trade, but not of the exact price.\n\nA limit order says: trade only at my price or better. You are sure of the price, but the trade may never happen.\n\nA stop-loss sells when the price falls to a level you chose. A take-profit sells when it rises to a level you chose. Together they set the end of a trade before it starts.\n\nIn this simulator, choose Limit or Market on the Trading page, then set the stop-loss and take-profit of a position from the Portfolio page.",
+  "takeaways": [
+   "Market: certain trade, uncertain price",
+   "Limit: certain price, uncertain trade",
+   "Decide the exit before the entry"
+  ],
+  "questions": [
+   {
+    "question": "You want to buy only at $50 or less. Which order?",
+    "options": [
+     "Market",
+     "Limit",
+     "Take-profit",
+     "None"
+    ],
+    "correct_option": 1,
+    "explanation": "A limit order never pays more than your price."
+   },
+   {
+    "question": "What is uncertain with a market order?",
+    "options": [
+     "Whether it trades",
+     "The exact price",
+     "The symbol",
+     "The side"
+    ],
+    "correct_option": 1,
+    "explanation": "It trades at once, at the price of the moment."
+   },
+   {
+    "question": "When does a take-profit sell?",
+    "options": [
+     "When the price rises to your level",
+     "When the price falls to your level",
+     "Every evening",
+     "When you sign out"
+    ],
+    "correct_option": 0,
+    "explanation": "It closes a winning position at the level you chose."
+   }
+  ]
+ },
+ {
+  "category": "trading",
+  "level": "beginner",
+  "minutes": 3,
+  "title": "Reading an order book",
+  "summary": "Bids, asks, spread and depth, line by line.",
+  "transcript": "An order book lists the limit orders that wait. Bids, in green, are buyers. Asks, in red, are sellers.\n\nThe best bid is the highest price a buyer offers. The best ask is the lowest price a seller accepts. The gap between them is the spread.\n\nDepth is the quantity that waits at each price. A large market order can eat several levels, and its average price gets worse. This is slippage.\n\nThe book shows intentions, not promises: orders can be cancelled in an instant. In this simulator, the book is calculated from the replayed price, and it is marked as simulated.",
+  "takeaways": [
+   "Spread = best ask minus best bid",
+   "Thin books cause slippage",
+   "Waiting orders can disappear"
+  ],
+  "questions": [
+   {
+    "question": "Best bid $99.90, best ask $100.10. What is the spread?",
+    "options": [
+     "$0.10",
+     "$0.20",
+     "$100",
+     "$200"
+    ],
+    "correct_option": 1,
+    "explanation": "100.10 minus 99.90."
+   },
+   {
+    "question": "What causes slippage?",
+    "options": [
+     "An order larger than the first level",
+     "A slow keyboard",
+     "A limit order",
+     "A dividend"
+    ],
+    "correct_option": 0,
+    "explanation": "It uses the next, less favourable prices."
+   },
+   {
+    "question": "What do bids represent?",
+    "options": [
+     "Sellers",
+     "Buyers",
+     "Past trades",
+     "Fees"
+    ],
+    "correct_option": 1,
+    "explanation": "Bids are the prices buyers offer."
+   }
+  ]
+ },
+ {
+  "category": "trading",
+  "level": "intermediate",
+  "minutes": 4,
+  "title": "Leverage, cross and isolated margin",
+  "summary": "Why borrowed money makes small moves large.",
+  "transcript": "With leverage, you control a position larger than your money. At 10 times, a move of 1% changes your capital by 10%. A move of 10% against you takes all of it.\n\nThe money you set aside as a guarantee is the margin. When it no longer covers the loss, the platform closes the position. This is a liquidation.\n\nWith isolated margin, only the amount given to that position can be lost. With cross margin, the whole account supports the position: it lasts longer, but it can empty the account.\n\nThis simulator has no leverage: you can only buy with the cash you have. That is the right place to learn before any borrowed money.",
+  "takeaways": [
+   "10x leverage turns 1% into 10%",
+   "Isolated: the loss stops at one position",
+   "Cross: the whole account is at stake"
+  ],
+  "questions": [
+   {
+    "question": "At 10x leverage, a move of 2% changes your capital by about:",
+    "options": [
+     "2%",
+     "5%",
+     "20%",
+     "200%"
+    ],
+    "correct_option": 2,
+    "explanation": "2% multiplied by 10."
+   },
+   {
+    "question": "Which margin limits the loss to one position?",
+    "options": [
+     "Cross",
+     "Isolated",
+     "Both",
+     "Neither"
+    ],
+    "correct_option": 1,
+    "explanation": "Isolated margin only uses the amount given to that position."
+   },
+   {
+    "question": "What is a liquidation?",
+    "options": [
+     "A dividend",
+     "The platform closes a position whose margin is used up",
+     "A tax",
+     "A limit order"
+    ],
+    "correct_option": 1,
+    "explanation": "It happens when the guarantee no longer covers the loss."
+   }
+  ]
+ },
+ {
+  "category": "technical",
+  "level": "beginner",
+  "minutes": 3,
+  "title": "How to read a candle",
+  "summary": "Open, high, low and close in a single shape.",
+  "transcript": "A candle sums up a period, for example a day, with four prices: open, high, low and close.\n\nThe body goes from the open to the close. Green means that the close was higher than the open. Red means the opposite. The thin lines, the wicks, reach the highest and lowest prices.\n\nA long upper wick says that buyers pushed the price up, but could not hold it there. A small body between two long wicks shows hesitation.\n\nOne candle proves nothing. It describes what happened, not what comes next.",
+  "takeaways": [
+   "Four prices in one shape",
+   "Wicks show prices that were rejected",
+   "A candle describes, it does not predict"
+  ],
+  "questions": [
+   {
+    "question": "What does the body of a candle show?",
+    "options": [
+     "High and low",
+     "Open and close",
+     "Volume",
+     "Spread"
+    ],
+    "correct_option": 1,
+    "explanation": "The wicks show the high and the low."
+   },
+   {
+    "question": "A green candle means that:",
+    "options": [
+     "The close was above the open",
+     "The close was below the open",
+     "The volume rose",
+     "The market was closed"
+    ],
+    "correct_option": 0,
+    "explanation": "The price rose during the period."
+   },
+   {
+    "question": "What does a long upper wick suggest?",
+    "options": [
+     "A holiday",
+     "Buyers could not hold the higher price",
+     "No trade took place",
+     "The price must rise tomorrow"
+    ],
+    "correct_option": 1,
+    "explanation": "The price went up, then came back."
+   }
+  ]
+ },
+ {
+  "category": "technical",
+  "level": "intermediate",
+  "minutes": 3,
+  "title": "Trends and moving averages",
+  "summary": "Smoothing noise, and the delay that comes with it.",
+  "transcript": "A moving average is the mean of the last closing prices. The 20-day average follows the price closely, the 200-day average shows the long trend.\n\nWhen the price stays above a rising average, the trend is up. When a short average crosses above a long one, traders speak of a golden cross.\n\nAn average looks backward, so its signal always comes late. In a market without direction, crossings give many false signals, and each one costs fees.\n\nTest it yourself: open Strategy tests and compare a moving average strategy with simply holding the asset.",
+  "takeaways": [
+   "Averages smooth noise",
+   "Every signal comes late",
+   "Without a trend, crossings mislead"
+  ],
+  "questions": [
+   {
+    "question": "Which average reacts fastest?",
+    "options": [
+     "200 days",
+     "50 days",
+     "20 days",
+     "They are equal"
+    ],
+    "correct_option": 2,
+    "explanation": "Fewer days mean less smoothing and less delay."
+   },
+   {
+    "question": "When do crossings mislead most?",
+    "options": [
+     "In a strong trend",
+     "In a market without direction",
+     "On Mondays",
+     "Never"
+    ],
+    "correct_option": 1,
+    "explanation": "The price keeps crossing the average back and forth."
+   },
+   {
+    "question": "What is a golden cross?",
+    "options": [
+     "A short average rising above a long one",
+     "A price of gold",
+     "A stop-loss",
+     "Two equal candles"
+    ],
+    "correct_option": 0,
+    "explanation": "Many traders read it as the start of a rise."
+   }
+  ]
+ },
+ {
+  "category": "technical",
+  "level": "intermediate",
+  "minutes": 3,
+  "title": "RSI and momentum",
+  "summary": "What overbought means, and what it does not mean.",
+  "transcript": "The RSI compares recent gains with recent losses, on a scale from 0 to 100. It usually looks at 14 days.\n\nAbove 70, an asset is called overbought. Below 30, it is called oversold. The words describe a fast move, not a mistake of the market.\n\nIn a strong rise, the RSI can stay above 70 for weeks. Selling only because of it means leaving a good trend early.\n\nUse it with other information: the trend, the news and the size of your position.",
+  "takeaways": [
+   "RSI runs from 0 to 100",
+   "Above 70 is fast, not wrong",
+   "Never use one indicator alone"
+  ],
+  "questions": [
+   {
+    "question": "What does an RSI above 70 show?",
+    "options": [
+     "Recent gains were strong",
+     "The price must fall",
+     "The company is bankrupt",
+     "Low volume"
+    ],
+    "correct_option": 0,
+    "explanation": "It measures the speed of the recent rise."
+   },
+   {
+    "question": "In a strong rise, the RSI can:",
+    "options": [
+     "Go above 100",
+     "Stay above 70 for weeks",
+     "Only fall",
+     "Disappear"
+    ],
+    "correct_option": 1,
+    "explanation": "That is why it is not a sell signal by itself."
+   },
+   {
+    "question": "Which level is called oversold?",
+    "options": [
+     "Below 30",
+     "Above 70",
+     "50",
+     "Exactly 0"
+    ],
+    "correct_option": 0,
+    "explanation": "30 is the usual level."
+   }
+  ]
+ },
+ {
+  "category": "risk",
+  "level": "beginner",
+  "minutes": 3,
+  "title": "Position size: the 1% rule",
+  "summary": "How much to buy, starting from what you can lose.",
+  "transcript": "Before asking how much you can win, ask how much you accept to lose. Many traders risk at most 1% of their capital on one trade.\n\nThe size follows from the stop-loss. Capital 10,000 dollars, risk 1%, so 100 dollars. If you buy at 50 with a stop at 45, you risk 5 per share: buy 20 shares.\n\nWith this rule, ten losses in a row cost about 10%. With 10% at risk each time, ten losses take away about 65%.\n\nA gap at the opening can jump over a stop, so the real loss may be larger than planned.",
+  "takeaways": [
+   "Size = money at risk / distance to the stop",
+   "Small risks survive bad series",
+   "A stop can be jumped over"
+  ],
+  "questions": [
+   {
+    "question": "Capital $10,000, risk 1%, entry $50, stop $45. How many shares?",
+    "options": [
+     "2",
+     "20",
+     "100",
+     "200"
+    ],
+    "correct_option": 1,
+    "explanation": "$100 at risk divided by $5 per share."
+   },
+   {
+    "question": "What decides the size of a position?",
+    "options": [
+     "The number of news articles",
+     "The money you accept to lose and the distance to the stop",
+     "The colour of the candle",
+     "The time of day"
+    ],
+    "correct_option": 1,
+    "explanation": "The two together give the quantity."
+   },
+   {
+    "question": "Why can the loss be larger than planned?",
+    "options": [
+     "The price can jump over the stop",
+     "The stop is illegal",
+     "Fees are zero",
+     "Shares are rounded"
+    ],
+    "correct_option": 0,
+    "explanation": "The sale happens at the next available price."
+   }
+  ]
+ },
+ {
+  "category": "risk",
+  "level": "beginner",
+  "minutes": 3,
+  "title": "Protect your account",
+  "summary": "Passwords, second factor and the usual traps.",
+  "transcript": "Most thefts do not break any code. They convince someone to open the door: a false email, a false site, a false friend.\n\nUse a long and unique password for each service, kept in a password manager. Turn on a second factor, with an application rather than an SMS, which can be diverted.\n\nBefore typing a password, read the address of the site. Urgency is a warning: your account will be blocked in one hour is written to stop you from thinking.\n\nNobody can guarantee a gain. A promise of 5% a day is a fraud, whoever sends it.",
+  "takeaways": [
+   "One unique password per service",
+   "Prefer an application for the second factor",
+   "Urgency and guaranteed gains are warnings"
+  ],
+  "questions": [
+   {
+    "question": "Which second factor is safest here?",
+    "options": [
+     "None",
+     "SMS",
+     "An authentication application",
+     "Your birthday"
+    ],
+    "correct_option": 2,
+    "explanation": "An SMS can be diverted by someone who takes over your number."
+   },
+   {
+    "question": "A message promises 5% a day, guaranteed. What is it?",
+    "options": [
+     "A good offer",
+     "A fraud",
+     "A bond",
+     "An index fund"
+    ],
+    "correct_option": 1,
+    "explanation": "No real investment guarantees such a gain."
+   },
+   {
+    "question": "Why do false messages sound urgent?",
+    "options": [
+     "To stop you from thinking",
+     "To save time",
+     "Because of the law",
+     "By accident"
+    ],
+    "correct_option": 0,
+    "explanation": "Pressure makes people skip their checks."
+   }
+  ]
+ },
+ {
+  "category": "risk",
+  "level": "intermediate",
+  "minutes": 3,
+  "title": "Diversification and correlation",
+  "summary": "Ten assets that move together count as one.",
+  "transcript": "Diversification means owning assets that do not all fall at the same time. It is one of the few ways to reduce risk without giving up all of the expected return.\n\nCorrelation runs from -1 to 1. At 1, two assets move together. At 0, there is no link. Below 0, one tends to rise when the other falls.\n\nTen technology shares are still one bet, because they share the same causes. Shares, bonds and gold react to different things.\n\nIn a crisis, correlations often rise together. Look at your real numbers on the Portfolio risk page.",
+  "takeaways": [
+   "Count causes, not names",
+   "Correlation runs from -1 to 1",
+   "Crises push correlations up"
+  ],
+  "questions": [
+   {
+    "question": "Two assets have a correlation of 1. They:",
+    "options": [
+     "Move together",
+     "Move in opposite ways",
+     "Are not linked",
+     "Never move"
+    ],
+    "correct_option": 0,
+    "explanation": "Holding both does not reduce the risk."
+   },
+   {
+    "question": "Which mix is the most diversified?",
+    "options": [
+     "Ten technology shares",
+     "Shares, bonds and gold",
+     "Two banks",
+     "One share"
+    ],
+    "correct_option": 1,
+    "explanation": "They react to different causes."
+   },
+   {
+    "question": "What often happens to correlations in a crisis?",
+    "options": [
+     "They fall to -1",
+     "They rise",
+     "They stop existing",
+     "Nothing"
+    ],
+    "correct_option": 1,
+    "explanation": "Investors sell many assets at once."
+   }
+  ]
+ },
+ {
+  "category": "ai",
+  "level": "intermediate",
+  "minutes": 4,
+  "title": "What a trading model can predict",
+  "summary": "Probabilities, honest tests and overfitting.",
+  "transcript": "A model looks for patterns in past data and gives a probability, not a certainty. 55% chance of a rise also means 45% chance of a fall.\n\nA model that learned the past by heart looks brilliant on old data and fails on new data. This is overfitting. The only fair test uses days that the model has never seen.\n\nAlways compare with a simple answer. On the real prices of this platform, the trend model is right 52.8% of the time, while always giving the same answer is right 56.6% of the time.\n\nThis result is normal, and showing it is part of the work: markets already contain most of the public information.",
+  "takeaways": [
+   "A prediction is a probability",
+   "Test on unseen days",
+   "Compare with a simple answer"
+  ],
+  "questions": [
+   {
+    "question": "What is overfitting?",
+    "options": [
+     "Learning the past by heart",
+     "Using too little electricity",
+     "Buying too many shares",
+     "A type of order"
+    ],
+    "correct_option": 0,
+    "explanation": "The model remembers noise that will not come back."
+   },
+   {
+    "question": "Which test is fair?",
+    "options": [
+     "The days used for training",
+     "Days the model has never seen",
+     "The best day",
+     "A random guess"
+    ],
+    "correct_option": 1,
+    "explanation": "Only unseen data shows what it can really do."
+   },
+   {
+    "question": "A model gives 55% for a rise. The probability of no rise is:",
+    "options": [
+     "0%",
+     "45%",
+     "55%",
+     "100%"
+    ],
+    "correct_option": 1,
+    "explanation": "The two add up to 100%."
+   }
+  ]
+ },
+ {
+  "category": "ai",
+  "level": "advanced",
+  "minutes": 4,
+  "title": "Automated trading with guardrails",
+  "summary": "What to decide before a program sends orders.",
+  "transcript": "An automated strategy follows rules without tiredness or fear. It also follows a bad rule a thousand times without asking a question.\n\nSet limits outside the strategy: a maximum size per position, a maximum loss per day, and a button that stops everything.\n\nKeep a journal. For each order, record what the program saw, what it decided and why. Without it, you cannot tell bad luck from a bad rule.\n\nThe Trading agent of this platform works this way: its own portfolio, your limits, and a journal that explains each decision.",
+  "takeaways": [
+   "Limits live outside the strategy",
+   "Always have a stop button",
+   "Record the reason of every order"
+  ],
+  "questions": [
+   {
+    "question": "Where should risk limits be?",
+    "options": [
+     "Inside the strategy only",
+     "Outside the strategy",
+     "Nowhere",
+     "In the news"
+    ],
+    "correct_option": 1,
+    "explanation": "A faulty strategy must not be able to change its own limits."
+   },
+   {
+    "question": "Why keep a journal?",
+    "options": [
+     "To tell bad luck from a bad rule",
+     "To trade faster",
+     "For decoration",
+     "To avoid fees"
+    ],
+    "correct_option": 0,
+    "explanation": "It shows what the program saw and why it acted."
+   },
+   {
+    "question": "What does an automated strategy not do by itself?",
+    "options": [
+     "Follow rules",
+     "Question a bad rule",
+     "Work at night",
+     "Repeat an action"
+    ],
+    "correct_option": 1,
+    "explanation": "It applies the rule, good or bad."
+   }
+  ]
+ },
+ {
+  "category": "derivatives",
+  "level": "intermediate",
+  "minutes": 4,
+  "title": "Calls and puts",
+  "summary": "The right, not the obligation, to buy or sell.",
+  "transcript": "An option gives a right until a date, at a price fixed today, the strike. A call is the right to buy. A put is the right to sell.\n\nThe buyer pays a premium, and can lose only that premium. The seller receives it, and may face a much larger loss.\n\nExample: you own a share at 100 and buy a put with a strike of 90 for 2. If the share falls to 60, you can still sell at 90. The put worked like an insurance.\n\nOptions lose value as time passes, even when the price does not move. This simulator does not trade options.",
+  "takeaways": [
+   "Call: right to buy. Put: right to sell",
+   "The buyer risks the premium",
+   "Time works against the buyer"
+  ],
+  "questions": [
+   {
+    "question": "What does a put give?",
+    "options": [
+     "The right to buy",
+     "The right to sell",
+     "A dividend",
+     "A loan"
+    ],
+    "correct_option": 1,
+    "explanation": "A put protects against a fall."
+   },
+   {
+    "question": "What can the buyer of an option lose?",
+    "options": [
+     "The premium",
+     "Everything they own",
+     "Nothing",
+     "Twice the strike"
+    ],
+    "correct_option": 0,
+    "explanation": "The buyer never has to use the right."
+   },
+   {
+    "question": "The price does not move for a month. The option:",
+    "options": [
+     "Gains value",
+     "Loses value",
+     "Becomes a share",
+     "Pays interest"
+    ],
+    "correct_option": 1,
+    "explanation": "There is less time left for a favourable move."
+   }
+  ]
+ },
+ {
+  "category": "derivatives",
+  "level": "advanced",
+  "minutes": 4,
+  "title": "Futures and hedging",
+  "summary": "Fix a price today for a trade later.",
+  "transcript": "A future is a contract to buy or sell later, at a price fixed today. Unlike an option, both sides must respect it.\n\nA producer of wheat can sell futures now, and know the price of the harvest. This is a hedge: it removes a risk that already exists.\n\nA speculator takes the other side without any wheat, and accepts the risk for a possible gain. The market needs both.\n\nPerpetual futures, common in crypto, have no end date. A regular payment between the two sides, the funding, keeps their price near the spot price.",
+  "takeaways": [
+   "Both sides must respect a future",
+   "A hedge removes an existing risk",
+   "Funding keeps perpetuals near the spot price"
+  ],
+  "questions": [
+   {
+    "question": "How does a future differ from an option?",
+    "options": [
+     "Both sides are obliged",
+     "Nobody is obliged",
+     "It is free",
+     "It has no price"
+    ],
+    "correct_option": 0,
+    "explanation": "An option is a right, a future is a commitment."
+   },
+   {
+    "question": "Why does a farmer sell futures?",
+    "options": [
+     "To speculate",
+     "To fix the price of the harvest",
+     "To avoid work",
+     "To buy land"
+    ],
+    "correct_option": 1,
+    "explanation": "It removes the risk of a fall before the harvest."
+   },
+   {
+    "question": "What keeps a perpetual future near the spot price?",
+    "options": [
+     "The funding payment",
+     "The farmer",
+     "The dividend",
+     "The weather"
+    ],
+    "correct_option": 0,
+    "explanation": "One side regularly pays the other."
+   }
+  ]
+ },
+ {
+  "category": "defi",
+  "level": "intermediate",
+  "minutes": 3,
+  "title": "Smart contracts and DeFi",
+  "summary": "Financial services run by programs.",
+  "transcript": "A smart contract is a program stored on a blockchain. It runs exactly as written, when its conditions are met.\n\nDecentralised finance, or DeFi, uses these programs to lend, borrow and exchange assets without a bank in the middle.\n\nThere is no bank, but there is still risk: an error in the code, a false price sent to the contract, or a token that loses its value.\n\nHigh yields need an explanation. If you cannot say who pays the interest, you may be the one who pays.",
+  "takeaways": [
+   "The code runs as written, errors included",
+   "No bank does not mean no risk",
+   "Ask who pays the yield"
+  ],
+  "questions": [
+   {
+    "question": "What is a smart contract?",
+    "options": [
+     "A paper contract",
+     "A program on a blockchain",
+     "A bank account",
+     "A tax form"
+    ],
+    "correct_option": 1,
+    "explanation": "It runs when its conditions are met."
+   },
+   {
+    "question": "Which risk does DeFi keep?",
+    "options": [
+     "Errors in the code",
+     "Bank opening hours",
+     "Paper cuts",
+     "None"
+    ],
+    "correct_option": 0,
+    "explanation": "A mistake in a program can empty it."
+   },
+   {
+    "question": "A yield is very high. First question?",
+    "options": [
+     "Who pays it?",
+     "How fast can I join?",
+     "Which logo?",
+     "Which colour?"
+    ],
+    "correct_option": 0,
+    "explanation": "Without a clear source, the yield will not last."
+   }
+  ]
+ },
+ {
+  "category": "defi",
+  "level": "intermediate",
+  "minutes": 3,
+  "title": "Tokenised real-world assets",
+  "summary": "Bonds, property and gold as tokens.",
+  "transcript": "Tokenisation represents a real asset, such as a bond, a building or gold, by a token on a blockchain.\n\nIt can make small amounts possible and settle trades faster. A share of a building can move from one owner to another in minutes.\n\nThe token is only a claim. The law, the custodian and the audit decide whether you can really obtain the asset.\n\nBefore buying, read three things: who holds the asset, who checks it, and in which country you could go to court.",
+  "takeaways": [
+   "The token is a claim, not the asset",
+   "Law and custody make its value",
+   "Look for an independent audit"
+  ],
+  "questions": [
+   {
+    "question": "What is a tokenised bond?",
+    "options": [
+     "A token that represents a bond",
+     "A bond made of metal",
+     "A game",
+     "A stablecoin"
+    ],
+    "correct_option": 0,
+    "explanation": "The real bond stays with a custodian."
+   },
+   {
+    "question": "What gives the token its value?",
+    "options": [
+     "The colour of the site",
+     "The legal right to the asset",
+     "The speed of the network",
+     "Its age"
+    ],
+    "correct_option": 1,
+    "explanation": "Without that right, it is only a number."
+   },
+   {
+    "question": "One real advantage of tokenisation is:",
+    "options": [
+     "No risk",
+     "Smaller amounts and faster settlement",
+     "Guaranteed gains",
+     "No law applies"
+    ],
+    "correct_option": 1,
+    "explanation": "It makes splitting and transferring easier."
+   }
+  ]
+ }
+]

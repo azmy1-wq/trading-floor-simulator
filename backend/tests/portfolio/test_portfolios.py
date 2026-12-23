@@ -1,7 +1,11 @@
 from collections.abc import Callable
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 
+from app.modules.market.models import LatestQuote
 from tests.market.fake_sources import FakeSources
 
 SignUp = Callable[..., dict[str, str]]
@@ -52,3 +56,31 @@ def test_two_users_keep_different_dashboards(client: TestClient, sign_up: SignUp
     assert client.get(url, headers=first).json() == {"panels": ["risk", "value"]}
     assert client.get(url, headers=second).json() == {"panels": ["news"]}
     assert client.put(url, json={"panels": ["<b>"]}, headers=first).status_code == 422
+
+
+def test_a_deposit_is_not_a_gain(
+    client: TestClient, session: Session, sign_up: SignUp, market: FakeSources
+) -> None:
+    session.execute(update(LatestQuote).values(is_trading=True))
+    session.commit()
+    user = sign_up("sami")
+    url = f"{URL}/{client.post(URL, json={'name': 'Main'}, headers=user).json()['id']}"
+    order = {"symbol": "AAPL", "side": "buy", "quantity": "5", "idempotency_key": str(uuid4())}
+    client.post(f"{url}/orders", json=order, headers=user)
+    before = client.get(url, headers=user).json()
+    past = client.get(f"{url}/performance", headers=user).json()
+    assert client.post(f"{url}/deposits", json={"amount": 5000}, headers=user).status_code == 204
+    after = client.get(url, headers=user).json()
+    assert after["cash"] == before["cash"] + 5000
+    assert (after["total_pnl"], after["day_pnl"]) == (before["total_pnl"], before["day_pnl"])
+    values = client.get(f"{url}/performance", headers=user).json()
+    assert [point["value"] - 5000 for point in values] == [point["value"] for point in past]
+    kinds = [
+        event["kind"] for event in client.get("/api/v1/activity", headers=user).json()["events"]
+    ]
+    assert sorted(kinds) == ["deposit", "opened", "trade"]
+    # The capital has a maximum, and the portfolios of other users stay closed.
+    assert client.post(f"{url}/deposits", json={"amount": 10**6}, headers=user).status_code == 422
+    assert client.post(f"{url}/deposits", json={"amount": -5}, headers=user).status_code == 422
+    other = sign_up("leila")
+    assert client.post(f"{url}/deposits", json={"amount": 5}, headers=other).status_code == 404

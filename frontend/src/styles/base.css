@@ -47,7 +47,7 @@ form.inline .field { width: auto; }
 input, select, textarea, button { font: inherit; border-radius: var(--radius); }
 input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea {
   min-height: var(--control); padding: 0.35rem 0.65rem; color: var(--text);
-  background: light-dark(#fff, #0c131c); border: 1px solid var(--line-strong);
+  background: light-dark(#fff, #121417); border: 1px solid var(--line-strong);
 }
 input:not([type="checkbox"], [type="radio"], [type="range"]):hover, select:hover, textarea:hover { border-color: var(--muted); }
 input::placeholder { color: var(--muted); }
@@ -59,7 +59,7 @@ legend { padding: 0 0.4rem; font-weight: 600; }
 button, .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
   min-height: var(--control); padding: 0.3rem 0.95rem; font-weight: 600; line-height: 1.2; white-space: nowrap;
-  color: #fff; background: var(--accent-solid); border: 1px solid transparent; border-radius: var(--radius);
+  color: var(--on-solid); background: var(--accent-solid); border: 1px solid transparent; border-radius: var(--radius);
   cursor: pointer; text-decoration: none;
 }
 button:hover:not(:disabled), .button:hover { background: var(--accent-hover); }
@@ -72,6 +72,7 @@ button.danger { background: var(--down-solid); }
 button.buy, .button.buy { background: var(--up-solid); }
 button.sell, .button.sell { background: var(--down-solid); }
 button.buy:hover:not(:disabled), button.sell:hover:not(:disabled), button.danger:hover:not(:disabled), .button.buy:hover, .button.sell:hover { filter: brightness(1.12); }
+.pill { border-radius: 99px; }
 button.icon { width: var(--control); padding: 0; }
 button.link { min-height: 0; padding: 0; color: var(--accent); background: none; border: 0; font-weight: 500; }
 button.link:hover:not(:disabled) { background: none; text-decoration: underline; }
@@ -171,7 +172,7 @@ summary { cursor: pointer; color: var(--accent); font-weight: 500; }
 
 /* Dialogs */
 dialog { width: min(30rem, calc(100vw - 2rem)); padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow); }
-dialog::backdrop { background: rgb(5 9 15 / 0.62); }
+dialog::backdrop { background: rgb(0 0 0 / 0.66); }
 dialog > div { padding: 1.25rem; }
 dialog h2 { margin: 0 0 0.75rem; font-size: 1.2rem; }
 dialog .actions { justify-content: flex-end; margin: 1.25rem 0 0; }

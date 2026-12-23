@@ -1,0 +1,38 @@
+/* The assistant: a panel over the page, or beside it. */
+.assistant { position: fixed; inset: 0 0 0 auto; z-index: 35; display: flex; flex-direction: column; width: min(25rem, 100vw); background: var(--chrome); border-left: 1px solid var(--line-strong); box-shadow: var(--shadow); }
+.assistant > header { display: flex; align-items: center; gap: 0.25rem; min-height: var(--header); padding: 0.4rem 0.6rem 0.4rem 1rem; border-bottom: 1px solid var(--line); }
+.assistant > header > svg { flex: none; margin-right: 0.4rem; color: var(--accent); }
+.assistant > header > div { flex: 1; }
+.assistant h2 { margin: 0; font-size: 1rem; }
+.assistant header small { display: block; color: var(--muted); }
+.assistant-dock[aria-pressed="true"] { color: var(--accent); }
+.assistant-list { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; padding: 1rem; overflow-y: auto; }
+.assistant-hello { margin: auto 0; color: var(--muted); }
+.assistant-hello strong { color: var(--text); font-size: 1.15rem; line-height: 1.35; }
+.bubble { max-width: 90%; padding: 0.55rem 0.85rem; border-radius: 14px; overflow-wrap: anywhere; }
+.bubble-user { align-self: flex-end; color: var(--on-solid); background: var(--accent-solid); border-bottom-right-radius: 4px; white-space: pre-wrap; }
+.bubble-assistant { align-self: flex-start; background: var(--raised); border-bottom-left-radius: 4px; }
+.bubble p, .bubble ul { margin: 0.4rem 0; }
+.bubble ul { padding-left: 1.1rem; }
+.bubble > :first-child { margin-top: 0; }
+.bubble > :last-child { margin-bottom: 0; }
+.bubble small { color: var(--muted); }
+.typing { display: inline-flex; gap: 4px; padding: 0.35rem 0; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.assistant-chips { display: flex; gap: 0.4rem; padding: 0.5rem 1rem; overflow-x: auto; scrollbar-width: none; }
+.assistant-chips button { flex: none; }
+.assistant > form { display: flex; align-items: end; gap: 0.5rem; margin: 0; padding: 0.6rem 1rem 1rem; }
+.assistant textarea { flex: 1; min-width: 0; resize: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .assistant { animation: slide-in 180ms ease-out; }
+  .typing i { animation: typing 1.1s infinite; }
+  .typing i:nth-child(2) { animation-delay: 0.15s; }
+  .typing i:nth-child(3) { animation-delay: 0.3s; }
+}
+@keyframes slide-in { from { transform: translateX(100%); } }
+@keyframes typing { 40% { transform: translateY(-4px); background: var(--accent); } }
+@media (min-width: 75rem) {
+  .has-assistant .shell-main { padding-right: 25rem; }
+  .has-assistant .assistant { box-shadow: none; }
+}
+@media (max-width: 75rem) { .assistant-dock { display: none; } }

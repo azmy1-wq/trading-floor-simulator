@@ -37,6 +37,7 @@ from app.modules.learning.schemas import (
 from app.modules.orders import service as orders
 from app.modules.portfolio import service as portfolios
 from app.modules.portfolio.valuation import load_prices
+from app.modules.rewards import service as rewards
 from app.modules.risk import service as risk
 from app.modules.users.models import User
 
@@ -184,6 +185,8 @@ def finish_lesson(session: Session, user: User, lesson_id: int) -> None:
     session.execute(
         insert(LessonProgress).values(user_id=user.id, lesson_id=lesson.id).on_conflict_do_nothing()
     )
+    # The day counts for the streak. The points come with the quiz.
+    rewards.record(session, user, None, lesson.id, lesson.title)
     session.commit()
 
 
@@ -213,6 +216,8 @@ def answer_quiz(session: Session, user: User, course_id: int, data: QuizAnswers)
             passed=passed,
         )
     )
+    if passed:
+        rewards.record(session, user, "course_quiz", course.id, f"Course quiz: {course.title}")
     session.commit()
     return QuizResult(score=score, passed=passed, results=results)
 

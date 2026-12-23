@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, InvalidValueError, NotFoundError
@@ -192,6 +192,44 @@ def create_portfolio(
     )
     session.commit()
     return portfolio
+
+
+def deposit(
+    session: Session, user: User, portfolio_id: int, amount: Decimal, ip: str | None
+) -> None:
+    """Add virtual cash.
+
+    A deposit is not a gain. The capital and the past values grow by the same
+    amount, as if the money had been there from the start: profits in dollars
+    stay the same, and no day shows a jump.
+    """
+    portfolio = get_portfolio(session, user, portfolio_id, lock=True)
+    if portfolio.purpose != "personal":
+        raise ConflictError("Only your own portfolios accept a deposit.")
+    largest = Decimal(str(capital_limits(session).largest))
+    if portfolio.initial_cash + amount > largest:
+        left = max(largest - portfolio.initial_cash, Decimal(0))
+        raise InvalidValueError(f"This portfolio can receive {left:,.2f} USD more at most.")
+    portfolio.initial_cash += amount
+    move_cash(session, portfolio, "deposit", amount, replay.market_time(get_clock(session)))
+    session.execute(
+        update(PortfolioSnapshot)
+        .where(PortfolioSnapshot.portfolio_id == portfolio.id)
+        .values(
+            total_value=PortfolioSnapshot.total_value + amount,
+            cash=PortfolioSnapshot.cash + amount,
+        )
+    )
+    audit.record(
+        session,
+        "portfolio.deposit",
+        "portfolio",
+        user_id=user.id,
+        entity_id=portfolio.id,
+        after={"amount": str(amount)},
+        ip=ip,
+    )
+    session.commit()
 
 
 def rename_portfolio(session: Session, user: User, portfolio_id: int, name: str) -> None:

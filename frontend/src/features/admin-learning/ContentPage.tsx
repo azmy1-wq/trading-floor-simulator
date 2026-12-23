@@ -3,7 +3,7 @@ import { Page } from "../../lib/ui";
 
 export function ContentFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Page title={title} description="What users find in Education. Changes are recorded in the audit log.">{children}</Page>
+    <Page title={title} description="What users find in Learn. Changes are recorded in the audit log.">{children}</Page>
   );
 }
 

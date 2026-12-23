@@ -200,6 +200,7 @@ export function useLearningChange<T = undefined>(method: "POST" | "PUT" = "POST"
   return useMutation({
     mutationFn: ({ path, body }: { path: string; body?: unknown }) => api<T>(path, { method, body }),
     onSettled: () =>
-      Promise.all([LEARNING, PORTFOLIOS].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+      // Lessons and quizzes of courses also count for the streak and the points.
+      Promise.all([LEARNING, PORTFOLIOS, ["rewards"]].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }

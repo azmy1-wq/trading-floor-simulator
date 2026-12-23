@@ -35,8 +35,8 @@ def read_intraday(session: Session, user: User, portfolio_id: int) -> list[Intra
     portfolio = get_portfolio(session, user, portfolio_id, steady=True)
     clock = get_clock(session)
     now = replay.market_time(clock)
-    movements = session.execute(
-        select(CashMovement.market_time, CashMovement.amount).where(
+    ledger = session.execute(
+        select(CashMovement.market_time, CashMovement.amount, CashMovement.kind).where(
             CashMovement.portfolio_id == portfolio.id
         )
     ).all()
@@ -48,9 +48,11 @@ def read_intraday(session: Session, user: User, portfolio_id: int) -> list[Intra
         .all()
     )
     # After a restart of the market, the ledger is in the future: no past to rebuild.
-    if not movements or any(moved_at > now for moved_at, _ in movements):
+    if not ledger or any(moved_at > now for moved_at, _, _ in ledger):
         return []
-    opened = min(moved_at for moved_at, _ in movements)
+    opened = min(moved_at for moved_at, _, _ in ledger)
+    # A deposit counts from the start, as in the daily values.
+    movements = [(opened if kind == "deposit" else at, amount) for at, amount, kind in ledger]
     assets = {trade.order.asset_id: trade.order.asset for trade in trades}
     moments = [m for m in replay.last_session(session, clock) if m.time >= opened]
     prices = replay.session_prices(session, list(assets.values()), moments)

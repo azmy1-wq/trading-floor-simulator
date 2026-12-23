@@ -57,6 +57,10 @@ Costs and limits are on the *Settings* page (*Administration*). A sale is never 
 
 **Simplifications.** No short selling, no borrowing, no dividends, no taxes. Orders always find a counterpart, whatever their size. Everything is in US dollars, and holding euros counts as exposure to the euro. The Sharpe ratio needs 20 market days.
 
+**Virtual deposit.** The *Deposit* button adds virtual money to a personal portfolio, up to `trading.max_initial_cash` in total. The starting capital and the past values rise by the same amount, so a deposit is never shown as a gain.
+
+**Order book.** Past order books are not public. The book on the Trading page is generated around the replayed price, with the spread used by the orders and the usual volume of the asset. The same moment always gives the same book, and it is marked “Simulated”. It does not change the price of an order.
+
 ## Analysis and strategies
 
 **Indicators.** Moving averages, RSI and average true range (Wilder), MACD (12, 26, 9), Bollinger bands (20 days, 2 deviations). The tests compare them with TA-Lib. They include the price of the current day, still in progress.
@@ -211,6 +215,42 @@ One line of business: motor third-party liability, the damage a driver causes to
 
 **Limits.** The weekly changes of the invented scenarios are examples chosen by hand, not estimates. One scenario is a single path: success can be luck.
 
+**Video lessons.** Twenty short lessons in eight topics, each with a text, key points and a quiz of three questions. Administrators add a video from the *Video lessons* page: YouTube, Vimeo, or an https address of an .mp4 or .webm file. Other addresses are refused, because the page shows them in a frame. Without a video, the text plays as slides, and a voice of the browser can read it.
+
+**Points and levels.** A video gives 20 points, its quiz 30, the quiz of a course 50. Each one counts once. Streaks of 3, 7, 14 and 30 days add 50, 100, 150 and 200 points. The levels start at 0, 150, 400, 700 and 1,000 points. Courses passed before this version already count.
+
+**Streak.** A day counts when the user finishes a lesson or passes a quiz. Days end at midnight in `TIME_ZONE` (Africa/Tunis). A freeze is used by itself when a day is missed. Everybody starts with one, and wins another every 7 days, with two at most.
+
+**Reward.** At 1,000 points, the user can ask for $100 of promotional credit. The request waits until an administrator approves or refuses it in *Reward claims*. The payment goes through the `PayoutProvider` interface of `rewards/payouts.py`. The only one that exists, `DemoPayout`, credits the demo card.
+
+## Demo card
+
+Each user has one card, opened with $25 of demo credit. Its number is calculated from the master secret and is never stored. It starts with 5 but its check digit is wrong on purpose, so no payment form accepts it. Each reading of the full number is written in the audit log. Freeze, contactless, monthly limit, purchases and rewards are stored by the server, which refuses a purchase when the card is frozen, the limit is reached or the credit is too low. The shops are imaginary.
+
+## Assistant
+
+The panel of the header answers questions about orders, risk, charts and the current lesson. `assistant/providers.py` holds two sources of answers with the same interface:
+
+- `RulesProvider`: prepared texts, used when no key is set. It needs no Internet.
+- `ClaudeProvider`: the Claude API, used when `ANTHROPIC_API_KEY` is set in `.env`. The model is `claude-opus-5-6` unless `ASSISTANT_MODEL` names another one. If the model declines a question, another Claude model can answer it in the same request. If the API fails, the prepared text replaces it.
+
+The key stays on the server. The API receives the last messages, and the lesson or the price on the screen, never the name, the email or the portfolios. Each user can ask 60 questions in 24 hours. Claude Opus 5.6 requires that Anthropic keeps requests for 30 days.
+
+## Before real money
+
+Nothing on the platform moves money. These steps come before a real card or a real payment. They are a starting point for a lawyer, not legal advice.
+
+| Subject | What is needed |
+|---|---|
+| Licence | A bank or a payment institution approved by the Central Bank of Tunisia (law 2016-48, circular 2018-16). That circular lets payment institutions distribute prepaid products issued by banks or the Post, in dinars and inside Tunisia. A card in dollars also falls under exchange control. |
+| Card network | A Mastercard licence as a principal member, or a sponsor that already has one. The name and the logo need its approval. |
+| Identity and money laundering | Identity checks before a card is opened, sanctions lists, limits by level of identification, and monitoring of unusual operations. |
+| Card data | PCI DSS. Card numbers and codes stay with the issuer or its processor: the application should only receive a token and the last four digits. Remove `cards/numbers.py`. |
+| Rewards | Written rules of the promotion, budget, tax, minimum age, one account per person, and protection against robots. Quiz answers are easy to share, so points alone are not proof enough. |
+| Client money | Separate accounts, a double-entry ledger, daily reconciliation, refunds and disputes. |
+| Personal data | Declaration to the INPDP (law 2004-63). Sending data abroad, which includes a hosted AI model, needs its authorisation and the consent of the user. |
+| Code | A `PayoutProvider` for the partner, with a unique key for each payment, signed notifications of the result, two people to approve, and a second factor at sign-in. |
+
 ## Supervision
 
 The *Supervision* page is for administrators.
@@ -255,6 +295,10 @@ backend/
     learning/        courses, quizzes, exercises, progress
     scenarios/       market scenarios played week by week
     challenges/      contests between users and their ranking
+    academy/         video lessons and their quizzes
+    rewards/         streak, points, levels, claims, payout interface
+    cards/           demo card: settings, credit, purchases
+    assistant/       answers of the assistant: prepared texts or Claude
     news/            articles linked to assets
     jobs/            long tasks, run by the worker
   alembic/versions/  database changes, in order
@@ -262,7 +306,8 @@ backend/
 frontend/src/
   lib/api.ts         the only place that calls the API
   lib/ui.tsx         shared parts: page, panel, figures, window, confirmation
-  styles/            colours of the two themes, common styles
+  brand.ts           name of the platform
+  styles/            colours of the two themes, common styles, one file for each large feature
   layout/            page frame and menu
   features/          one folder per module
   routes.tsx         screens
@@ -286,7 +331,7 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0013 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0014 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

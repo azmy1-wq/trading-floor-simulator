@@ -2,7 +2,7 @@
 
 Simulateur de salle de marché avec intelligence artificielle. Projet FinTech, ESPRIT, année universitaire 2026-2027.
 
-L'utilisateur reçoit un capital virtuel et investit sur de vrais jours de marché passés, rejoués comme s'ils étaient en direct. L'application ajoute des prédictions expliquées, un agent de trading, des stress tests bancaires, des calculs actuariels et des cours.
+L'utilisateur reçoit un capital virtuel et investit sur de vrais jours de marché passés, rejoués comme s'ils étaient en direct. L'application ajoute des prédictions expliquées, un agent de trading, des stress tests bancaires, des calculs actuariels, des cours, une carte de démonstration et un assistant.
 
 ![Page d'accueil](docs/images/accueil.png)
 
@@ -18,8 +18,14 @@ L'utilisateur reçoit un capital virtuel et investit sur de vrais jours de march
 | Intelligence artificielle | Prédiction de tendance, tonalité des nouvelles, jours inhabituels, recommandations, agent de trading, explications SHAP |
 | Banque | Stress tests de banques conventionnelles et non conventionnelles (islamiques), sept chocs, trois ans |
 | Assurance | Tarification automobile sur 678 013 contrats réels, simulation, réserves Chain Ladder |
-| Formation | Cours, quiz, exercices notés, scénarios de marché, défis |
+| Formation | Vingt leçons vidéo avec quiz, série de jours, cinq niveaux, récompense de démonstration, cours, exercices notés, scénarios de marché, défis |
+| Carte | Carte virtuelle de démonstration : blocage, limite, historique. Aucun argent réel |
+| Assistant | Réponses sur les ordres, le risque et les leçons, avec ou sans clé d'API |
 | Administration | Utilisateurs, rôles, données, modèles, paramètres, supervision, journal d'audit |
+
+| Cloche d'ouverture | Formation |
+|---|---|
+| ![Cloche d'ouverture](docs/images/cloche.png) | ![Formation](docs/images/formation.png) |
 
 | Tableau de bord | Trading |
 |---|---|
@@ -35,7 +41,7 @@ L'utilisateur reçoit un capital virtuel et investit sur de vrais jours de march
 
 | Partie | Choix |
 |---|---|
-| Interface | React 19, TypeScript, Vite |
+| Interface | React 19, TypeScript, Vite, three.js |
 | Serveur | Python 3.13, FastAPI, SQLAlchemy |
 | Base de données | PostgreSQL 17, migrations Alembic |
 | Modèles | scikit-learn, SHAP |
@@ -59,6 +65,8 @@ Il faut [Docker Desktop](https://www.docker.com/products/docker-desktop/), déma
 4. Ouvrir <http://localhost:5173>.
 
 Le premier démarrage dure quelques minutes. Les prix arrivent ensuite tout seuls, en une à trois minutes.
+
+L'assistant marche sans réglage. Pour des réponses écrites par une IA, ajouter `ANTHROPIC_API_KEY` dans `.env`.
 
 | Adresse | Contenu |
 |---|---|
@@ -84,8 +92,8 @@ Avec l'application démarrée, dans un second terminal :
 
 | Vérification | Commande |
 |---|---|
-| Serveur (306 tests) | `docker compose exec backend pytest` |
-| Interface (41 tests) | `docker compose exec frontend npm test` |
+| Serveur (356 tests) | `docker compose exec backend pytest` |
+| Interface (51 tests) | `docker compose exec frontend npm test` |
 | Qualité du code serveur | `docker compose exec backend sh -c "ruff check . && ruff format --check . && mypy"` |
 | Qualité et construction de l'interface | `docker compose exec frontend sh -c "npm run lint && npm run build"` |
 

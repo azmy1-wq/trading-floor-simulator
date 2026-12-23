@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
+import { AssistantProvider } from "../features/assistant/AssistantProvider";
 import { useAuth } from "../features/auth/AuthContext";
 import { useMarketFeed } from "../features/market/api";
 import { adminSections, allowed, isInside, sections } from "../navigation";
@@ -36,24 +37,26 @@ export function AppShell() {
     window.scrollTo?.(0, 0);
   }, [pathname]);
   return (
-    <div className={collapsed ? "shell shell-collapsed" : "shell"}>
-      {can("market.read") && <MarketFeed />}
-      <a className="skip" href="#content">Skip to the content</a>
-      <Sidebar
-        collapsed={collapsed} open={open} onClose={() => setOpen(false)}
-        onCollapse={() => {
-          localStorage.setItem(COLLAPSED, collapsed ? "no" : "yes");
-          setCollapsed(!collapsed);
-        }}
-      />
-      <div className="shell-main">
-        <Header onMenu={() => setOpen(true)} />
-        <Tabs />
-        <main id="content"><Outlet /></main>
-        <footer className="shell-footer">
-          Virtual money and replayed past prices. Nothing here is a real trade, a real-time quote or investment advice.
-        </footer>
+    <AssistantProvider>
+      <div className={collapsed ? "shell shell-collapsed" : "shell"}>
+        {can("market.read") && <MarketFeed />}
+        <a className="skip" href="#content">Skip to the content</a>
+        <Sidebar
+          collapsed={collapsed} open={open} onClose={() => setOpen(false)}
+          onCollapse={() => {
+            localStorage.setItem(COLLAPSED, collapsed ? "no" : "yes");
+            setCollapsed(!collapsed);
+          }}
+        />
+        <div className="shell-main">
+          <Header onMenu={() => setOpen(true)} />
+          <Tabs />
+          <main id="content"><Outlet /></main>
+          <footer className="shell-footer">
+            Virtual money and replayed past prices. Nothing here is a real trade, a real-time quote or investment advice.
+          </footer>
+        </div>
       </div>
-    </div>
+    </AssistantProvider>
   );
 }
