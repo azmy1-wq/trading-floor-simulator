@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
     /** The address chosen on this phone, or else the one given when the application was built. */
     private String site() {
         String site = settings.getString(ADDRESS, BuildConfig.APP_URL);
-        return isExample(Uri.parse(site)) ? "" : site;
+        return isExample(Uri.parse(site)) ? BuildConfig.APP_URL : site;
     }
 
     private static boolean isExample(Uri link) {
