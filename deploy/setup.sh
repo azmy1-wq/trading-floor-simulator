@@ -8,6 +8,9 @@ address=${1:?Which address? sudo sh deploy/setup.sh www.example.com}
 folder=$(cd "$(dirname "$0")/.." && pwd)
 cd "$folder"
 
+# A new server may be installing its own updates at the same time.
+echo 'DPkg::Lock::Timeout "600";' >/etc/apt/apt.conf.d/90-wait-for-lock
+
 command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
 
 # Building the pages needs more memory than a small server has.

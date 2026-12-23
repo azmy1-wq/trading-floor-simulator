@@ -2,7 +2,7 @@
 
 Ce guide installe l'application sur un serveur gratuit d'Oracle Cloud, avec une adresse HTTPS. Les commandes se tapent dans PowerShell, sur Windows. Oracle change parfois le nom de ses boutons.
 
-Il faut une carte bancaire pour créer le compte Oracle. Oracle accepte les cartes de crédit et les cartes de débit qui fonctionnent comme elles. Il refuse les cartes prépayées, virtuelles ou à usage unique. L'offre *Always Free* ne coûte rien, mais la banque peut bloquer une petite somme pendant quelques jours.
+Il faut une carte bancaire pour créer le compte Oracle. Sans carte, suivre [le guide Azure for Students](mise-en-ligne-azure.md). Oracle accepte les cartes de crédit et les cartes de débit qui fonctionnent comme elles. Il refuse les cartes prépayées, virtuelles ou à usage unique. L'offre *Always Free* ne coûte rien, mais la banque peut bloquer une petite somme pendant quelques jours.
 
 ## 1. Créer le compte Oracle
 
