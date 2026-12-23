@@ -7,6 +7,8 @@ from pathlib import Path
 # Must be set before the application reads its settings.
 os.environ["DB_NAME"] = os.environ.get("DB_NAME", "trading").removesuffix("_test") + "_test"
 os.environ["ENVIRONMENT"] = "test"
+# Docker Compose names the local mailbox. No test may write to it.
+os.environ["SMTP_HOST"] = ""
 # Several threads wait for each other on small data, and make training much slower.
 os.environ["OMP_NUM_THREADS"] = os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["APP_SECRET"] = "used-by-automated-tests-only-" + "x" * 16
@@ -22,6 +24,7 @@ from alembic import command
 from app.core.config import get_settings
 from app.core.database import get_engine, get_session
 from app.main import create_app
+from app.modules.auth import service as auth
 from app.modules.users.models import User
 from app.modules.users.service import get_role
 
@@ -68,6 +71,18 @@ def client(session: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
     with TestClient(app) as client:
         yield client
+
+
+@pytest.fixture(autouse=True)
+def forget_attempts() -> None:
+    """Every test calls from the same address."""
+    for limit in (
+        auth.FAILED_SIGN_INS,
+        auth.REGISTRATIONS,
+        auth.RESET_REQUESTS,
+        auth.WRONG_CURRENT_PASSWORDS,
+    ):
+        limit.clear()
 
 
 PASSWORD = "correct horse battery"

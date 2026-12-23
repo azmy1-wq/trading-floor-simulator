@@ -22,6 +22,10 @@ class PortfolioCreate(PortfolioWrite):
     initial_cash: Annotated[Decimal, Field(gt=0, max_digits=18, decimal_places=2)] | None = None
 
 
+class Deposit(BaseModel):
+    amount: Annotated[Decimal, Field(ge=1, max_digits=18, decimal_places=2)]
+
+
 class PortfolioSummary(BaseModel):
     id: int
     name: str

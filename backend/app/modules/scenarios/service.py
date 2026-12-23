@@ -9,6 +9,7 @@ from app.core.errors import ConflictError, InvalidValueError, NotFoundError
 from app.modules.audit import service as audit
 from app.modules.market import replay
 from app.modules.market.models import Asset, PriceBar
+from app.modules.market.providers.base import SIMULATED
 from app.modules.orders import service as orders
 from app.modules.portfolio.service import starting_cash
 from app.modules.scenarios import game
@@ -35,6 +36,19 @@ def find_period(shares: np.ndarray, pattern: str) -> int:
     length = HISTORICAL_WEEKS * WEEK_DAYS
     changes = shares[length:] / shares[:-length]
     return int(np.argmin(changes) if pattern == "fall" else np.argmax(changes))
+
+
+def _is_invented(session: Session) -> bool:
+    """True when the stored prices are the simulated ones."""
+    return (
+        session.scalar(
+            select(PriceBar.asset_id)
+            .join(Asset, Asset.id == PriceBar.asset_id)
+            .where(Asset.symbol.in_(SYMBOLS.values()), PriceBar.source == SIMULATED)
+            .limit(1)
+        )
+        is not None
+    )
 
 
 def _load_period(session: Session, pattern: str) -> tuple[list[Week], date, date]:
@@ -90,6 +104,7 @@ def list_scenarios(session: Session, user: User) -> list[ScenarioRead]:
     ):
         runs.setdefault(run.scenario_id, []).append(run)
     result = []
+    is_invented = _is_invented(session)
     for scenario in session.scalars(
         select(MarketScenario).where(MarketScenario.is_published).order_by(MarketScenario.id)
     ):
@@ -102,6 +117,7 @@ def list_scenarios(session: Session, user: User) -> list[ScenarioRead]:
                     "name": scenario.name,
                     "description": scenario.description,
                     "kind": scenario.kind,
+                    "is_invented": scenario.kind == "simulated" or is_invented,
                     "total_weeks": len(scenario.weeks or []) or HISTORICAL_WEEKS,
                     "open_run_id": next((run.id for run in played if not run.finished_at), None),
                     "plays": len(outcomes),
@@ -129,6 +145,7 @@ def start(session: Session, user: User, scenario_id: int) -> RunRead:
     )
     if run is None:
         first = last = None
+        is_invented = scenario.weeks is not None or _is_invented(session)
         if scenario.weeks is not None:
             weeks = _weeks(scenario.weeks)
         else:
@@ -137,7 +154,8 @@ def start(session: Session, user: User, scenario_id: int) -> RunRead:
         run = ScenarioRun(
             scenario=scenario,
             user_id=user.id,
-            weeks=[week.model_dump() for week in weeks],
+            # Kept with the run: a later import may replace the prices.
+            weeks=[{**week.model_dump(), "is_invented": is_invented} for week in weeks],
             splits=[],
             initial_cash=float(starting_cash(session)),
             cost_rate=float(costs.commission + costs.half_spread + costs.slippage),
@@ -175,6 +193,7 @@ def _to_read(run: ScenarioRun) -> RunRead:
             "name": run.scenario.name,
             "description": run.scenario.description,
             "kind": run.scenario.kind,
+            "is_invented": bool(run.weeks[0].get("is_invented", run.first_day is None)),
             "total_weeks": len(run.weeks),
             "weeks": weeks,
             "splits": splits,

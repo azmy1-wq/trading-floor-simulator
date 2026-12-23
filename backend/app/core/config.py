@@ -42,6 +42,15 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
     mail_from: str = "Trading Floor Simulator <no-reply@trading-floor.example>"
 
+    # Streak days end at midnight here.
+    time_zone: str = "Africa/Tunis"
+
+    # The learning assistant. Without a key, it uses prepared answers.
+    anthropic_api_key: SecretStr | None = None
+    assistant_model: str = "claude-opus-5-6"
+    # Questions per user in 24 hours, because a model costs money.
+    assistant_daily_questions: int = 60
+
     @property
     def database_url(self) -> URL:
         return URL.create(

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Field, FormMessage } from "../../lib/forms";
-import { Dialog } from "../../lib/ui";
+import { Dialog, Segments } from "../../lib/ui";
 import type { Quote } from "../market/api";
 import { formatPrice } from "../market/format";
 import { usePortfolioChange, type Portfolio } from "../portfolio/api";
@@ -28,6 +28,8 @@ function outcome({ status, reasons, side, quantity, symbol }: Order) {
   if (status === "pending") return { success: `Order recorded: ${what}. It waits for your price.` };
   return { error: new Error(`Order refused. ${reasons.join(" ")}`) };
 }
+
+const TYPES = [{ id: "market", label: "Market" }, { id: "limit", label: "Limit" }] as const;
 
 const isAmount = (value: string) => Number(value) > 0 && /^\d*\.?\d{0,4}$/.test(value.trim());
 
@@ -100,19 +102,16 @@ export function OrderTicket({ quote, portfolio, firstSide = "buy" }: { quote: Qu
             </button>
           ))}
         </div>
-        <label className="field">
-          <span>Order type</span>
-          <select
-            value={type}
-            onChange={(event) => {
+        <div className="field order-type">
+          <Segments
+            label="Order type" value={type} options={TYPES}
+            onChange={(value) => {
               edit();
-              setType(event.target.value as "market" | "limit");
+              setType(value);
             }}
-          >
-            <option value="market">Market: at the current price</option>
-            <option value="limit">Limit: only at my price</option>
-          </select>
-        </label>
+          />
+          <small>{type === "market" ? "Carried out now, at the current price." : "Waits until the market reaches your price."}</small>
+        </div>
         <div>
           <Field
             label="Quantity" name="quantity" type="number" min="0.0001" step="any" inputMode="decimal" value={quantity} error={errors.quantity}

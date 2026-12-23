@@ -39,6 +39,7 @@ PERSONAL = {
     ("GET", f"{API}/market/assets/{{symbol}}"),
     ("GET", f"{API}/market/assets/{{symbol}}/bars"),
     ("GET", f"{API}/market/assets/{{symbol}}/intraday"),
+    ("GET", f"{API}/market/assets/{{symbol}}/book"),
     ("GET", f"{API}/news"),
     ("GET", f"{API}/onboarding"),
     ("POST", f"{API}/onboarding"),
@@ -102,6 +103,20 @@ PERSONAL = {
     ("POST", f"{API}/learning/exercises/{{exercise_id}}/start"),
     ("POST", f"{API}/learning/exercises/{{exercise_id}}/check"),
     ("POST", f"{API}/learning/exercises/{{exercise_id}}/abandon"),
+    # Video lessons, streak, demo card and assistant: always those of the caller.
+    ("GET", f"{API}/academy/lessons"),
+    ("GET", f"{API}/academy/lessons/{{lesson_id}}"),
+    ("POST", f"{API}/academy/lessons/{{lesson_id}}/watched"),
+    ("POST", f"{API}/academy/lessons/{{lesson_id}}/quiz"),
+    ("GET", f"{API}/rewards"),
+    ("POST", f"{API}/rewards/claims"),
+    ("GET", f"{API}/card"),
+    ("PATCH", f"{API}/card"),
+    ("POST", f"{API}/card/reveal"),
+    ("POST", f"{API}/card/purchases"),
+    ("GET", f"{API}/assistant"),
+    ("DELETE", f"{API}/assistant"),
+    ("POST", f"{API}/assistant/messages"),
     ("GET", f"{API}/scenarios"),
     ("POST", f"{API}/scenarios/{{scenario_id}}/runs"),
     ("GET", f"{API}/scenarios/runs/{{run_id}}"),
@@ -114,6 +129,7 @@ PERSONAL = {
     ("POST", f"{API}/portfolios"),
     ("GET", f"{PORTFOLIO}"),
     ("PATCH", f"{PORTFOLIO}"),
+    ("POST", f"{PORTFOLIO}/deposits"),
     ("GET", f"{PORTFOLIO}/performance"),
     ("GET", f"{PORTFOLIO}/intraday"),
     ("PUT", f"{PORTFOLIO}/positions/{{position_id}}/protection"),
@@ -180,7 +196,31 @@ def test_locking_an_account_takes_effect_at_once(client: TestClient, sign_up: Si
     actions = [entry["action"] for entry in client.get(f"{API}/audit", headers=admin).json()]
     assert "auth.token_reused" not in actions
     client.patch(url, json={"status": "active"}, headers=admin)
-    assert client.get(f"{API}/users/me", headers=user).status_code == 200
+    # The session that was open before the lock stays closed.
+    assert client.get(f"{API}/users/me", headers=user).status_code == 401
+
+
+def test_an_account_manager_cannot_create_administrators(
+    client: TestClient, sign_up: SignUp
+) -> None:
+    admin, manager = sign_up("boss", "administrator"), sign_up("manager")
+    ids = {
+        u["username"]: u["id"] for u in client.get(f"{API}/users", headers=admin).json()["items"]
+    }
+    sign_up("sami")
+    sami = client.get(f"{API}/users", params={"search": "sami"}, headers=admin).json()["items"][0]
+    role = next(r for r in client.get(f"{API}/roles", headers=admin).json() if r["name"] == "user")
+    codes = [p["code"] for p in role["permissions"]] + ["users.manage"]
+    url = f"{API}/roles/{role['id']}/permissions"
+    assert client.put(url, json={"permissions": codes}, headers=admin).status_code == 200
+
+    promote = client.patch(
+        f"{API}/users/{sami['id']}", json={"role": "administrator"}, headers=manager
+    )
+    lock = client.patch(f"{API}/users/{ids['boss']}", json={"status": "locked"}, headers=manager)
+    assert promote.status_code == lock.status_code == 403
+    allowed = client.patch(f"{API}/users/{sami['id']}", json={"status": "locked"}, headers=manager)
+    assert allowed.status_code == 200
 
 
 def test_role_change_is_effective_and_recorded(client: TestClient, sign_up: SignUp) -> None:

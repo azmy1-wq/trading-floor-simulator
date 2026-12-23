@@ -4,11 +4,12 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.database import SessionDep
 from app.core.permissions import ClientIp, Permission, require
-from app.modules.market import service
+from app.modules.market import book, service
 from app.modules.market.schemas import (
     AssetDetails,
     AssetUpdate,
     BarRead,
+    BookRead,
     DataStatus,
     JobRead,
     MarketRead,
@@ -52,6 +53,12 @@ def read_bars(symbol: str, session: SessionDep, days: Days = 365) -> list[BarRea
 @router.get("/assets/{symbol}/intraday")
 def read_intraday(symbol: str, session: SessionDep) -> list[TickRead]:
     return service.read_intraday(session, symbol)
+
+
+@router.get("/assets/{symbol}/book")
+def read_book(symbol: str, session: SessionDep) -> BookRead:
+    """A simulated order book and the last steps of the replay."""
+    return book.read_book(session, symbol)
 
 
 @public_router.get("")

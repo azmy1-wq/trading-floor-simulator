@@ -134,6 +134,23 @@ def _next_day(session: Session, day: date) -> date | None:
     )
 
 
+def remaining(session: Session) -> tuple[int, float]:
+    """Market days still to play after today, and the seconds they take with this one."""
+    clock = get_clock(session)
+    if clock is None:
+        return 0, 0.0
+    days = (
+        session.scalar(
+            select(func.count()).where(
+                PriceBar.asset_id == _calendar(session), PriceBar.bar_date > clock.market_date
+            )
+        )
+        or 0
+    )
+    steps = days * STEPS + STEPS - 1 - clock.step
+    return days, steps * float(get_decimal(session, "market.step_seconds"))
+
+
 def first_day(session: Session) -> date | None:
     """The first day of the replay window, where a restart begins."""
     window = int(get_decimal(session, "market.replay_days"))

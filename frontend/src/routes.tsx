@@ -4,9 +4,14 @@ import { UsersPage } from "./features/admin-users/UsersPage";
 import { OverviewPage } from "./features/admin-overview/OverviewPage";
 import { PerformancePage } from "./features/admin-overview/PerformancePage";
 import { ResultsPage } from "./features/admin-overview/ResultsPage";
+import { ClaimsPage } from "./features/admin-learning/ClaimsPage";
 import { CoursesPage } from "./features/admin-learning/CoursesPage";
 import { ManageChallengesPage } from "./features/admin-learning/ManageChallengesPage";
 import { MarketScenariosPage } from "./features/admin-learning/MarketScenariosPage";
+import { VideoLessonsPage } from "./features/admin-learning/VideoLessonsPage";
+import { HubPage } from "./features/academy/HubPage";
+import { LessonPage } from "./features/academy/LessonPage";
+import { TopicPage } from "./features/academy/TopicPage";
 import { AgentPage } from "./features/agent/AgentPage";
 import { ExplainPage } from "./features/ai/ExplainPage";
 import { ModelsPage } from "./features/ai/ModelsPage";
@@ -20,8 +25,10 @@ import { RegisterPage } from "./features/auth/RegisterPage";
 import { RequireAccess } from "./features/auth/RequireAccess";
 import { SignInPage } from "./features/auth/SignInPage";
 import { BankingPage } from "./features/banking/BankingPage";
+import { CardPage } from "./features/card/CardPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { StrategiesPage } from "./features/backtests/StrategiesPage";
+import { GatePage } from "./features/gate/GatePage";
 import { HelpPage } from "./features/help/HelpPage";
 import { ProductsPage } from "./features/insurance/ProductsPage";
 import { QuotesPage } from "./features/insurance/QuotesPage";
@@ -77,6 +84,7 @@ function PrivateShell() {
 }
 
 export const routes: RouteObject[] = [
+  { path: "gate", element: <GatePage /> },
   { path: "sign-in", element: <SignInPage /> },
   { path: "register", element: <RegisterPage /> },
   { path: "forgot-password", element: <ForgotPasswordPage /> },
@@ -119,7 +127,11 @@ export const routes: RouteObject[] = [
       {
         element: <RequireAccess permission="learning.use" />,
         children: [
-          { path: "learn", element: <LearnPage /> },
+          { path: "card", element: <CardPage /> },
+          { path: "learn", element: <HubPage /> },
+          { path: "learn/topics/:topic", element: <TopicPage /> },
+          { path: "learn/videos/:id", element: <LessonPage /> },
+          { path: "learn/courses", element: <LearnPage /> },
           { path: "learn/courses/:id", element: <CoursePage /> },
           { path: "learn/scenarios", element: <MarketGamesPage /> },
           { path: "learn/scenarios/:id", element: <RunPage /> },
@@ -142,6 +154,8 @@ export const routes: RouteObject[] = [
           { path: "admin/learning", element: <CoursesPage /> },
           { path: "admin/learning/scenarios", element: <MarketScenariosPage /> },
           { path: "admin/learning/challenges", element: <ManageChallengesPage /> },
+          { path: "admin/learning/videos", element: <VideoLessonsPage /> },
+          { path: "admin/learning/claims", element: <ClaimsPage /> },
         ],
       },
       {

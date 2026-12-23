@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+export { moment } from "../../lib/dates";
 import { Page } from "../../lib/ui";
 import { PAGE } from "./api";
 
@@ -8,8 +9,6 @@ export function SupervisionFrame({ title, description, children }: { title: stri
   );
 }
 
-export const moment = (value: string) =>
-  new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export function Pager({ total, offset, onMove }: { total: number; offset: number; onMove: (offset: number) => void }) {
   return (

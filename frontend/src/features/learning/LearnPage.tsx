@@ -1,8 +1,11 @@
+import { Flame } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
 import { Loading, Page, Panel } from "../../lib/ui";
 import { percent } from "../portfolio/format";
+import { useRewards } from "../academy/api";
+import { count } from "../academy/topics";
 import { LEVELS, TOPICS, useProgress, type CourseSummary, type Progress } from "./api";
 
 export function LearnFrame({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -15,7 +18,7 @@ export function Bar({ label, done, total }: { label: string; done: number; total
   return (
     <div className="exposure">
       <span>{label}</span>
-      <span className="number">{done} of {total}</span>
+      <span className="number">{done.toLocaleString("en-US")} of {total.toLocaleString("en-US")}</span>
       <span className="bar" aria-hidden="true"><span style={{ width: `${total > 0 ? (done / total) * 100 : 0}%` }} /></span>
     </div>
   );
@@ -34,11 +37,21 @@ export function ProgressBars({ progress }: { progress: Progress }) {
 /** Panel of the dashboard. */
 export function LearningPanel() {
   const { data, error, isPending } = useProgress();
+  const rewards = useRewards();
   if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   const next = data.courses.find(({ id }) => id === data.progress.next_course_id);
   return (
     <>
+      {rewards.data && (
+        <>
+          <p className="message">
+            <Flame size={16} className="streak-mark" aria-hidden="true" /> <strong>{count(rewards.data.streak.current, "day")}</strong> in a row.{" "}
+            {rewards.data.streak.is_done_today ? "Completed today." : "Nothing finished today yet."}
+          </p>
+          <Bar label="Points towards the demo reward" done={rewards.data.points} total={rewards.data.goal} />
+        </>
+      )}
       <ProgressBars progress={data.progress} />
       <p>{next ? <>Continue with <Link to={`/learn/courses/${next.id}`}>{next.title}</Link></> : "Every course is finished."}</p>
     </>

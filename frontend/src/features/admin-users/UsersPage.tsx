@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { moment } from "../../lib/dates";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
 import { ConfirmButton, Empty, Loading, Page } from "../../lib/ui";
@@ -90,7 +91,7 @@ export function UsersPage() {
                           {row.status}
                         </span>
                       </td>
-                      <td>{new Date(row.created_at).toLocaleDateString("en-GB")}</td>
+                      <td>{moment(row.created_at)}</td>
                       <td>
                         {row.status === "active" ? (
                           <ConfirmButton

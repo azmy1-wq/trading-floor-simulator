@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
 import { Loading } from "../../lib/ui";
-import { formatDate } from "../market/format";
+import { formatDate, Source } from "../market/format";
 import { money, percent } from "../portfolio/format";
 import {
   ASSET_LIST, ASSETS, runKey, useLearningChange, useRun, useScenarios, type Run, type Scenario, type Split,
@@ -23,7 +23,7 @@ function Card({ scenario }: { scenario: Scenario }) {
     <article className="card" aria-label={scenario.name}>
       <h2>{scenario.name}</h2>
       <p className="muted">
-        {scenario.kind === "simulated" ? "Invented story" : "Real prices"}, {scenario.total_weeks} weeks
+        {scenario.kind === "simulated" ? "Invented story" : scenario.is_invented ? <Source value="simulated" /> : "Real prices"}, {scenario.total_weeks} weeks
       </p>
       <p>{scenario.description}</p>
       {scenario.plays > 0 && scenario.best_result !== null && (
@@ -123,7 +123,9 @@ function Outcome({ run }: { run: Run }) {
         {outcome.shares_only < 0
           ? "The goal was to lose at most half of what the shares lost."
           : "The goal was to earn at least half of what the shares earned."}
-        {run.first_day && run.last_day && ` These weeks were real: ${formatDate(run.first_day)} to ${formatDate(run.last_day)}.`}
+        {run.first_day && run.last_day && (run.is_invented
+          ? ` These weeks used simulated prices, dated ${formatDate(run.first_day)} to ${formatDate(run.last_day)}: the real ones could not be downloaded.`
+          : ` These weeks were real: ${formatDate(run.first_day)} to ${formatDate(run.last_day)}.`)}
       </p>
       <div className="scroll">
         <table>

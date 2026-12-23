@@ -34,11 +34,17 @@ services:
       SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
       MAIL_FROM: ${MAIL_FROM:-Trading Floor Simulator <no-reply@trading-floor.example>}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5173}
+      # Without a key, the assistant answers with prepared texts.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-claude-opus-5-6}
+      # Decides when a day of the learning streak starts.
+      TIME_ZONE: ${TIME_ZONE:-Africa/Tunis}
     volumes:
-      - ./backend:/app
       - app_keys:/keys
-    ports:
-      - "127.0.0.1:8000:8000"
+    security_opt: &no_new_rights ["no-new-privileges:true"]
+    cap_drop: &no_capability [ALL]
+    # Only for start.sh, which gives them up before the program starts.
+    cap_add: &start_capabilities [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID, SETPCAP]
     depends_on:
       db:
         condition: service_healthy
@@ -54,8 +60,10 @@ services:
     command: python -m app.worker
     environment: *backend_environment
     volumes:
-      - ./backend:/app
       - app_keys:/keys
+    security_opt: *no_new_rights
+    cap_drop: *no_capability
+    cap_add: *start_capabilities
     depends_on:
       # The API creates the tables when it starts.
       backend:
@@ -64,14 +72,17 @@ services:
 
   frontend:
     build: ./frontend
-    environment:
-      API_PROXY_TARGET: http://backend:8000
-      WATCH_POLLING: "true"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
     ports:
       - "127.0.0.1:5173:5173"
+      # The API and its documentation. The backend itself is not reachable.
+      - "127.0.0.1:8000:8000"
+    security_opt: *no_new_rights
+    cap_drop: *no_capability
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     depends_on:
       backend:
         condition: service_healthy
@@ -84,6 +95,8 @@ services:
       MP_MAX_MESSAGES: 200
     ports:
       - "127.0.0.1:8025:8025"
+    security_opt: *no_new_rights
+    cap_drop: *no_capability
     restart: unless-stopped
 
   # Started by hand only: docker compose run --rm backup

@@ -99,11 +99,19 @@ def read_activity(
         .order_by(CashMovement.created_at.desc(), CashMovement.id.desc())
         .limit(limit)
     )
+    first_deposits = set(
+        session.scalars(
+            select(func.min(CashMovement.id))
+            .where(CashMovement.portfolio_id.in_(ids), CashMovement.kind == "deposit")
+            .group_by(CashMovement.portfolio_id)
+        )
+    )
     for movement, symbol in cash:
+        kind = "opened" if movement.id in first_deposits else movement.kind
         events.append(
             Event(
                 id=f"cash-{movement.id}",
-                kind="opened" if movement.kind == "deposit" else "coupon",
+                kind=kind,
                 portfolio_id=movement.portfolio_id,
                 portfolio=portfolios[movement.portfolio_id].name,
                 symbol=symbol,

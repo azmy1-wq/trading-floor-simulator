@@ -6,9 +6,9 @@ Tout l'argent est virtuel. Le marché rejoue des jours passés comme s'ils se d�
 
 ## Commencer
 
-1. Ouvrez <http://localhost:5173> et cliquez sur **Get started**. Le mot de passe est haché, donc impossible à relire. L'e-mail et le nom complet sont chiffrés dans la base.
+1. Ouvrez <http://localhost:5173> et cliquez sur la cloche. Elle sonne, puis la page de connexion s'ouvre. Choisissez **Create an account**. Le bouton *Sound on*, en haut à droite, coupe le son. Le mot de passe est haché, donc impossible à relire. L'e-mail et le nom complet sont chiffrés dans la base.
 2. Répondez aux cinq questions : profil, expérience, intérêts, capital virtuel, confirmation. Votre premier portefeuille s'ouvre avec le capital choisi.
-3. Ouvrez **Education** et commencez par le cours *Your first trades*.
+3. Ouvrez **Learn** et commencez par la première leçon.
 
 Après cinq mots de passe faux, le compte est bloqué pendant quinze minutes. Vos initiales, en haut à droite, ouvrent votre profil, vos préférences et le changement de mot de passe.
 
@@ -26,6 +26,8 @@ Après cinq mots de passe faux, le compte est bloqué pendant quinze minutes. Vo
 | Vendre automatiquement si le prix baisse ou monte | **Portfolio**, bouton de vente automatique de la position |
 | Suivre des actifs | **Watchlist**, ou l'étoile à côté d'un actif |
 | Mesurer mon risque | **Banking & Risk**, *Portfolio risk* |
+| Ajouter de l'argent virtuel | Bouton **Deposit**, en haut |
+| Voir les prix proposés à l'achat et à la vente | **Trading**, *Order book*. Les quantités sont simulées |
 | Choisir les panneaux de ma page d'accueil | **Overview**, puis *Customise this page* |
 
 **Passer un ordre**
@@ -40,9 +42,17 @@ Un stop-loss limite la perte, sans garantir le prix : après une forte chute, la
 
 ## Apprendre
 
+- **Learn hub** : vingt leçons courtes en huit thèmes. Regardez la leçon, puis réussissez son quiz. Votre série de jours, votre niveau et vos points sont en haut de la page.
+- **Récompense de 100 $** : à 1 000 points, cliquez sur *Claim to card*. Un administrateur accepte ou refuse la demande. C'est un crédit de démonstration, pas de l'argent.
 - **Courses** : des leçons courtes, un quiz, et parfois un exercice noté sur un vrai portefeuille. Il faut 75 % de bonnes réponses.
 - **Market scenarios** : une crise vécue semaine par semaine. Avant chaque semaine, vous partagez votre argent entre actions, obligations, or et liquidités.
 - **Challenges** : tout le monde part avec la même somme, et le meilleur rendement gagne.
+
+## Utiliser la carte et l'assistant
+
+**Card** montre votre carte de démonstration : bloquer ou débloquer, afficher le numéro pendant 30 secondes, changer la limite du mois, essayer un achat imaginaire. Le numéro est faux exprès et ne marche dans aucun magasin.
+
+L'**assistant** s'ouvre avec l'étoile en haut de chaque page. Il explique les ordres, le risque, les graphiques et la leçon affichée. Il ne donne pas de conseil d'investissement. Sans clé d'API, ses réponses sont préparées à l'avance, et le panneau l'indique. Pour des réponses écrites par une IA, ajoutez `ANTHROPIC_API_KEY=votre_clé` dans le fichier `.env`, puis relancez `docker compose up -V`.
 
 ## Analyser
 
@@ -65,7 +75,7 @@ Un stop-loss limite la perte, sans garantir le prix : après une forte chute, la
 
 **Banking & Risk** présente les banques sur deux pages, *Conventional banking* et *Islamic banking* : leurs chiffres, ce qu'elles financent et qui supporte les pertes.
 
-1. Ouvrez **Bank stress tests**, choisissez des banques et des scénarios, ou écrivez le vôtre.
+1. Ouvrez **Bank stress tests**, choisissez des banques et des scénarios, ou écrivez le vôtre. Comparez chaque scénario avec la colonne *No shocks* : sans choc, une banque rentable augmente son capital en trois ans.
 2. Lancez le test. Les tableaux et les graphiques comparent chaque indicateur avant et après trois ans de crise.
 3. Lisez les explications : quel choc a le plus d'effet, pourquoi deux banques réagissent différemment, et ce qui sépare banques conventionnelles et non conventionnelles.
 
@@ -87,7 +97,7 @@ Ces pages n'apparaissent que pour un administrateur, dans **Administration** (me
 | **Users** et **Roles and permissions** | Changer un rôle, bloquer un compte, choisir les droits de chaque rôle |
 | **Audit log** | Lire les opérations importantes. Personne ne peut les modifier |
 | **Market data** | Importer les données, afficher ou cacher un actif, mettre le marché en pause ou le relancer |
-| **Learning content** | Écrire les cours, les quiz, les exercices, les scénarios de marché et les défis |
+| **Learning content** | Écrire les cours, les quiz, les exercices, les scénarios de marché et les défis. Ajouter une vidéo à une leçon (*Video lessons*). Accepter les demandes de récompense (*Reward claims*) |
 | **Settings** | Changer les frais, les limites de risque et la vitesse du marché |
 | **Model monitoring** | Relancer un entraînement, revenir à une version précédente |
 | **Bank stress tests**, bouton *Scenarios* | Modifier les scénarios partagés |
@@ -110,4 +120,5 @@ Avec l'application démarrée, dans un second terminal : `docker compose run --r
 | *Copy .env.example to .env first* | Tapez `cp .env.example .env` |
 | Les prix ne bougent plus | **System status** : si le *Worker* est arrêté, tapez `docker compose restart worker`. Vérifiez aussi que le marché n'est pas en pause dans **Market data** |
 | Des prix marqués *Simulated* | Le téléchargement a échoué. Relancez l'import dans **Market data**, avec une connexion Internet |
+| *The market replay is finished* | Tous les jours ont été rejoués, après environ 8 h 20. Un administrateur clique sur *Restart* dans **Market data** |
 | *The models are being trained* | Attendez une minute après le premier import |

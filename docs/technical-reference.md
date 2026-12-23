@@ -33,7 +33,7 @@ The current data is replaced only once the backup is entirely loaded, so a damag
 
 **Simulated data.** When a download fails and nothing real is stored yet, the application invents values and labels them "Simulated". The next successful import replaces them. Simulated values never replace real ones, and news is never invented.
 
-**Market replay.** Prices are not real-time quotes. The worker plays past days as if they were live: 24 updates per market day, from the open to the close, passing through the real high and low. The path between these four prices is invented. A market day lasts two minutes by default. The *Settings* page (*Administration*) changes the speed and the number of days, and the *Market data* page pauses or restarts the replay.
+**Market replay.** Prices are not real-time quotes. The worker plays past days as if they were live: 24 updates per market day, from the open to the close, passing through the real high and low. The path between these four prices is invented. A market day lasts two minutes by default. The *Settings* page (*Administration*) changes the speed and the number of days, and the *Market data* page pauses or restarts the replay, and shows the days and the time left. When all stored days were played, prices stop and every page says so.
 
 **No view of the future.** The API only gives prices up to the simulated date. Accounts appear 90 days after the end of the year, and economic figures after their usual publication delay. Two limits remain: economic figures include later revisions, and news keeps its real date.
 
@@ -56,6 +56,10 @@ Costs and limits are on the *Settings* page (*Administration*). A sale is never 
 **Risk.** Value at Risk and expected shortfall are historical: the last 250 daily changes of prices are applied to what is held today, at the 95% level, for one day. The formulas are those of Excel: `PERCENTILE.INC` and `STDEV.S`.
 
 **Simplifications.** No short selling, no borrowing, no dividends, no taxes. Orders always find a counterpart, whatever their size. Everything is in US dollars, and holding euros counts as exposure to the euro. The Sharpe ratio needs 20 market days.
+
+**Virtual deposit.** The *Deposit* button adds virtual money to a personal portfolio, up to `trading.max_initial_cash` in total. The starting capital and the past values rise by the same amount, so a deposit is never shown as a gain.
+
+**Order book.** Past order books are not public. The book on the Trading page is generated around the replayed price, with the spread used by the orders and the usual volume of the asset. The same moment always gives the same book, and it is marked “Simulated”. It does not change the price of an order.
 
 ## Analysis and strategies
 
@@ -93,7 +97,7 @@ The worker trains the models after the first import, in about a minute. No exter
 | How do bad loans change with the economy? | Linear regression on about a hundred countries, with signs that make economic sense | No change, and gradient boosting |
 | Is an article positive or negative? | List of financial words, with negations | Not measured on articles labelled by people |
 
-**No view of the future.** A variable uses only what was known at the close of its day. Economic figures count from their publication. The models learn only from results known before the first day of the replay, so every day of the simulation is new to them. The tests are of the walk-forward kind: learn from the past, test on the following months, move forward, five times.
+**No view of the future.** A variable uses only what was known at the close of its day. Economic figures count from their publication. The models learn only from results known before the first day of the replay, so every day of the simulation is new to them. An asset hidden by an administrator is left out of the next training, but keeps its predictions, ready for when it is shown again. The tests are of the walk-forward kind: learn from the past, test on the following months, move forward, five times.
 
 **Reading the quality.** Prices are close to unpredictable over a few days. A ROC-AUC between 0.50 and 0.55 is normal, and the interface shows a warning when the model does not beat a constant answer. Do not hide this result: it is the honest one.
 
@@ -162,7 +166,7 @@ A test puts banks through scenarios of three years. It shows each indicator toda
 
 The two example banks are invented and have the same balance sheet, so that only the business model separates them.
 
-**Explanations.** Exact Shapley values share the result between the shocks: the test is calculated for each of the 128 combinations. The same method explains why two banks, or two categories, react differently: their characteristics are exchanged one group at a time. The business model has three groups of its own, because their effects can cancel out: in a crisis, depositors who share the losses protect a bank, and partnerships expose it. *Multiplied by* is a reverse stress test: how much stronger or weaker the scenario must be to bring the bank to its minimum.
+**Explanations.** Exact Shapley values share the result between the shocks: the test is calculated for each of the 128 combinations. The same method explains why two banks, or two categories, react differently: their characteristics are exchanged one group at a time. The business model has three groups of its own, because their effects can cancel out: in a crisis, depositors who share the losses protect a bank, and partnerships expose it. The *No shocks* column is the ratio after three normal years: the effect of a scenario is the difference with it, not with today. *Multiplied by* is a reverse stress test: how much stronger or weaker the scenario must be to bring the bank to its minimum.
 
 **Quality of the model of bad loans.** On the World Bank figures downloaded in December 2026 (102 countries, 1,326 country-years), its usual error one year ahead is 2.16 points, against 2.12 for "bad loans do not change". It is therefore not a good forecast, and the interface says so. It does better only on some periods, shown on the *Models* page. In 2020 and 2021, many countries let borrowers pause their payments, which may have hidden bad loans while the economy fell. The model still gives a direction and a size to the effect of the economy, learned from data and not chosen by hand. Adding the growth of the year before, or a method less sensitive to extreme values, did not change this conclusion.
 
@@ -203,13 +207,49 @@ One line of business: motor third-party liability, the damage a driver causes to
 
 **Exercises.** An exercise opens a separate portfolio with virtual money. The server grades it from the real content of this portfolio: number of positions, classes of assets, part invested, largest position, Value at Risk, stop-loss. The portfolio is closed once the exercise is passed or abandoned.
 
-**Market scenarios.** The user shares money between a share fund, bonds, gold and cash before each week, then sees the news and the prices. Three stories are invented. Two take real weeks from the stored prices: those in which the shares fell, and rose, the most. They all end before the replay begins, so they say nothing about its future. The weeks to come stay on the server. The goal is simple: lose at most half of what the shares lost, or earn at least half of what they earned.
+**Market scenarios.** The user shares money between a share fund, bonds, gold and cash before each week, then sees the news and the prices. Three stories are invented. Two take real weeks from the stored prices: those in which the shares fell, and rose, the most. When the platform runs on simulated prices, these two are marked “Simulated”. They all end before the replay begins, so they say nothing about its future. The weeks to come stay on the server. The goal is simple: lose at most half of what the shares lost, or earn at least half of what they earned.
 
 **Challenges.** Everybody starts with the same money in a separate portfolio, which cannot be reset. The ranking uses the return since the start, and equal results share a rank (1, 1, 3). At the end, the worker stores the final ranking and closes the portfolios. Dates are real ones, while prices follow the simulated market. A participant who joins later has seen fewer market days.
 
 **Content.** Administrators write courses, quizzes, exercises, scenarios and challenges from the *Learning content* page. Lesson texts accept simple Markdown and never HTML. A change to a scenario does not touch the games already started.
 
 **Limits.** The weekly changes of the invented scenarios are examples chosen by hand, not estimates. One scenario is a single path: success can be luck.
+
+**Video lessons.** Twenty short lessons in eight topics, each with a text, key points and a quiz of three questions. Administrators add a video from the *Video lessons* page: YouTube, Vimeo, or an https address of an .mp4 or .webm file. Other addresses are refused, because the page shows them in a frame. Without a video, the text plays as slides, and a voice of the browser can read it.
+
+**Points and levels.** A video gives 20 points, its quiz 30, the quiz of a course 50. Each one counts once. Streaks of 3, 7, 14 and 30 days add 50, 100, 150 and 200 points. The levels start at 0, 150, 400, 700 and 1,000 points. Courses passed before this version already count.
+
+**Streak.** A day counts when the user finishes a lesson or passes a quiz. Days end at midnight in `TIME_ZONE` (Africa/Tunis). A freeze is used by itself when a day is missed. Everybody starts with one, and wins another every 7 days, with two at most.
+
+**Reward.** At 1,000 points, the user can ask for $100 of promotional credit. The request waits until an administrator approves or refuses it in *Reward claims*. The payment goes through the `PayoutProvider` interface of `rewards/payouts.py`. The only one that exists, `DemoPayout`, credits the demo card.
+
+## Demo card
+
+Each user has one card, opened with $25 of demo credit. Its number is calculated from the master secret and is never stored. It starts with 5 but its check digit is wrong on purpose, so no payment form accepts it. Each reading of the full number is written in the audit log. Freeze, contactless, monthly limit, purchases and rewards are stored by the server, which refuses a purchase when the card is frozen, the limit is reached or the credit is too low. The shops are imaginary.
+
+## Assistant
+
+The panel of the header answers questions about orders, risk, charts and the current lesson. `assistant/providers.py` holds two sources of answers with the same interface:
+
+- `RulesProvider`: prepared texts, used when no key is set. It needs no Internet.
+- `ClaudeProvider`: the Claude API, used when `ANTHROPIC_API_KEY` is set in `.env`. The model is `claude-opus-5-6` unless `ASSISTANT_MODEL` names another one. If the model declines a question, another Claude model can answer it in the same request. If the API fails, the prepared text replaces it.
+
+The key stays on the server. The API receives the last messages, and the lesson or the price on the screen, never the name, the email or the portfolios. Each user can ask 60 questions in 24 hours. Claude Opus 5.6 requires that Anthropic keeps requests for 30 days.
+
+## Before real money
+
+Nothing on the platform moves money. These steps come before a real card or a real payment. They are a starting point for a lawyer, not legal advice.
+
+| Subject | What is needed |
+|---|---|
+| Licence | A bank or a payment institution approved by the Central Bank of Tunisia (law 2016-48, circular 2018-16). That circular lets payment institutions distribute prepaid products issued by banks or the Post, in dinars and inside Tunisia. A card in dollars also falls under exchange control. |
+| Card network | A Mastercard licence as a principal member, or a sponsor that already has one. The name and the logo need its approval. |
+| Identity and money laundering | Identity checks before a card is opened, sanctions lists, limits by level of identification, and monitoring of unusual operations. |
+| Card data | PCI DSS. Card numbers and codes stay with the issuer or its processor: the application should only receive a token and the last four digits. Remove `cards/numbers.py`. |
+| Rewards | Written rules of the promotion, budget, tax, minimum age, one account per person, and protection against robots. Quiz answers are easy to share, so points alone are not proof enough. |
+| Client money | Separate accounts, a double-entry ledger, daily reconciliation, refunds and disputes. |
+| Personal data | Declaration to the INPDP (law 2004-63). Sending data abroad, which includes a hosted AI model, needs its authorisation and the consent of the user. |
+| Code | A `PayoutProvider` for the partner, with a unique key for each payment, signed notifications of the result, two people to approve, and a second factor at sign-in. |
 
 ## Supervision
 
@@ -255,6 +295,10 @@ backend/
     learning/        courses, quizzes, exercises, progress
     scenarios/       market scenarios played week by week
     challenges/      contests between users and their ranking
+    academy/         video lessons and their quizzes
+    rewards/         streak, points, levels, claims, payout interface
+    cards/           demo card: settings, credit, purchases
+    assistant/       answers of the assistant: prepared texts or Claude
     news/            articles linked to assets
     jobs/            long tasks, run by the worker
   alembic/versions/  database changes, in order
@@ -262,7 +306,8 @@ backend/
 frontend/src/
   lib/api.ts         the only place that calls the API
   lib/ui.tsx         shared parts: page, panel, figures, window, confirmation
-  styles/            colours of the two themes, common styles
+  brand.ts           name of the platform
+  styles/            colours of the two themes, common styles, one file for each large feature
   layout/            page frame and menu
   features/          one folder per module
   routes.tsx         screens
@@ -278,15 +323,25 @@ A module contains `models.py` (tables), `schemas.py` (API input and output), `se
 - Passwords are hashed with Argon2id. Emails and full names are encrypted with AES-256-GCM.
 - The master secret lives in the `app_keys` volume, apart from the database. In production, set `APP_SECRET` instead.
 - The access token lasts 15 minutes and stays in memory. The refresh token is in a cookie that scripts cannot read, and works once.
-- Five wrong passwords block sign-in for 15 minutes.
+- The access token names its session, and each request checks that this session is still open. A sign-out, a password change or a locked account therefore takes effect at once.
+- Five wrong passwords block sign-in to an account for 15 minutes. One network address may fail 30 times in 10 minutes, create 30 accounts and ask for 20 reset emails in an hour. These counts are in memory (`app/core/rate_limit.py`), so a restart clears them, and several API processes would each have their own. With Docker Desktop, every visitor of the same computer has the same address.
+- A new password is refused when the zxcvbn estimate is below 2 out of 4. Older passwords keep working.
+- Nobody can give a role, or change an account whose role, has permissions that they do not have. Whoever holds `roles.manage` can still give themselves any permission: keep it for administrators.
+- nginx is the only door. It serves the built pages, adds the security headers (`frontend/nginx/security-headers.conf`) and replaces `X-Forwarded-For`. The backend has no port of its own; `localhost:8000` is nginx too. A new outside source of videos, pictures or scripts must be added to the Content Security Policy.
+- The API and the worker run as the user `app`, without any Linux capability. `backend/start.sh` starts as root only to hand over the `/keys` folder.
+- The automatic checks look for known vulnerabilities in the packages, with `pip-audit` and `npm audit`.
 - Every address requires an account, except those listed as `PUBLIC` in `tests/users/test_access.py`. That test fails when a new address is left unprotected.
 - A service calls `audit.record(...)` before it commits an important operation. Never record passwords, tokens, emails or full names.
+
+## Change the code
+
+The normal start runs finished files, so a change needs `docker compose up --build -V`. To see changes while you work, start with `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -V`. This mode is for development only: it serves the source code.
 
 ## Add a module
 
 1. Create `backend/app/modules/<name>/` with the four files.
 2. Add its router to `registry.py` and its tables to `models.py`.
-3. Create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0013 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
+3. In development mode, create the migration: `docker compose exec backend alembic revision --autogenerate --rev-id 0014 -m "add name"`. Read the file, then apply it with `docker compose exec backend alembic upgrade head`.
 4. Protect each address with `require(Permission.X)`. A new permission goes in `app/core/permissions.py` and in the migration.
 5. Create `frontend/src/features/<name>/`, then add it to `routes.tsx` and `navigation.ts`.
 6. Write its tests.

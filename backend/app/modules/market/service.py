@@ -81,7 +81,7 @@ def read_market(session: Session) -> MarketRead:
     )
 
 
-def _get_active(session: Session, symbol: str) -> tuple[Asset, LatestQuote, MarketClock]:
+def get_active(session: Session, symbol: str) -> tuple[Asset, LatestQuote, MarketClock]:
     asset = session.scalar(select(Asset).where(Asset.symbol == symbol.upper(), Asset.is_active))
     quote = session.get(LatestQuote, asset.id) if asset else None
     clock = replay.get_clock(session)
@@ -92,7 +92,7 @@ def _get_active(session: Session, symbol: str) -> tuple[Asset, LatestQuote, Mark
 
 def read_bars(session: Session, symbol: str, days: int) -> list[BarRead]:
     """Daily prices. The last one is the current day, still in progress."""
-    asset, quote, clock = _get_active(session, symbol)
+    asset, quote, clock = get_active(session, symbol)
     bars = session.scalars(
         select(PriceBar)
         .where(
@@ -129,7 +129,7 @@ def read_bars(session: Session, symbol: str, days: int) -> list[BarRead]:
 
 def read_intraday(session: Session, symbol: str) -> list[TickRead]:
     """The last session, step by step, as the replay shows it."""
-    asset, _, clock = _get_active(session, symbol)
+    asset, _, clock = get_active(session, symbol)
     moments = replay.last_session(session, clock)
     prices = replay.session_prices(session, [asset], moments)[asset.id]
     return [
@@ -153,7 +153,7 @@ def latest_curve(session: Session, on: date) -> dict[float, float]:
 
 
 def read_details(session: Session, symbol: str) -> AssetDetails:
-    asset, quote, clock = _get_active(session, symbol)
+    asset, quote, clock = get_active(session, symbol)
     accounts = session.scalars(
         select(Fundamentals)
         .where(Fundamentals.asset_id == asset.id, Fundamentals.published_at <= clock.market_date)
@@ -216,6 +216,7 @@ def read_economy(session: Session, days: int) -> list[SeriesRead]:
 
 
 def read_status(session: Session) -> DataStatus:
+    days_left, seconds_left = replay.remaining(session)
     summary = {
         row.asset_id: row
         for row in session.execute(
@@ -246,6 +247,8 @@ def read_status(session: Session) -> DataStatus:
         )
     return DataStatus(
         clock=_to_clock(replay.get_clock(session)),
+        days_left=days_left,
+        seconds_left=seconds_left,
         worker_alive=jobs.worker_is_alive(session),
         assets=assets,
         jobs=[JobRead.model_validate(job) for job in jobs.list_recent(session, importer.JOB_TYPE)],

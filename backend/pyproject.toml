@@ -5,6 +5,7 @@ description = "API of the AI-powered trading floor simulator"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20",
+    "anthropic>=2.25.0",
     "argon2-cffi>=25.1.0",
     "cryptography>=51.0.1",
     "email-validator>=2.4.0",
@@ -20,6 +21,7 @@ dependencies = [
     "sqlalchemy>=2.1",
     "uvicorn[standard]>=0.58",
     "yfinance>=1.9.0",
+    "zxcvbn>=4.5.0",
 ]
 
 [dependency-groups]
@@ -28,6 +30,7 @@ dev = [
  "pandas-stubs>=3.1.2.261202",
  "pytest>=9.2",
  "ruff>=0.17",
+ "types-zxcvbn>=4.5.0.20261204",
 ]
 
 [tool.uv]

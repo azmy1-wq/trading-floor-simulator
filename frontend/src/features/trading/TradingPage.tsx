@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Empty, Failure, Loading, Panel, Segments } from "../../lib/ui";
@@ -11,6 +12,9 @@ import { OrderTicket } from "../orders/OrderTicket";
 import { usePortfolioData, type Portfolio, type PortfolioSummary } from "../portfolio/api";
 import { PortfolioGate } from "../portfolio/PortfolioGate";
 import { OpenPositions } from "../portfolio/Positions";
+import { useAssistant } from "../assistant/context";
+import { useAuth } from "../auth/AuthContext";
+import { OrderBook } from "./OrderBook";
 import { WatchButton } from "../watchlist/WatchButton";
 
 const LAST = "traded-symbol";
@@ -21,10 +25,17 @@ function Desk({ current, quote, marketTime }: { current: PortfolioSummary; quote
   const [parameters] = useSearchParams();
   const [view, setView] = useState<View>("positions");
   const portfolio = usePortfolioData<Portfolio>(current.id, "", marketTime);
+  const { can } = useAuth();
+  const { ask } = useAssistant();
   const side = parameters.get("side") === "sell" ? "sell" : "buy";
   return (
     <>
-      <Instrument quote={quote}><WatchButton symbol={quote.symbol} text /></Instrument>
+      <Instrument quote={quote}>
+        <WatchButton symbol={quote.symbol} text />
+        {can("learning.use") && (
+          <button type="button" className="secondary" onClick={() => ask(`Should I use a market or a limit order for ${quote.symbol}?`)}><Sparkles size={16} /> Ask the assistant</button>
+        )}
+      </Instrument>
       <SimulatedNotice quotes={[quote]} />
       <div className="desk">
         <div className="stack">
@@ -49,6 +60,7 @@ function Desk({ current, quote, marketTime }: { current: PortfolioSummary; quote
             <OrderTicket key={`${current.id} ${quote.symbol} ${side}`} quote={quote} portfolio={portfolio.data} firstSide={side} />
           )}
         </Panel>
+        <OrderBook quote={quote} marketTime={marketTime} />
       </div>
     </>
   );

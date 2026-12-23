@@ -104,14 +104,14 @@ export interface Generated {
   shocks: Shocks;
 }
 
-export const FACTORS: Record<Factor, { label: string; size: string; max: number }> = {
-  interest_rate: { label: "Rise in interest rates", size: "Points above today", max: 15 },
-  equity_market: { label: "Fall in share prices", size: "% lost during the year", max: 90 },
-  unemployment: { label: "Rise in unemployment", size: "Points above today", max: 20 },
-  gdp: { label: "Recession", size: "Points of growth lost in the year", max: 20 },
-  default_rate: { label: "More defaults", size: "% more than in a usual year", max: 500 },
-  asset_quality: { label: "Fall in the value of guarantees", size: "% below today", max: 90 },
-  income: { label: "Fall in the bank's income", size: "% below today", max: 90 },
+export const FACTORS: Record<Factor, { label: string; size: string; unit: string; max: number }> = {
+  interest_rate: { label: "Rise in interest rates", size: "Points above today", unit: " points", max: 15 },
+  equity_market: { label: "Fall in share prices", size: "% lost during the year", unit: "%", max: 90 },
+  unemployment: { label: "Rise in unemployment", size: "Points above today", unit: " points", max: 20 },
+  gdp: { label: "Recession", size: "Points of growth lost in the year", unit: " points", max: 20 },
+  default_rate: { label: "More defaults", size: "% more than in a usual year", unit: "%", max: 500 },
+  asset_quality: { label: "Fall in the value of guarantees", size: "% below today", unit: "%", max: 90 },
+  income: { label: "Fall in the bank's income", size: "% below today", unit: "%", max: 90 },
 };
 export const FACTOR_LIST = Object.keys(FACTORS) as Factor[];
 

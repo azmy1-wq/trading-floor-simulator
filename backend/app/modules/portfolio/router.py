@@ -7,6 +7,7 @@ from app.core.permissions import ClientIp, CurrentUser, Permission, require
 from app.modules.orders import intraday
 from app.modules.portfolio import service
 from app.modules.portfolio.schemas import (
+    Deposit,
     IntradayPoint,
     PerformancePoint,
     PortfolioCreate,
@@ -60,6 +61,14 @@ def rename_portfolio(
     portfolio_id: int, data: PortfolioWrite, user: Trader, session: SessionDep
 ) -> None:
     service.rename_portfolio(session, user, portfolio_id, data.name)
+
+
+@router.post("/{portfolio_id}/deposits", status_code=204)
+def deposit(
+    portfolio_id: int, data: Deposit, user: Trader, session: SessionDep, ip: ClientIp
+) -> None:
+    """Virtual cash. No payment takes place."""
+    service.deposit(session, user, portfolio_id, data.amount, ip)
 
 
 @router.get("/{portfolio_id}/performance")

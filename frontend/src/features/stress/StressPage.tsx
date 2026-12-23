@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { moment } from "../../lib/dates";
 import { FormMessage } from "../../lib/forms";
 import { About, ConfirmButton, Empty, Loading, Page, Panel } from "../../lib/ui";
 import { BankTable } from "./BankTable";
@@ -123,7 +124,7 @@ function Saved() {
             </thead>
             <tbody>
               {saved.data.map((test) => {
-                const date = new Date(test.created_at).toLocaleString("en-GB");
+                const date = moment(test.created_at);
                 return (
                   <tr key={test.id}>
                     <th scope="row" className="nowrap"><Link to={`/stress/${test.id}`}>{date}</Link></th>

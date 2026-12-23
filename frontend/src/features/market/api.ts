@@ -78,6 +78,9 @@ export interface Series {
 
 export interface DataStatus {
   clock: Clock | null;
+  /** What remains of the replay. */
+  days_left: number;
+  seconds_left: number;
   worker_alive: boolean;
   assets: {
     id: number;

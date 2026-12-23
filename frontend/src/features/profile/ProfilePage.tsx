@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
+import { formatDate } from "../../lib/dates";
 import { Field, FormMessage, INTERESTS, LEVELS, PasswordField, text } from "../../lib/forms";
 import { setTheme, useTheme, type Theme } from "../../lib/theme";
 import { Page, Panel, Segments } from "../../lib/ui";
@@ -108,7 +109,7 @@ export function ProfilePage() {
               <div><dt>Username</dt><dd>{user.username}</dd></div>
               <div><dt>Email</dt><dd>{user.email}</dd></div>
               <div><dt>Role</dt><dd>{user.role}</dd></div>
-              <div><dt>Member since</dt><dd>{new Date(user.created_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}</dd></div>
+              <div><dt>Member since</dt><dd>{formatDate(user.created_at)}</dd></div>
               {user.starting_capital !== null && <div><dt>Virtual capital chosen at the start</dt><dd>{money(user.starting_capital)}</dd></div>}
             </dl>
           </Panel>

@@ -3,9 +3,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.modules.market import replay
+from app.modules.market.models import PriceBar
 
 URL = "/api/v1/scenarios"
 ADMIN = "/api/v1/admin/scenarios"
@@ -62,6 +64,24 @@ def test_real_periods_end_before_the_replay(
         results[scenario["name"]] = run["outcome"]["shares_only"]
     fall, rise = results["A real period: A"], results["A real period: B"]
     assert fall < 0 < rise
+
+
+def test_invented_prices_are_never_called_real(
+    client: TestClient, session: Session, sign_up: SignUp
+) -> None:
+    user = sign_up("sami")
+
+    def play_real_period() -> tuple[bool, bool]:
+        listed = client.get(URL, headers=user).json()
+        scenario = next(item for item in listed if item["kind"] == "historical")
+        run = client.post(f"{URL}/{scenario['id']}/runs", headers=user).json()
+        return scenario["is_invented"], run["is_invented"]
+
+    session.execute(update(PriceBar).values(source="simulated"))
+    assert play_real_period() == (True, True)
+    # The real prices arrive. The game already started keeps the invented ones.
+    session.execute(update(PriceBar).values(source="yahoo"))
+    assert play_real_period() == (False, True)
 
 
 def test_an_administrator_writes_a_scenario(client: TestClient, sign_up: SignUp) -> None:

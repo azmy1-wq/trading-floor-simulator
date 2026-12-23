@@ -1,3 +1,5 @@
+import { formatDate } from "../../lib/dates";
+
 export type Side = "buy" | "sell";
 export type OrderType = "market" | "limit" | "stop_loss" | "take_profit";
 export type Decision = "accept" | "warn" | "reject";
@@ -50,7 +52,8 @@ export const TYPES: Record<OrderType, string> = {
   take_profit: "Take-profit",
 };
 
-export const marketMoment = (value: string) => `${value.slice(0, 10)} ${value.slice(11, 16)}`;
+/** The simulated time has no time zone: it is shown as it is. */
+export const marketMoment = (value: string) => `${formatDate(value)}, ${value.slice(11, 16)}`;
 
 /** Prices of any asset class in one column. */
 export const plainPrice = (value: number) =>

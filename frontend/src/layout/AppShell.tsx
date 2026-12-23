@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { AssistantProvider } from "../features/assistant/AssistantProvider";
 import { useAuth } from "../features/auth/AuthContext";
-import { useMarketFeed } from "../features/market/api";
+import { useMarket, useMarketFeed } from "../features/market/api";
 import { adminSections, allowed, isInside, sections } from "../navigation";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
@@ -27,6 +28,22 @@ function MarketFeed() {
   return null;
 }
 
+/** Prices stay still once every stored day was played: everyone must know why. */
+function ReplayEnd() {
+  const { can } = useAuth();
+  const { data } = useMarket();
+  const { pathname } = useLocation();
+  if (data?.clock?.status !== "finished" || pathname === "/admin/data") return null;
+  return (
+    <p className="notice" role="status">
+      The market replay is finished: prices no longer move, and orders use the last ones.{" "}
+      {can("data.manage")
+        ? <Link to="/admin/data">Restart it on the Market data page</Link>
+        : "An administrator can restart it."}
+    </p>
+  );
+}
+
 export function AppShell() {
   const { can } = useAuth();
   const { pathname } = useLocation();
@@ -36,24 +53,26 @@ export function AppShell() {
     window.scrollTo?.(0, 0);
   }, [pathname]);
   return (
-    <div className={collapsed ? "shell shell-collapsed" : "shell"}>
-      {can("market.read") && <MarketFeed />}
-      <a className="skip" href="#content">Skip to the content</a>
-      <Sidebar
-        collapsed={collapsed} open={open} onClose={() => setOpen(false)}
-        onCollapse={() => {
-          localStorage.setItem(COLLAPSED, collapsed ? "no" : "yes");
-          setCollapsed(!collapsed);
-        }}
-      />
-      <div className="shell-main">
-        <Header onMenu={() => setOpen(true)} />
-        <Tabs />
-        <main id="content"><Outlet /></main>
-        <footer className="shell-footer">
-          Virtual money and replayed past prices. Nothing here is a real trade, a real-time quote or investment advice.
-        </footer>
+    <AssistantProvider>
+      <div className={collapsed ? "shell shell-collapsed" : "shell"}>
+        {can("market.read") && <MarketFeed />}
+        <a className="skip" href="#content">Skip to the content</a>
+        <Sidebar
+          collapsed={collapsed} open={open} onClose={() => setOpen(false)}
+          onCollapse={() => {
+            localStorage.setItem(COLLAPSED, collapsed ? "no" : "yes");
+            setCollapsed(!collapsed);
+          }}
+        />
+        <div className="shell-main">
+          <Header onMenu={() => setOpen(true)} />
+          <Tabs />
+          <main id="content"><ReplayEnd /><Outlet /></main>
+          <footer className="shell-footer">
+            Virtual money and replayed past prices. Nothing here is a real trade, a real-time quote or investment advice.
+          </footer>
+        </div>
       </div>
-    </div>
+    </AssistantProvider>
   );
 }

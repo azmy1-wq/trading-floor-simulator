@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../features/auth/AuthContext";
 import { ThemeButton } from "./Header";
+import { BRAND } from "../brand";
 import { Logo } from "./Logo";
 
 /** The pages that visitors can read without an account. */
@@ -11,7 +12,7 @@ export function PublicShell() {
   return (
     <div className="public">
       <header className="public-header">
-        <Link to="/" aria-label="Trading Floor Simulator, start page"><Logo /></Link>
+        <Link to="/" aria-label={`${BRAND.full}, start page`}><Logo /></Link>
         <nav aria-label="Main">
           <NavLink to="/explore">Markets</NavLink>
           {isLanding && (
@@ -19,7 +20,7 @@ export function PublicShell() {
               <a href="#trading">Trading</a>
               <a href="#ai">AI</a>
               <a href="#risk">Risk</a>
-              <a href="#education">Education</a>
+              <a href="#education">Learn</a>
             </>
           )}
         </nav>

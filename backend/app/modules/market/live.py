@@ -15,10 +15,8 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.database import get_engine
-from app.core.permissions import Permission
-from app.core.security import read_access_token
+from app.core.permissions import Permission, find_user
 from app.modules.market import replay, service
-from app.modules.users.models import User
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -80,16 +78,9 @@ def read_message() -> str:
 
 
 def _is_allowed(token: str) -> bool:
-    user_id = read_access_token(token)
-    if user_id is None:
-        return False
     with Session(get_engine()) as session:
-        user = session.get(User, user_id)
-        return (
-            user is not None
-            and user.status == "active"
-            and Permission.MARKET_READ in user.permission_codes
-        )
+        user = find_user(session, token)
+        return user is not None and Permission.MARKET_READ in user.permission_codes
 
 
 @router.websocket("/market/live")

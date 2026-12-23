@@ -5,7 +5,7 @@ import { PORTFOLIOS } from "../portfolio/api";
 
 export interface ActivityEvent {
   id: string;
-  kind: "opened" | "trade" | "refused" | "coupon";
+  kind: "opened" | "deposit" | "trade" | "refused" | "coupon";
   portfolio_id: number;
   portfolio: string;
   symbol: string | null;

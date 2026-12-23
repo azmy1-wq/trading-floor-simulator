@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { moment } from "../../lib/dates";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
 import { Loading, Page } from "../../lib/ui";
@@ -28,6 +29,8 @@ const ACTIONS: Record<string, string> = {
   "auth.signed_in": "Signed in",
   "auth.signed_out": "Signed out",
   "auth.token_reused": "Session ended: old token used twice",
+  "card.revealed": "Showed the number of a demo card",
+  "card.updated": "Changed the settings of a demo card",
   "challenge.changed": "Changed a challenge",
   "challenge.created": "Created a challenge",
   "course.changed": "Changed a course",
@@ -40,16 +43,22 @@ const ACTIONS: Record<string, string> = {
   "order.placed": "Sent an order",
   "parameter.updated": "Changed a parameter",
   "portfolio.created": "Created a portfolio",
+  "portfolio.deposit": "Added virtual money",
   "portfolio.reset": "Reset a portfolio",
   "recommendation.accepted": "Accepted a recommendation",
   "result.deleted": "Deleted a saved simulation",
+  "reward.claimed": "Asked for the demo reward",
+  "reward.paid": "Accepted a demo reward",
+  "reward.refused": "Refused a demo reward",
   "role.permissions_changed": "Changed the permissions of a role",
   "scenario.changed": "Changed a scenario",
   "scenario.created": "Created a scenario",
   "scenario.deleted": "Deleted a scenario",
+  "scenario.updated": "Changed a scenario",
   "user.onboarded": "Finished the first questions",
   "user.registered": "Created an account",
   "user.updated": "Changed an account",
+  "video_lesson.changed": "Changed a video lesson",
 };
 const PAGE = 50;
 
@@ -97,7 +106,7 @@ export function AuditPage() {
             <tbody>
               {audit.data.pages.flat().map((entry) => (
                 <tr key={entry.id}>
-                  <td className="nowrap">{new Date(entry.created_at).toLocaleString("en-GB")}</td>
+                  <td className="nowrap">{moment(entry.created_at)}</td>
                   <td>{author(entry)}</td>
                   <td>{ACTIONS[entry.action] ?? entry.action}</td>
                   <td>{entry.entity_name}</td>

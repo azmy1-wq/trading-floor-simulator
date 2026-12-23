@@ -2,7 +2,9 @@
 
 import hashlib
 import secrets
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import jwt
 from argon2 import PasswordHasher
@@ -30,26 +32,33 @@ def verify_password(password: str, password_hash: str | None) -> bool:
     return matches and password_hash is not None
 
 
-def create_access_token(user_id: int) -> str:
+@dataclass(frozen=True)
+class AccessClaims:
+    user_id: int
+    # The session that the token belongs to: the family of its refresh tokens.
+    session_id: UUID
+
+
+def create_access_token(user_id: int, session_id: UUID) -> str:
     now = datetime.now(UTC)
     lifetime = timedelta(minutes=get_settings().access_token_minutes)
     return jwt.encode(
-        {"sub": str(user_id), "iat": now, "exp": now + lifetime},
+        {"sub": str(user_id), "sid": str(session_id), "iat": now, "exp": now + lifetime},
         derive_key("access-token"),
         algorithm=ALGORITHM,
     )
 
 
-def read_access_token(token: str) -> int | None:
-    """Return the user's id, or None when the token is invalid or expired."""
+def read_access_token(token: str) -> AccessClaims | None:
+    """None when the token is invalid or expired."""
     try:
         claims = jwt.decode(
             token,
             derive_key("access-token"),
             algorithms=[ALGORITHM],
-            options={"require": ["sub", "exp"]},
+            options={"require": ["sub", "sid", "exp"]},
         )
-        return int(claims["sub"])
+        return AccessClaims(int(claims["sub"]), UUID(claims["sid"]))
     except (jwt.InvalidTokenError, ValueError):
         return None
 

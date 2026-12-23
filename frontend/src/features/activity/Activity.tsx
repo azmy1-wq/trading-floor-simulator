@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Ban, Coins, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Ban, Coins, PiggyBank, Wallet } from "lucide-react";
 import { Empty, Failure, Loading } from "../../lib/ui";
 import { marketMoment, plainPrice, TYPES } from "../orders/api";
 import { formatQuantity, Gain, money } from "../portfolio/format";
@@ -9,13 +9,14 @@ const AUTHORS = { user: "", agent: " by the agent", system: "" };
 function describe(event: ActivityEvent): string {
   const what = `${formatQuantity(event.quantity ?? 0)} ${event.symbol ?? ""}`;
   if (event.kind === "opened") return `Portfolio opened: ${event.portfolio}`;
+  if (event.kind === "deposit") return `Virtual deposit in ${event.portfolio}`;
   if (event.kind === "coupon") return `Coupon received from ${event.symbol ?? "a bond"}`;
   if (event.kind === "refused") return `Refused: ${event.side === "buy" ? "buy" : "sell"} ${what}`;
   return `${event.side === "buy" ? "Bought" : "Sold"} ${what} at ${plainPrice(event.price ?? 0)}${AUTHORS[event.origin ?? "user"]}`;
 }
 
 export function EventLine({ event }: { event: ActivityEvent }) {
-  const Icon = { opened: Wallet, coupon: Coins, refused: Ban, trade: event.side === "buy" ? ArrowDownLeft : ArrowUpRight }[event.kind];
+  const Icon = { opened: Wallet, deposit: PiggyBank, coupon: Coins, refused: Ban, trade: event.side === "buy" ? ArrowDownLeft : ArrowUpRight }[event.kind];
   const automatic = event.order_type === "stop_loss" || event.order_type === "take_profit";
   return (
     <li>

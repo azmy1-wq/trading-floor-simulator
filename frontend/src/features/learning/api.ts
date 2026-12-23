@@ -1,3 +1,4 @@
+export { moment } from "../../lib/dates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { PORTFOLIOS } from "../portfolio/api";
@@ -80,6 +81,8 @@ export interface Scenario {
   name: string;
   description: string;
   kind: "simulated" | "historical";
+  /** No real price in it. */
+  is_invented: boolean;
   total_weeks: number;
   open_run_id: number | null;
   plays: number;
@@ -93,6 +96,8 @@ export interface Run {
   name: string;
   description: string;
   kind: "simulated" | "historical";
+  /** No real price in it. */
+  is_invented: boolean;
   total_weeks: number;
   weeks: Week[];
   splits: Split[];
@@ -155,8 +160,6 @@ export const RULES: Record<string, { label: string; needs: string; show: (value:
 export const ASSETS = { shares: "Shares (S&P 500 fund)", bonds: "Bonds (US, about 10 years)", gold: "Gold" } as const;
 export const ASSET_LIST = Object.keys(ASSETS) as (keyof typeof ASSETS)[];
 
-export const moment = (value: string) =>
-  new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export const LEARNING = ["learning"];
 
@@ -200,6 +203,7 @@ export function useLearningChange<T = undefined>(method: "POST" | "PUT" = "POST"
   return useMutation({
     mutationFn: ({ path, body }: { path: string; body?: unknown }) => api<T>(path, { method, body }),
     onSettled: () =>
-      Promise.all([LEARNING, PORTFOLIOS].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+      // Lessons and quizzes of courses also count for the streak and the points.
+      Promise.all([LEARNING, PORTFOLIOS, ["rewards"]].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }

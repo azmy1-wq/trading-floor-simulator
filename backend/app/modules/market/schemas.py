@@ -56,6 +56,27 @@ class TickRead(BaseModel):
     price: float
 
 
+class BookLevel(BaseModel):
+    price: float
+    quantity: float
+
+
+class TradeRead(TickRead):
+    quantity: float
+    side: Literal["buy", "sell"]
+
+
+class BookRead(BaseModel):
+    """Calculated from the replayed price: past order books are not public."""
+
+    # Best price first.
+    bids: list[BookLevel]
+    asks: list[BookLevel]
+    spread: float
+    # Latest first.
+    trades: list[TradeRead]
+
+
 class AccountsRead(Record):
     period_end: date
     published_at: date
@@ -121,6 +142,9 @@ class JobRead(Record):
 
 class DataStatus(BaseModel):
     clock: ClockRead | None
+    # What remains of the replay: whole market days, and running time of the application.
+    days_left: int
+    seconds_left: float
     worker_alive: bool
     assets: list[AssetStatus]
     jobs: list[JobRead]

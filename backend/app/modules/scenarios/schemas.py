@@ -51,6 +51,8 @@ class RunRead(BaseModel):
     name: str
     description: str
     kind: Literal["simulated", "historical"]
+    # A real period without real prices: the download failed.
+    is_invented: bool
     total_weeks: int
     # Weeks already played.
     weeks: list[Week]
@@ -69,6 +71,8 @@ class ScenarioRead(BaseModel):
     name: str
     description: str
     kind: Literal["simulated", "historical"]
+    # A real period without real prices: the download failed.
+    is_invented: bool
     total_weeks: int
     open_run_id: int | None
     plays: int

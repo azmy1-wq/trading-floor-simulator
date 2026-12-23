@@ -39,6 +39,7 @@ function Matrix({ test, chosen, onChoose }: { test: StressTest; chosen: Run; onC
           <tr>
             <th scope="col">Bank</th>
             <th scope="col" className="number">Today</th>
+            <th scope="col" className="number">No shocks</th>
             {test.scenarios.map((scenario) => <th scope="col" key={scenario}>{scenario}</th>)}
           </tr>
         </thead>
@@ -53,6 +54,7 @@ function Matrix({ test, chosen, onChoose }: { test: StressTest; chosen: Run; onC
                   <small className="muted">{CATEGORIES[bank.category]}</small>
                 </th>
                 <td className="number">{share(runs[0]?.stressed[0]?.capital_ratio)}</td>
+                <td className="number">{share(runs[0]?.baseline.at(-1)?.capital_ratio)}</td>
                 {runs.map((run) => (
                   <td key={run.id}>
                     <button
@@ -343,6 +345,10 @@ export function Results({ test }: { test: StressTest }) {
       <p className="muted">
         Minimum: {percent(test.assumptions.capital_minimum)} in total and {percent(test.assumptions.tier1_minimum)} of Tier 1
         capital. “Fragile”: less than 2.5 points above one of them at some moment. Choose a cell to see its details.
+      </p>
+      <p className="muted">
+        Compare each scenario with “No shocks”, not with today: in three years without shocks, a bank keeps half of its profit,
+        so its capital grows.
       </p>
       <Matrix test={test} chosen={chosen} onChoose={setChosen} />
       <div className="row spaced">

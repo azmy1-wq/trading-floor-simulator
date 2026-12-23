@@ -97,7 +97,7 @@ def test_class_and_value_at_risk_limits(desk: Desk) -> None:
     assert desk.order("buy", "240")["status"] == "filled"
     assert desk.order("buy", "240", "MSFT")["status"] == "filled"
     refused = desk.order("buy", "200", "NVDA")
-    assert any("class “stock” would be 68" in reason for reason in refused["reasons"])
+    assert any("class “Shares” would be 68" in reason for reason in refused["reasons"])
 
     portfolio = desk.session.scalars(select(Portfolio)).one()
     portfolio.max_daily_var_share = Decimal("0.001")

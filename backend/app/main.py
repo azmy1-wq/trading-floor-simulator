@@ -1,9 +1,9 @@
 import asyncio
 import contextlib
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 
 from app.core.config import get_settings
 from app.core.encryption import master_secret
@@ -21,6 +21,17 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await listener
 
 
+async def add_security_headers(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """The web server adds the headers of the pages. These protect the data."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    # A shared computer must not keep a portfolio or a profile on its disk.
+    response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 def create_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("alembic").setLevel(logging.WARNING)
@@ -35,6 +46,7 @@ def create_app() -> FastAPI:
         openapi_url=None if is_production else "/api/openapi.json",
     )
     register_error_handlers(app)
+    app.middleware("http")(add_security_headers)
     app.include_router(api_router)
     return app
 

@@ -6,7 +6,9 @@ export function money(value: number): string {
 }
 
 export function percent(share: number, digits = 1): string {
-  return `${(share * 100).toFixed(digits).replace("-", "−")}%`;
+  const text = (share * 100).toFixed(digits);
+  // No “−0.0%”.
+  return `${Number(text) === 0 ? text.replace("-", "") : text.replace("-", "−")}%`;
 }
 
 /** Two decimals, with a real minus sign and no “−0.00”. */

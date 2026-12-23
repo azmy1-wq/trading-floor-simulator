@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError, InvalidValueError, NotFoundError
+from app.core.errors import ConflictError, ForbiddenError, InvalidValueError, NotFoundError
 from app.modules.audit import service as audit
 from app.modules.auth.sessions import revoke_all_sessions
 from app.modules.users.models import Permission, Role, User
@@ -67,6 +67,14 @@ def list_users(session: Session, search: str, offset: int, limit: int) -> UserPa
     return UserPage(total=total, items=[to_read(user) for user in users])
 
 
+def _check_rank(actor: User, role: Role) -> None:
+    """Whoever manages accounts must not give, nor take, more than they hold."""
+    if not {permission.code for permission in role.permissions} <= actor.permission_codes:
+        raise ForbiddenError(
+            f"The role '{role.name}' has permissions that you do not have. Ask an administrator."
+        )
+
+
 def update_user(
     session: Session, actor: User, user_id: int, data: UserUpdate, ip: str | None
 ) -> User:
@@ -75,9 +83,12 @@ def update_user(
     user = session.get(User, user_id, with_for_update={"of": User})
     if user is None or user.status == "deleted":
         raise NotFoundError("Unknown user.")
+    _check_rank(actor, user.role)
     before = {"role": user.role.name, "status": user.status}
     if data.role is not None:
-        user.role = get_role(session, data.role)
+        role = get_role(session, data.role)
+        _check_rank(actor, role)
+        user.role = role
     if data.status is not None:
         user.status = data.status
         user.failed_logins = 0
