@@ -32,14 +32,19 @@ function screen() {
 }
 
 async function native(wanted) {
-  for (let left = 20; left > 0; left--) {
+  let seen;
+  for (let left = 30; left > 0; left--) {
     try {
-      if (screen().includes(wanted)) return true;
-    } catch {
+      const page = screen();
+      if (page.includes(wanted)) return true;
+      seen = [...page.matchAll(/ text="([^"]+)"/g)].map(([, text]) => text).join(" | ");
+    } catch (error) {
       // Android refuses while the screen moves.
+      seen = String(error);
     }
     await sleep(1000);
   }
+  console.log(`Expected "${wanted}". On the screen: ${seen}`);
   return false;
 }
 
@@ -66,6 +71,7 @@ async function post(path, body, token) {
 /** Says what the phone showed when something went wrong. */
 async function explain(error) {
   photo("failure");
+  console.log(adb("shell", "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").toString());
   console.log(adb("shell", "dumpsys", "webviewupdate").toString().split("\n").slice(0, 4).join("\n"));
   console.log(adb("logcat", "-d", "-s", "chromium:*", "AndroidRuntime:E").toString().slice(-4000));
   if (page) {
