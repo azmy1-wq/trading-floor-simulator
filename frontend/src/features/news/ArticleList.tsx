@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { moment } from "../../lib/dates";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
 import { Loading } from "../../lib/ui";
@@ -52,7 +53,7 @@ export function ArticleList({ symbol, pageSize = 20 }: { symbol?: string; pageSi
             {article.summary && <p>{article.summary}</p>}
             {article.tone && <p><ToneBadge tone={article.tone} /></p>}
             <p className="muted">
-              {article.source}, {new Date(article.published_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+              {article.source}, {moment(article.published_at)}
               {article.symbols.map((name) => <Link key={name} to={`/market/${name}`}>{name}</Link>)}
               {can("data.manage") && (
                 <button

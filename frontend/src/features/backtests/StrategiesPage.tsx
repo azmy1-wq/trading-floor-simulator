@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { moment } from "../../lib/dates";
 import { api } from "../../lib/api";
 import { Field, FormMessage, text } from "../../lib/forms";
 import { ConfirmButton, Empty, Loading, Page, Panel } from "../../lib/ui";
@@ -132,7 +133,7 @@ function Saved() {
                   <th scope="row"><Link to={`/strategies/${test.id}`}>{test.symbol}</Link></th>
                   <td className="nowrap">{formatDate(test.start_date)} to {formatDate(test.end_date)}</td>
                   <td>{test.strategies.map((type) => STRATEGIES[type].title).join(", ")}</td>
-                  <td className="nowrap">{new Date(test.created_at).toLocaleString("en-GB")}</td>
+                  <td className="nowrap">{moment(test.created_at)}</td>
                   <td>
                     <ConfirmButton
                       label="Delete" name={`Delete the test of ${test.symbol} number ${test.id}`} question={`Delete this test of ${test.symbol}?`}

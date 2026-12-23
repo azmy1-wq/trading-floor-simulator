@@ -82,8 +82,10 @@ def register_error_handlers(app: FastAPI) -> None:
         # The default answer repeats the submitted values, passwords included.
         problems = []
         for item in error.errors():
-            field = str(item["loc"][-1]).replace("_", " ") if item["loc"] else "request"
-            problems.append(f"{field}: {item['msg'].removeprefix('Value error, ')}")
+            message = item["msg"].removeprefix("Value error, ")
+            place = str(item["loc"][-1]).replace("_", " ") if item["loc"] else "body"
+            # A rule about the whole form belongs to no field.
+            problems.append(message if place == "body" else f"{place}: {message}")
         return _response(422, "invalid_value", "; ".join(problems))
 
     @app.exception_handler(OperationalError)

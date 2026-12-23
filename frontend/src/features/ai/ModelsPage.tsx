@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { moment } from "../../lib/dates";
 import { FormMessage } from "../../lib/forms";
 import { Loading, Page, Panel } from "../../lib/ui";
 import { useAuth } from "../auth/AuthContext";
@@ -149,8 +150,8 @@ function BadLoanQuality({ version }: { version: Version }) {
         </div>
       </details>
       <p className="muted">
-        The linear model is used even if gradient boosting is slightly better: a stress test asks about years worse than any
-        year of the data, and a model made of trees gives the same answer to all of them.
+        The linear model is used whatever the scores of gradient boosting: a stress test asks about years worse than any year
+        of the data, and a model made of trees gives the same answer to all of them.
       </p>
     </>
   );
@@ -226,7 +227,7 @@ function Versions({ model, command, disabled }: {
             {model.versions.map((version) => (
               <tr key={version.id}>
                 <th scope="row">{version.version}</th>
-                <td className="nowrap">{new Date(version.created_at).toLocaleString("en-GB")}</td>
+                <td className="nowrap">{moment(version.created_at)}</td>
                 <td>{ALGORITHMS[version.algorithm] ?? version.algorithm}</td>
                 <td>
                   {version.dataset ? (
@@ -264,7 +265,7 @@ function Versions({ model, command, disabled }: {
 function LastTraining({ training }: { training: NonNullable<Models["last_training"]> }) {
   return (
     <p className={training.status === "failed" ? "message message-bad" : "muted"}>
-      Last update: {STATES[training.status]}, requested on {new Date(training.created_at).toLocaleString("en-GB")}.{" "}
+      Last update: {STATES[training.status]}, requested on {moment(training.created_at)}.{" "}
       {training.error}
     </p>
   );

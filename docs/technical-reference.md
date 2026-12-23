@@ -33,7 +33,7 @@ The current data is replaced only once the backup is entirely loaded, so a damag
 
 **Simulated data.** When a download fails and nothing real is stored yet, the application invents values and labels them "Simulated". The next successful import replaces them. Simulated values never replace real ones, and news is never invented.
 
-**Market replay.** Prices are not real-time quotes. The worker plays past days as if they were live: 24 updates per market day, from the open to the close, passing through the real high and low. The path between these four prices is invented. A market day lasts two minutes by default. The *Settings* page (*Administration*) changes the speed and the number of days, and the *Market data* page pauses or restarts the replay.
+**Market replay.** Prices are not real-time quotes. The worker plays past days as if they were live: 24 updates per market day, from the open to the close, passing through the real high and low. The path between these four prices is invented. A market day lasts two minutes by default. The *Settings* page (*Administration*) changes the speed and the number of days, and the *Market data* page pauses or restarts the replay, and shows the days and the time left. When all stored days were played, prices stop and every page says so.
 
 **No view of the future.** The API only gives prices up to the simulated date. Accounts appear 90 days after the end of the year, and economic figures after their usual publication delay. Two limits remain: economic figures include later revisions, and news keeps its real date.
 
@@ -97,7 +97,7 @@ The worker trains the models after the first import, in about a minute. No exter
 | How do bad loans change with the economy? | Linear regression on about a hundred countries, with signs that make economic sense | No change, and gradient boosting |
 | Is an article positive or negative? | List of financial words, with negations | Not measured on articles labelled by people |
 
-**No view of the future.** A variable uses only what was known at the close of its day. Economic figures count from their publication. The models learn only from results known before the first day of the replay, so every day of the simulation is new to them. The tests are of the walk-forward kind: learn from the past, test on the following months, move forward, five times.
+**No view of the future.** A variable uses only what was known at the close of its day. Economic figures count from their publication. The models learn only from results known before the first day of the replay, so every day of the simulation is new to them. An asset hidden by an administrator is left out of the next training, but keeps its predictions, ready for when it is shown again. The tests are of the walk-forward kind: learn from the past, test on the following months, move forward, five times.
 
 **Reading the quality.** Prices are close to unpredictable over a few days. A ROC-AUC between 0.50 and 0.55 is normal, and the interface shows a warning when the model does not beat a constant answer. Do not hide this result: it is the honest one.
 
@@ -166,7 +166,7 @@ A test puts banks through scenarios of three years. It shows each indicator toda
 
 The two example banks are invented and have the same balance sheet, so that only the business model separates them.
 
-**Explanations.** Exact Shapley values share the result between the shocks: the test is calculated for each of the 128 combinations. The same method explains why two banks, or two categories, react differently: their characteristics are exchanged one group at a time. The business model has three groups of its own, because their effects can cancel out: in a crisis, depositors who share the losses protect a bank, and partnerships expose it. *Multiplied by* is a reverse stress test: how much stronger or weaker the scenario must be to bring the bank to its minimum.
+**Explanations.** Exact Shapley values share the result between the shocks: the test is calculated for each of the 128 combinations. The same method explains why two banks, or two categories, react differently: their characteristics are exchanged one group at a time. The business model has three groups of its own, because their effects can cancel out: in a crisis, depositors who share the losses protect a bank, and partnerships expose it. The *No shocks* column is the ratio after three normal years: the effect of a scenario is the difference with it, not with today. *Multiplied by* is a reverse stress test: how much stronger or weaker the scenario must be to bring the bank to its minimum.
 
 **Quality of the model of bad loans.** On the World Bank figures downloaded in December 2026 (102 countries, 1,326 country-years), its usual error one year ahead is 2.16 points, against 2.12 for "bad loans do not change". It is therefore not a good forecast, and the interface says so. It does better only on some periods, shown on the *Models* page. In 2020 and 2021, many countries let borrowers pause their payments, which may have hidden bad loans while the economy fell. The model still gives a direction and a size to the effect of the economy, learned from data and not chosen by hand. Adding the growth of the year before, or a method less sensitive to extreme values, did not change this conclusion.
 
@@ -207,7 +207,7 @@ One line of business: motor third-party liability, the damage a driver causes to
 
 **Exercises.** An exercise opens a separate portfolio with virtual money. The server grades it from the real content of this portfolio: number of positions, classes of assets, part invested, largest position, Value at Risk, stop-loss. The portfolio is closed once the exercise is passed or abandoned.
 
-**Market scenarios.** The user shares money between a share fund, bonds, gold and cash before each week, then sees the news and the prices. Three stories are invented. Two take real weeks from the stored prices: those in which the shares fell, and rose, the most. They all end before the replay begins, so they say nothing about its future. The weeks to come stay on the server. The goal is simple: lose at most half of what the shares lost, or earn at least half of what they earned.
+**Market scenarios.** The user shares money between a share fund, bonds, gold and cash before each week, then sees the news and the prices. Three stories are invented. Two take real weeks from the stored prices: those in which the shares fell, and rose, the most. When the platform runs on simulated prices, these two are marked “Simulated”. They all end before the replay begins, so they say nothing about its future. The weeks to come stay on the server. The goal is simple: lose at most half of what the shares lost, or earn at least half of what they earned.
 
 **Challenges.** Everybody starts with the same money in a separate portfolio, which cannot be reset. The ranking uses the return since the start, and equal results share a rank (1, 1, 3). At the end, the worker stores the final ranking and closes the portfolios. Dates are real ones, while prices follow the simulated market. A participant who joins later has seen fewer market days.
 

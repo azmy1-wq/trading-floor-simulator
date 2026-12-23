@@ -88,7 +88,7 @@ def _evaluate(
     cash = portfolio.cash_balance - fill.amount - fill.fees
     if fill.amount < SMALLEST_PURCHASE:
         result = Assessment()
-        result.reject(f"The smallest purchase is {SMALLEST_PURCHASE} USD.")
+        result.reject(f"The smallest purchase is ${SMALLEST_PURCHASE}.")
         return result, cash
     held[asset_id] = held.get(asset_id, Decimal(0)) + fill.quantity
     return risk.assess(session, portfolio, held, cash, prices, asset_id), cash

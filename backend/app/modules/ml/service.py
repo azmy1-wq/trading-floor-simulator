@@ -13,6 +13,7 @@ from app.modules.audit import service as audit
 from app.modules.explanations.models import Explanation
 from app.modules.jobs import service as jobs
 from app.modules.market import importer, replay
+from app.modules.market.models import Asset
 from app.modules.ml import registry
 from app.modules.ml.models import Model, ModelVersion
 from app.modules.ml.schemas import (
@@ -69,6 +70,8 @@ def update_is_due(session: Session, pause: timedelta) -> bool:
 def update(session: Session, parameters: dict[str, Any]) -> dict[str, Any]:
     """Job of the worker. With `retrain`, new versions are trained in every case."""
     # Loaded here: the API does not need these large libraries.
+    import numpy as np
+
     from app.modules.ml import features, training
     from app.modules.stress import macro_models
 
@@ -80,6 +83,11 @@ def update(session: Session, parameters: dict[str, Any]) -> dict[str, Any]:
     until = min(first, clock.market_date)
     market = features.load_market(session)
     trend, anomalies = features.trend_samples(market), features.anomaly_samples(market)
+    # An asset hidden by an administrator is no longer learned from. Predictions still exist
+    # for it, so that showing it again needs no training.
+    used = list(session.scalars(select(Asset.id).where(Asset.is_active)))
+    learned_trend = trend.select(np.isin(trend.assets, used))
+    learned_days = anomalies.select(np.isin(anomalies.assets, used))
     trained = []
 
     def prepare(code: str) -> tuple[ModelVersion, Any]:
@@ -90,16 +98,16 @@ def update(session: Session, parameters: dict[str, Any]) -> dict[str, Any]:
             if fitted is not None and same_kind and _fits_the_clock(session, version):
                 return version, fitted
         result = (
-            training.train_trend(trend, until)
+            training.train_trend(learned_trend, until)
             if code == registry.TREND
-            else training.train_anomalies(anomalies, until)
+            else training.train_anomalies(learned_days, until)
         )
         trained.append(code)
         return registry.save(session, code, result, until, market.is_synthetic), result.fitted
 
     version, fitted = prepare(registry.TREND)
     added = predictions.store_predictions(session, version, fitted, trend)
-    predictions.store_trial(session, version, trend)
+    predictions.store_trial(session, version, learned_trend)
     session.commit()
     version, fitted = prepare(registry.ANOMALY)
     found = predictions.store_anomalies(session, version, fitted, anomalies)

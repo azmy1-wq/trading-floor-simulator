@@ -96,7 +96,10 @@ export function Chart({
       grid: { vertLines: { visible: false }, horzLines: { color: colors.grid } },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, minBarSpacing: 0.05, timeVisible: isIntraday, secondsVisible: false },
-      localization: { locale: "en-GB" },
+      localization: {
+        locale: "en-GB",
+        priceFormatter: (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+      },
       // The page must keep scrolling when the pointer is over a chart.
       handleScroll: { mouseWheel: false },
       handleScale: { mouseWheel: false },

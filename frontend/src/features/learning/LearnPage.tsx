@@ -18,7 +18,7 @@ export function Bar({ label, done, total }: { label: string; done: number; total
   return (
     <div className="exposure">
       <span>{label}</span>
-      <span className="number">{done} of {total}</span>
+      <span className="number">{done.toLocaleString("en-US")} of {total.toLocaleString("en-US")}</span>
       <span className="bar" aria-hidden="true"><span style={{ width: `${total > 0 ? (done / total) * 100 : 0}%` }} /></span>
     </div>
   );

@@ -142,6 +142,9 @@ class JobRead(Record):
 
 class DataStatus(BaseModel):
     clock: ClockRead | None
+    # What remains of the replay: whole market days, and running time of the application.
+    days_left: int
+    seconds_left: float
     worker_alive: bool
     assets: list[AssetStatus]
     jobs: list[JobRead]

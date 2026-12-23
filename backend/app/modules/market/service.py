@@ -216,6 +216,7 @@ def read_economy(session: Session, days: int) -> list[SeriesRead]:
 
 
 def read_status(session: Session) -> DataStatus:
+    days_left, seconds_left = replay.remaining(session)
     summary = {
         row.asset_id: row
         for row in session.execute(
@@ -246,6 +247,8 @@ def read_status(session: Session) -> DataStatus:
         )
     return DataStatus(
         clock=_to_clock(replay.get_clock(session)),
+        days_left=days_left,
+        seconds_left=seconds_left,
         worker_alive=jobs.worker_is_alive(session),
         assets=assets,
         jobs=[JobRead.model_validate(job) for job in jobs.list_recent(session, importer.JOB_TYPE)],

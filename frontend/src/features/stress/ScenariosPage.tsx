@@ -131,7 +131,7 @@ function ScenarioForm({ draft, canShare, onDone }: { draft: Draft; canShare: boo
 
 function summary(shocks: Shocks): string {
   return (Object.entries(shocks) as [Factor, number[]][])
-    .map(([factor, sizes]) => `${FACTORS[factor].label}: ${sizes.join(", ")}`)
+    .map(([factor, sizes]) => `${FACTORS[factor].label}: ${sizes.join(", ")}${FACTORS[factor].unit}`)
     .join(". ");
 }
 

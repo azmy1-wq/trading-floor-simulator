@@ -1,6 +1,6 @@
 # AI-Powered Trading Floor Simulator
 
-Simulateur de salle de marché avec intelligence artificielle. Projet FinTech, ESPRIT, année universitaire 2026-2027.
+Simulateur de salle de marché avec intelligence artificielle. Projet FinTech, ESPRIT, année universitaire 2026-2027. Version R3.2.
 
 L'utilisateur reçoit un capital virtuel et investit sur de vrais jours de marché passés, rejoués comme s'ils étaient en direct. L'application ajoute des prédictions expliquées, un agent de trading, des stress tests bancaires, des calculs actuariels, des cours, une carte de démonstration et un assistant.
 
@@ -57,6 +57,16 @@ flowchart LR
   S[Yahoo Finance, FRED, Banque mondiale, OpenML] --> W
 ```
 
+## Ce qui est réel, ce qui est simulé
+
+| Élément | Origine |
+|---|---|
+| Prix des actifs | Vrais prix de jours passés (Yahoo Finance), rejoués. Entre l'ouverture, le plus haut, le plus bas et la clôture, le chemin est inventé |
+| Prix de secours | Inventés, si le téléchargement échoue. L'application affiche alors *Simulated prices* |
+| Économie, crédits, assurance | Vraies données de FRED, de la Banque mondiale et d'OpenML |
+| Banques | Quatre banques tunisiennes réelles, avec des estimations marquées d'une étoile, et deux banques inventées |
+| Argent, ordres, carte, dépôts, récompenses | Toujours virtuels |
+
 ## Installation
 
 Il faut [Docker Desktop](https://www.docker.com/products/docker-desktop/), démarré, et Internet pour le premier lancement.
@@ -78,6 +88,10 @@ L'assistant marche sans réglage. Pour des réponses écrites par une IA, ajoute
 
 `Ctrl+C` arrête l'application et garde les données. `docker compose down -v` efface toutes les données.
 
+**Mettre à jour depuis R3 ou R3.1.** Faire une sauvegarde, garder le même fichier `.env`, remplacer les autres fichiers, puis relancer `docker compose up --build -V`. La base ne change pas : les comptes et les portefeuilles restent.
+
+**Avant une démonstration.** Le marché rejoue 250 jours, soit environ 8 h 20 de fonctionnement, puis les prix s'arrêtent. La page **Market data** de l'administration affiche le temps restant et le bouton *Restart*. Les positions et l'argent restent, mais les courbes de performance recommencent.
+
 **Créer un administrateur.** Créer d'abord un compte dans l'application, puis taper dans un second terminal :
 
 ```
@@ -94,8 +108,8 @@ Avec l'application démarrée, dans un second terminal :
 
 | Vérification | Commande |
 |---|---|
-| Serveur (367 tests) | `docker compose exec backend pytest` |
-| Interface (52 tests) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend npm test` |
+| Serveur (370 tests) | `docker compose exec backend pytest` |
+| Interface (55 tests) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend npm test` |
 | Qualité du code serveur | `docker compose exec backend sh -c "ruff check . && ruff format --check . && mypy"` |
 | Qualité et construction de l'interface | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend sh -c "npm run lint && npm run build"` |
 
@@ -122,5 +136,7 @@ Avec l'application démarrée, dans un second terminal :
 
 ## Documentation
 
+- [Conformité au cahier des charges](docs/conformite.md), exigence par exigence
+- [Vérification des calculs à la main](docs/verification-calculs.md)
 - [Guide d'utilisation](docs/guide-utilisateur.md), en français
 - [Référence technique](docs/technical-reference.md), en anglais : sources, règles de calcul, modèles, organisation du code

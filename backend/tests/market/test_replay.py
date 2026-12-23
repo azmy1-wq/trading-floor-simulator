@@ -97,3 +97,16 @@ def test_an_asset_without_a_price_today_keeps_its_last_close(
     quote = session.get_one(LatestQuote, previous.asset_id, populate_existing=True)
     assert (quote.is_trading, quote.price) == (False, previous.close)
     assert quote.price > Decimal(0)
+
+
+def test_remaining_counts_down_to_zero(session: Session, market: FakeSources) -> None:
+    restart_with(session, 10)
+    session.get_one(SystemParameter, "market.step_seconds").value = "5"
+    days, seconds = replay.remaining(session)
+    assert days == 9
+    assert seconds == ((days + 1) * replay.STEPS - 1) * 5
+    replay.advance(session)
+    assert replay.remaining(session) == (days, seconds - 5)
+    for _ in range(int(seconds / 5) - 1):
+        replay.advance(session)
+    assert replay.remaining(session) == (0, 0)

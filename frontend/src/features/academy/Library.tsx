@@ -51,7 +51,7 @@ export function RewardSide() {
   const { data } = useRewards();
   if (!data) return null;
   const canClaim = data.points >= data.goal && (data.claim === null || data.claim.status === "refused");
-  const label = canClaim ? "Claim your reward" : data.claim ? "See your reward" : `${data.points} of ${data.goal} points`;
+  const label = canClaim ? "Claim your reward" : data.claim ? "See your reward" : `${data.points.toLocaleString("en-US")} of ${data.goal.toLocaleString("en-US")} points`;
   return (
     <aside className="reward-side" aria-label="Your reward">
       <div className="silver">

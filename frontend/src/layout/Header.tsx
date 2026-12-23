@@ -6,7 +6,7 @@ import { useActivity, useMarkSeen } from "../features/activity/api";
 import { useAssistant } from "../features/assistant/context";
 import { useAuth } from "../features/auth/AuthContext";
 import { useMarket } from "../features/market/api";
-import { formatDate } from "../features/market/format";
+import { formatDate, hasSimulated } from "../features/market/format";
 import { DepositButton } from "../features/trading/DepositButton";
 import { FormMessage } from "../lib/forms";
 import { setTheme, useTheme } from "../lib/theme";
@@ -30,7 +30,8 @@ function MarketStatus() {
   return (
     <span className="market-status" title="Past market days, replayed as if they were live. These are not real-time prices.">
       <span className={tone} />
-      <span><strong>{label}</strong> <span className="number">{formatDate(clock.market_time)}, {clock.market_time.slice(11, 16)}</span></span>
+      {hasSimulated(data.quotes) && <span className="badge badge-warn" title="The real prices could not be downloaded. The next successful import replaces the invented ones.">Simulated prices</span>}
+      <span className={clock.status === "running" ? undefined : "always"}><strong>{label}</strong> <span className="number">{formatDate(clock.market_time)}, {clock.market_time.slice(11, 16)}</span></span>
     </span>
   );
 }

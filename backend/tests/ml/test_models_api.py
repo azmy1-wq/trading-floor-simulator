@@ -152,6 +152,24 @@ def test_train_again_and_roll_back(trained: Session, client: TestClient, sign_up
     assert client.post(f"{API}/admin/models/versions/0/activate", headers=admin).status_code == 404
 
 
+def test_a_hidden_asset_is_not_learned_from(trained: Session) -> None:
+    before = registry.active_version(trained, registry.TREND)
+    assert before is not None and before.dataset is not None
+    trained.execute(update(Asset).where(Asset.symbol == "KO").values(is_active=False))
+    service.update(trained, {"retrain": True})
+    after = registry.active_version(trained, registry.TREND)
+    assert after is not None and after.dataset is not None
+    assert after.version == before.version + 1
+    assert 0 < after.dataset.row_count < before.dataset.row_count
+    # Shown again, it has predictions at once.
+    hidden = select(Asset.id).where(Asset.symbol == "KO").scalar_subquery()
+    assert trained.scalar(
+        select(func.count()).where(
+            Prediction.model_version_id == after.id, Prediction.asset_id == hidden
+        )
+    )
+
+
 def test_only_models_written_by_the_application_are_loaded(trained: Session) -> None:
     version = registry.active_version(trained, registry.TREND)
     assert version is not None and version.artifact is not None

@@ -114,8 +114,8 @@ def check_capital(session: Session, amount: Decimal) -> Decimal:
     limits = capital_limits(session)
     if not limits.smallest <= amount <= limits.largest:
         raise InvalidValueError(
-            f"The virtual capital must be between {limits.smallest:,.0f} and "
-            f"{limits.largest:,.0f} USD."
+            f"The virtual capital must be between ${limits.smallest:,.0f} and "
+            f"${limits.largest:,.0f}."
         )
     return amount
 
@@ -209,7 +209,7 @@ def deposit(
     largest = Decimal(str(capital_limits(session).largest))
     if portfolio.initial_cash + amount > largest:
         left = max(largest - portfolio.initial_cash, Decimal(0))
-        raise InvalidValueError(f"This portfolio can receive {left:,.2f} USD more at most.")
+        raise InvalidValueError(f"This portfolio can receive ${left:,.2f} more at most.")
     portfolio.initial_cash += amount
     move_cash(session, portfolio, "deposit", amount, replay.market_time(get_clock(session)))
     session.execute(

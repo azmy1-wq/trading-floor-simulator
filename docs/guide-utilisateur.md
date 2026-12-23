@@ -75,7 +75,7 @@ L'**assistant** s'ouvre avec l'étoile en haut de chaque page. Il explique les o
 
 **Banking & Risk** présente les banques sur deux pages, *Conventional banking* et *Islamic banking* : leurs chiffres, ce qu'elles financent et qui supporte les pertes.
 
-1. Ouvrez **Bank stress tests**, choisissez des banques et des scénarios, ou écrivez le vôtre.
+1. Ouvrez **Bank stress tests**, choisissez des banques et des scénarios, ou écrivez le vôtre. Comparez chaque scénario avec la colonne *No shocks* : sans choc, une banque rentable augmente son capital en trois ans.
 2. Lancez le test. Les tableaux et les graphiques comparent chaque indicateur avant et après trois ans de crise.
 3. Lisez les explications : quel choc a le plus d'effet, pourquoi deux banques réagissent différemment, et ce qui sépare banques conventionnelles et non conventionnelles.
 
@@ -120,4 +120,5 @@ Avec l'application démarrée, dans un second terminal : `docker compose run --r
 | *Copy .env.example to .env first* | Tapez `cp .env.example .env` |
 | Les prix ne bougent plus | **System status** : si le *Worker* est arrêté, tapez `docker compose restart worker`. Vérifiez aussi que le marché n'est pas en pause dans **Market data** |
 | Des prix marqués *Simulated* | Le téléchargement a échoué. Relancez l'import dans **Market data**, avec une connexion Internet |
+| *The market replay is finished* | Tous les jours ont été rejoués, après environ 8 h 20. Un administrateur clique sur *Restart* dans **Market data** |
 | *The models are being trained* | Attendez une minute après le premier import |

@@ -35,6 +35,15 @@ MIN_PERFORMANCE = 20
 WARNING_LEVEL = Decimal("0.8")
 
 
+# As on the screens.
+CLASS_NAMES = {
+    "stock": "Shares",
+    "bond": "Bonds",
+    "commodity": "Commodities",
+    "currency": "Currencies",
+}
+
+
 @dataclass(frozen=True)
 class Limits:
     position: Decimal
@@ -130,7 +139,7 @@ def assess(
     """Check the portfolio as it would be after a purchase."""
     result = Assessment()
     if cash < 0:
-        result.reject(f"Not enough cash: {-cash:,.2f} USD are missing.")
+        result.reject(f"Not enough cash: ${-cash:,.2f} is missing.")
         return result
     limits = get_limits(session, portfolio)
     values = {asset_id: prices[asset_id].value(q) for asset_id, q in holdings.items() if q}
@@ -145,7 +154,9 @@ def assess(
         / total
     )
     result.compare(bought.symbol, result.position_share, limits.position)
-    result.compare(f"The class “{bought.asset_class}”", result.class_share, limits.asset_class)
+    result.compare(
+        f"The class “{CLASS_NAMES[bought.asset_class]}”", result.class_share, limits.asset_class
+    )
     returns = load_returns(session, list(values), get_clock(session).market_date)
     if returns is None:
         result.reasons.append("The daily risk could not be measured: too little price history.")

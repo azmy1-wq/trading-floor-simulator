@@ -282,6 +282,14 @@ test("a data manager pauses the market", async () => {
   });
 });
 
+test("says that the replay is finished, and that prices are simulated", async () => {
+  const over = { clock: { ...market.clock, status: "finished" }, quotes: [{ ...apple, source: "simulated" }] };
+  serve({ "POST /auth/refresh": asTrader, "GET /market": [200, over], "GET /watchlist": [200, []] });
+  open("/market");
+  expect(await screen.findByText(/The market replay is finished/)).toHaveTextContent("An administrator can restart it.");
+  expect(screen.getAllByText("Simulated prices").length).toBeGreaterThan(0);
+});
+
 const holding = {
   id: 7, symbol: "AAPL", name: "Apple", asset_class: "stock", quantity: 10, average_cost: 100.2, price: 102,
   value: 1020, unrealised_pnl: 18, realised_pnl: 0, accrued_interest: 0, stop_loss: null, take_profit: null,
@@ -589,6 +597,7 @@ test("runs a stress test, then explains a result and a difference", async () => 
   // The user's own scenario is not chosen at first.
   expect(await screen.findByRole("button", { name: "North Bank, Recession: 9.0%, Below minimum" })).toHaveAttribute("aria-pressed", "true");
   expect(bodies(calls, "/stress/tests")).toEqual([{ bank_ids: [1, 2], scenario_ids: [5] }]);
+  expect(screen.getByRole("columnheader", { name: "No shocks" })).toBeInTheDocument();
   expect(screen.getByText(/falls below its minimum in year 2/)).toHaveTextContent("multiplied by 0.70");
   expect(screen.getByText(/loses 400 million TND more/)).toHaveTextContent("40%");
   expect(screen.getByText("▼ −4.0 points")).toBeInTheDocument();
@@ -982,6 +991,20 @@ test("plays a week of a scenario, then sees the result", async () => {
   expect(await screen.findByText("Succeeded")).toBeInTheDocument();
   expect(screen.getAllByText(/A bank fails/)).toHaveLength(2);
   expect(bodies(calls, "/weeks/1")).toEqual([{ shares: 0.2, bonds: 0.3, gold: 0.1 }]);
+});
+
+test("a real period played with invented prices is labelled as simulated", async () => {
+  const scenario = {
+    id: 2, name: "A real period", description: "", kind: "historical", total_weeks: 8, is_public: true, plays: 0, best_result: null,
+  };
+  serve({
+    "POST /auth/refresh": signedLearner,
+    "GET /scenarios": [200, [{ ...scenario, is_invented: true }, { ...scenario, id: 3, name: "Another period", is_invented: false }]],
+  });
+  open("/learn/scenarios");
+  const card = await screen.findByRole("article", { name: "A real period" });
+  expect(card).toHaveTextContent("Simulated, 8 weeks");
+  expect(screen.getByRole("article", { name: "Another period" })).toHaveTextContent("Real prices, 8 weeks");
 });
 
 test("joins a challenge and shows equal ranks", async () => {

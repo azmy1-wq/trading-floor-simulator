@@ -98,7 +98,8 @@ a:has(> .logo) { text-decoration: none; }
 }
 @media (max-width: 34rem) {
   /* Only the coloured dot stays. */
-  .market-status > span:last-child:not(.dot) { display: none; }
+  .market-status > span:not(.dot, .always) { display: none; }
+  .market-status > .always .number { display: none; }
   .market-status { font-size: 0.82rem; }
 }
 
