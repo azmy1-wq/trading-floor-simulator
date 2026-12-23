@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Message;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -165,18 +166,25 @@ public class MainActivity extends Activity {
         String words = address.getText().toString().trim().toLowerCase(Locale.ROOT);
         Uri typed = Uri.parse(words.contains("://") ? words : "https://" + words);
         boolean isSafe = "https".equals(typed.getScheme()) || (BuildConfig.DEBUG && "http".equals(typed.getScheme()));
-        if (!isSafe || typed.getHost() == null || !typed.getHost().contains(".")) {
-            text.setText(R.string.address_wrong);
+        if (!isSafe || typed.getHost() == null || !typed.getHost().contains(".") || words.contains(" ")) {
+            refuse(R.string.address_wrong);
             return;
         }
         if (isExample(typed)) {
-            text.setText(R.string.address_example);
+            refuse(R.string.address_example);
             return;
         }
         // Only the site: a page copied from the browser is not part of the address.
         String site = typed.getScheme() + "://" + typed.getEncodedAuthority();
         settings.edit().putString(ADDRESS, site).apply();
         open(site + START);
+    }
+
+    /** The next letters replace the refused address. */
+    private void refuse(int reason) {
+        text.setText(reason);
+        address.requestFocus();
+        address.selectAll();
     }
 
     private void showOffline(String url) {
@@ -191,6 +199,7 @@ public class MainActivity extends Activity {
         isAsking = false;
         isDown = false;
         // A wrong address can stay silent for two minutes: it can be changed at once.
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(root.getWindowToken(), 0);
         show(R.string.opening, site());
         web.loadUrl(url);
     }
