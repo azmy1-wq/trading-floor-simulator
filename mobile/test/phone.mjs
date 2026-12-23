@@ -44,6 +44,22 @@ async function post(path, body, token) {
   return answer.json();
 }
 
+/** Says what the phone showed when something went wrong. */
+async function explain(error) {
+  photo("failure");
+  console.log(adb("shell", "dumpsys", "webviewupdate").toString().split("\n").slice(0, 4).join("\n"));
+  console.log(adb("logcat", "-d", "-s", "chromium:*", "AndroidRuntime:E").toString().slice(-4000));
+  if (page) {
+    const text = await page.evaluate(() => `${location.href}\n${document.body.innerText}`).catch(String);
+    console.log(`Page: ${text.slice(0, 1500)}`);
+  }
+  console.error(error);
+  process.exit(1);
+}
+
+let page;
+process.on("uncaughtException", (error) => void explain(error));
+
 const { access_token: token } = await post("/auth/register", { ...account, username: "phone", accept_terms: true });
 await post("/onboarding", {
   full_name: "Phone Test", experience_level: "beginner", interests: ["stocks"], starting_capital: "100000",
@@ -52,12 +68,13 @@ await post("/onboarding", {
 const [device] = await android.devices();
 const open = async () => {
   start();
-  const page = await (await device.webView({ pkg: APP }, { timeout: 90_000 })).page();
+  page = await (await device.webView({ pkg: APP }, { timeout: 90_000 })).page();
   page.setDefaultTimeout(60_000);
   return page;
 };
 
-let page = await open();
+
+page = await open();
 await page.getByLabel("Email").fill(account.email);
 await page.locator("input[name=password]").fill(account.password);
 await sleep(1500);
