@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Trading Floor</string>
+    <string name="address_title">Address of the trading floor</string>
+    <string name="address_text">Type the address of the site, the same as in the browser of your computer.</string>
+    <string name="address_hint">https://</string>
+    <string name="address_wrong">This address is not complete. It starts with https:// and has a dot, without any space.</string>
+    <string name="address_example">This is the address of the example. Type the one you created for your own site.</string>
+    <string name="open">Open</string>
+    <string name="opening">Opening…</string>
+    <string name="offline_title">The site does not answer</string>
+    <string name="offline_text">%1$s cannot be reached. Check your internet connection, that the site is online, and that the address is right.</string>
+    <string name="other_title">This is another site</string>
+    <string name="other_text">%1$s is not a trading floor. Check the address, and do not type your password there.</string>
+    <string name="retry">Try again</string>
+    <string name="change_address">Change the address</string>
+    <string name="no_browser">No application can open this link.</string>
+</resources>

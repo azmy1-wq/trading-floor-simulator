@@ -14,7 +14,7 @@ Après cinq mots de passe faux, le compte est bloqué pendant quinze minutes. Vo
 
 **Mot de passe oublié.** Cliquez sur *Forgot password?*, puis ouvrez <http://localhost:8025> : c'est la boîte aux lettres locale de l'application. Le lien marche une fois, pendant 30 minutes.
 
-**Se déplacer.** Le menu est à gauche. Les pages d'une même partie sont des onglets en haut. La touche `/` ouvre la recherche d'un actif ou d'une page. Le soleil ou la lune change le thème.
+**Se déplacer.** Le menu est à gauche. Les pages d'une même partie sont des onglets en haut. Sur un téléphone, une barre en bas de l'écran ouvre les quatre pages principales, et le bouton *Menu* donne toutes les autres. La touche `/` ouvre la recherche d'un actif ou d'une page. Le soleil ou la lune change le thème.
 
 ## Acheter et vendre
 

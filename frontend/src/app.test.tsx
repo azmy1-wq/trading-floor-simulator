@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { api, setAccessToken } from "./lib/api";
+import { startInstall } from "./lib/install";
 import { routes } from "./routes";
 
 // The test browser cannot draw. The mock keeps what the chart receives, except empty lines.
@@ -119,6 +120,28 @@ test("reports an unreachable server on the sign-in page", async () => {
   serve({});
   open("/profile");
   expect(await screen.findByText("The server cannot be reached.")).toBeInTheDocument();
+});
+
+test("phones get shortcuts that follow the permissions, and the menu", async () => {
+  serve({ "POST /auth/refresh": asSupervisor, "GET /health/ready": [200, ready] });
+  open("/admin/system");
+  const bar = within(await screen.findByRole("navigation", { name: "Shortcuts" }));
+  expect(bar.queryByRole("link", { name: "Trading" })).not.toBeInTheDocument();
+  fireEvent.click(bar.getByRole("button", { name: "Menu" }));
+  expect(screen.getByRole("complementary", { name: "Sections" })).toHaveClass("sidebar-open");
+});
+
+test("offers the installation when the browser allows it", async () => {
+  serve({ "POST /auth/refresh": [200, signedIn] });
+  open("/profile");
+  startInstall();
+  const prompt = vi.fn(async () => undefined);
+  fireEvent.click(await screen.findByRole("button", { name: "Your account" }));
+  expect(screen.queryByRole("button", { name: "Install the app" })).not.toBeInTheDocument();
+  act(() => void window.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), { prompt })));
+  fireEvent.click(screen.getByRole("button", { name: "Install the app" }));
+  expect(prompt).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("button", { name: "Install the app" })).not.toBeInTheDocument();
 });
 
 test("the film next to the sign-in form starts without sound", async () => {

@@ -1,0 +1,88 @@
+name: Android application
+
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Address of the site, for example https://example.com. Empty: the application asks for it."
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  # Not signed: the key that signs updates is not in this public repository.
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: ./gradlew lintRelease assembleRelease "-PappUrl=$APP_URL"
+        env:
+          APP_URL: ${{ inputs.app_url }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned
+          path: mobile/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  # The whole platform, used from an Android phone.
+  phone:
+    name: phone (${{ matrix.android }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Without the applications of Google, whose home screen stops answering here.
+          - { android: 35, target: default }
+          - { android: 36, target: google_apis }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cp .env.example .env
+      - run: docker compose up --build --wait --wait-timeout 180
+      # Without an address: the test types it, as on a first start.
+      - run: ./gradlew assembleDebug
+        working-directory: mobile
+      - run: npm install --no-save playwright@1
+        working-directory: mobile/test
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.android }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: |
+            adb install mobile/app/build/outputs/apk/debug/app-debug.apk
+            node mobile/test/phone.mjs screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-screens-${{ matrix.android }}
+          path: screens

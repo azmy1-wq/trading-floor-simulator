@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#0B0E11</color>
+    <color name="chrome">#121417</color>
+    <color name="text">#F5F7FA</color>
+    <color name="muted">#98A1AE</color>
+    <color name="accent">#F7A600</color>
+    <color name="on_accent">#14100A</color>
+
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/chrome</item>
+        <item name="android:statusBarColor">@color/chrome</item>
+        <item name="android:navigationBarColor">@color/chrome</item>
+    </style>
+</resources>

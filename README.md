@@ -98,6 +98,15 @@ L'assistant marche sans réglage. Pour des réponses écrites par une IA, ajoute
 docker compose exec backend python -m app.cli make-admin NOM_UTILISATEUR
 ```
 
+## Version mobile
+
+| Téléphone | Installation |
+|---|---|
+| Android | Le fichier APK, construit depuis le dossier [`mobile`](mobile/README.md), ou Chrome : vos initiales, puis *Install the app* |
+| iPhone | Safari : *Partager*, puis *Sur l'écran d'accueil* |
+
+Le téléphone utilise les mêmes comptes et les mêmes portefeuilles que l'ordinateur. Le site doit être en ligne avec une adresse `https://` : un téléphone ne peut pas ouvrir `localhost`.
+
 ## Sauvegarde
 
 `docker compose run --rm backup` crée un fichier dans le dossier `backups`. Il contient la base et le secret qui déchiffre les données personnelles : il ne faut jamais le publier. La restauration est décrite dans la [référence technique](docs/technical-reference.md#save-and-restore).
@@ -109,7 +118,7 @@ Avec l'application démarrée, dans un second terminal :
 | Vérification | Commande |
 |---|---|
 | Serveur (370 tests) | `docker compose exec backend pytest` |
-| Interface (55 tests) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend npm test` |
+| Interface (57 tests) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend npm test` |
 | Qualité du code serveur | `docker compose exec backend sh -c "ruff check . && ruff format --check . && mypy"` |
 | Qualité et construction de l'interface | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend sh -c "npm run lint && npm run build"` |
 
