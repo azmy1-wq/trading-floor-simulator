@@ -53,10 +53,14 @@ const ACTIONS: Record<string, string> = {
 };
 const PAGE = 50;
 
+function show(value: unknown): string {
+  if (Array.isArray(value)) return value.map(show).join(", ") || "none";
+  if (value !== null && typeof value === "object") return `(${describe(value as Record<string, unknown>)})`;
+  return String(value);
+}
+
 function describe(data: Record<string, unknown> | null): string {
-  return Object.entries(data ?? {})
-    .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") || "none" : String(value)}`)
-    .join("; ");
+  return Object.entries(data ?? {}).map(([key, value]) => `${key}: ${show(value)}`).join("; ");
 }
 
 function author(entry: Entry): string {

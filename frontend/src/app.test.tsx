@@ -1212,3 +1212,16 @@ test("the sentiment and explanation pages show results, or say why there are non
   expect(await screen.findByText(/Not available yet/)).toBeInTheDocument();
   expect(await screen.findByText("The server failed.")).toBeInTheDocument();
 });
+
+test("the audit log writes nested values in full", async () => {
+  const entry = {
+    id: 1, created_at: "2026-12-23T01:00:00Z", username: "sami", action: "agent.created", entity_type: "agent",
+    entity_name: "sami", before_data: null, after_data: { settings: { margin: 0.02, classes: ["stock", "currency"] } },
+  };
+  serve({
+    "POST /auth/refresh": [200, { access_token: "token", user: { ...user, permissions: ["audit.read"] } }],
+    "GET /audit?limit=50": [200, [entry]],
+  });
+  open("/admin/audit");
+  expect(await screen.findByText("settings: (margin: 0.02; classes: stock, currency)")).toBeInTheDocument();
+});

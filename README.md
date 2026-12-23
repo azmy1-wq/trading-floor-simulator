@@ -4,7 +4,7 @@ ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
 A virtual trading platform: visitors explore the markets, create an account, receive virtual money and trade on past market days replayed as if they were live. The platform adds financial analysis, explained AI, bank stress tests, actuarial tools, courses, and a separate area for administrators.
 
-**Current version: R2, the complete new design.** All the pages share it, in a dark theme by default and a light one as an option: public pages, accounts, trading, AI, banking, insurance, courses and administration.
+**Current version: R2.1, the complete new design.** All the pages share it, in a dark theme by default and a light one as an option: public pages, accounts, trading, AI, banking, insurance, courses and administration.
 
 ## Start
 
