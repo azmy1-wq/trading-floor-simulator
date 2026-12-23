@@ -14,6 +14,7 @@ from app.modules.market.schemas import (
     MarketRead,
     ReplayCommand,
     SeriesRead,
+    TickRead,
 )
 from app.modules.users.models import User
 
@@ -23,6 +24,8 @@ Manager = Annotated[User, Depends(require(Permission.DATA_MANAGE))]
 router = APIRouter(
     prefix="/market", tags=["market"], dependencies=[Depends(require(Permission.MARKET_READ))]
 )
+# For visitors without an account: prices only, and nothing about users.
+public_router = APIRouter(prefix="/public/market", tags=["public market"])
 admin_router = APIRouter(prefix="/admin/data", tags=["market data administration"])
 
 
@@ -43,6 +46,21 @@ def read_details(symbol: str, session: SessionDep) -> AssetDetails:
 
 @router.get("/assets/{symbol}/bars")
 def read_bars(symbol: str, session: SessionDep, days: Days = 365) -> list[BarRead]:
+    return service.read_bars(session, symbol, days)
+
+
+@router.get("/assets/{symbol}/intraday")
+def read_intraday(symbol: str, session: SessionDep) -> list[TickRead]:
+    return service.read_intraday(session, symbol)
+
+
+@public_router.get("")
+def read_public_market(session: SessionDep) -> MarketRead:
+    return service.read_market(session)
+
+
+@public_router.get("/{symbol}/bars")
+def read_public_bars(symbol: str, session: SessionDep, days: Days = 365) -> list[BarRead]:
     return service.read_bars(session, symbol, days)
 
 

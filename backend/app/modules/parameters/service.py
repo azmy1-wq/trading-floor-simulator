@@ -12,6 +12,7 @@ from app.modules.users.models import User
 # Every other parameter is a rate or a share, between 0 and 1.
 LIMITS = {
     "trading.initial_cash": (Decimal(1), Decimal(1_000_000_000)),
+    "trading.max_initial_cash": (Decimal(1_000), Decimal(1_000_000_000)),
     "market.step_seconds": (Decimal(1), Decimal(3600)),
     "market.replay_days": (Decimal(5), Decimal(1000)),
 }

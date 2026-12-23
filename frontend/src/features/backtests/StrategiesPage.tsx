@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../../lib/api";
 import { Field, FormMessage, text } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { useMarket, type Quote } from "../market/api";
 import { formatDate } from "../market/format";
 import { STRATEGIES, TYPES, type Backtest, type StrategyType, type Summary } from "./api";
@@ -108,7 +109,7 @@ function Saved() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: SAVED, exact: true }),
   });
-  if (saved.isPending) return <p role="status">Loading…</p>;
+  if (saved.isPending) return <Loading />;
   return (
     <>
       <FormMessage error={saved.error ?? remove.error} />
@@ -155,7 +156,7 @@ function Opened({ id }: { id: number }) {
   const test = useQuery({
     queryKey: [...SAVED, id], queryFn: () => api<Backtest>(`/backtests/${id}`), staleTime: Infinity,
   });
-  if (test.isPending) return <p role="status">Loading…</p>;
+  if (test.isPending) return <Loading />;
   return test.data ? <Comparison key={id} test={test.data} /> : <FormMessage error={test.error} />;
 }
 

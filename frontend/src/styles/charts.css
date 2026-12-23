@@ -1,0 +1,68 @@
+/* Charts drawn in SVG or CSS, and the pieces of single features. */
+.field + .scroll { margin-top: 1rem; }
+.articles { list-style: none; padding: 0; }
+.articles li { padding: 0.9rem 0; border-bottom: 1px solid var(--line); }
+.articles li > a { font-weight: 600; }
+.articles p { margin: 0.25rem 0 0; }
+.articles .muted { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+/* The chart library builds its layout with a table. */
+.chart table { background: none; border: 0; }
+.chart td { padding: 0; border: 0; }
+.chart tr:hover > * { background: none; }
+.key { display: inline-block; width: 1rem; height: 3px; vertical-align: middle; }
+.key-grey { background: var(--series-5); }
+.key-blue { background: var(--series-1); }
+.key-orange { background: var(--series-2); }
+.key-aqua { background: var(--series-3); }
+.exposure { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; padding: 0.4rem 0; }
+.bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--series-1); }
+.bar > .over { background: var(--bad); }
+.exposure .number { white-space: normal; }
+.effect { min-width: 14rem; }
+.effect > .bar, .balance { display: inline-block; width: min(12rem, 55%); margin-right: 0.75rem; vertical-align: middle; }
+.balance { position: relative; height: 10px; border-radius: 3px; background: linear-gradient(var(--muted), var(--muted)) center / 1px 100% no-repeat, var(--line); }
+.balance > span { position: absolute; inset-block: 0; border-radius: 3px; }
+.rising { background: var(--series-1); }
+.falling { background: var(--down); }
+.path { display: block; width: 100%; max-width: 48rem; height: auto; }
+.path text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.path polyline { fill: none; stroke-width: 2; }
+.path-grid { stroke: var(--line); }
+.path-minimum, .path-key-minimum { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 5 4; }
+.path-without polyline, .path-key-without { stroke: var(--series-5); }
+.path-without circle { fill: var(--series-5); stroke: var(--surface); stroke-width: 2; }
+.path-with polyline, .path-key-with { stroke: var(--series-1); }
+.path-with circle { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
+.path-key { stroke-width: 2; }
+.path .path-target { fill: transparent; stroke: none; }
+.cell { display: grid; gap: 0.25rem; justify-items: start; padding: 0.3rem 0.5rem; background: transparent; color: var(--text); border-color: transparent; font-weight: 400; }
+button.cell:hover:not(:disabled) { border-color: var(--line-strong); background: var(--hover); }
+.cell[aria-pressed="true"] { background: var(--page); color: var(--text); border-color: var(--accent); }
+.cell .badge { white-space: nowrap; padding-inline: 0.45rem; font-size: 0.75rem; }
+.choice-list { display: grid; gap: 0.6rem; margin-bottom: 1rem; }
+.histogram-gain { fill: var(--series-1); }
+.histogram-loss { fill: var(--down); }
+.histogram-key-loss { background: var(--down); }
+.histogram-zero { stroke: var(--text); stroke-dasharray: 3 3; }
+.estimated { position: relative; background: var(--page); font-style: italic; }
+.effect > span:last-child { white-space: nowrap; }
+.lesson > p, .lesson > ul { max-width: 44rem; margin: 0.75rem 0; }
+.lesson li { margin: 0.25rem 0; }
+.lesson .widget { margin-top: 1rem; max-width: 32rem; background: var(--page); }
+.widget input { width: 100%; accent-color: var(--accent); }
+.option { display: flex; gap: 0.6rem; align-items: start; padding: 0.3rem 0; }
+.option input { flex: none; margin-top: 0.2rem; }
+.headline { width: 100%; min-width: 18rem; }
+.path [class^="line-"] circle:not(.path-target) { stroke: var(--surface); stroke-width: 2; }
+.line-blue polyline { stroke: var(--series-1); }
+.line-blue circle { fill: var(--series-1); }
+.line-orange polyline { stroke: var(--series-2); }
+.line-orange circle { fill: var(--series-2); }
+.line-aqua polyline { stroke: var(--series-3); }
+.line-aqua circle { fill: var(--series-3); }
+.line-grey polyline { stroke: var(--series-5); }
+.line-grey circle { fill: var(--series-5); }
+.news-cell { min-width: 16rem; }
+.bar-blue { fill: var(--series-1); }
+.bar-orange { fill: var(--series-2); }

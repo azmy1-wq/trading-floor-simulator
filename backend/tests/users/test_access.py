@@ -22,6 +22,10 @@ PUBLIC = {
     ("POST", f"{API}/auth/sign-in"),
     ("POST", f"{API}/auth/refresh"),
     ("POST", f"{API}/auth/sign-out"),
+    ("POST", f"{API}/auth/password/forgot"),
+    ("POST", f"{API}/auth/password/reset"),
+    ("GET", f"{API}/public/market"),
+    ("GET", f"{API}/public/market/{{symbol}}/bars"),
 }
 # Open to every signed-in user. Any other address must refuse a basic account.
 PERSONAL = {
@@ -34,7 +38,15 @@ PERSONAL = {
     ("GET", f"{API}/market/economy"),
     ("GET", f"{API}/market/assets/{{symbol}}"),
     ("GET", f"{API}/market/assets/{{symbol}}/bars"),
+    ("GET", f"{API}/market/assets/{{symbol}}/intraday"),
     ("GET", f"{API}/news"),
+    ("GET", f"{API}/onboarding"),
+    ("POST", f"{API}/onboarding"),
+    ("GET", f"{API}/watchlist"),
+    ("PUT", f"{API}/watchlist/{{symbol}}"),
+    ("DELETE", f"{API}/watchlist/{{symbol}}"),
+    ("GET", f"{API}/activity"),
+    ("POST", f"{API}/activity/seen"),
     ("GET", f"{API}/users/me/dashboard"),
     ("PUT", f"{API}/users/me/dashboard"),
     ("GET", f"{API}/market/assets/{{symbol}}/analysis"),
@@ -103,6 +115,7 @@ PERSONAL = {
     ("GET", f"{PORTFOLIO}"),
     ("PATCH", f"{PORTFOLIO}"),
     ("GET", f"{PORTFOLIO}/performance"),
+    ("GET", f"{PORTFOLIO}/intraday"),
     ("PUT", f"{PORTFOLIO}/positions/{{position_id}}/protection"),
     ("GET", f"{PORTFOLIO}/orders"),
     ("POST", f"{PORTFOLIO}/orders"),
@@ -210,9 +223,9 @@ def test_user_list_hides_personal_data(client: TestClient, sign_up: SignUp) -> N
 
 
 def test_profile_update(client: TestClient, sign_up: SignUp) -> None:
-    body = {"full_name": "  New Name ", "experience_level": "professional"}
+    body = {"full_name": "  New Name ", "experience_level": "advanced"}
     profile = client.put(f"{API}/users/me", json=body, headers=sign_up("sami")).json()
-    assert (profile["full_name"], profile["experience_level"]) == ("New Name", "professional")
+    assert (profile["full_name"], profile["experience_level"]) == ("New Name", "advanced")
 
 
 def test_make_admin_command(session: Session, sign_up: SignUp) -> None:

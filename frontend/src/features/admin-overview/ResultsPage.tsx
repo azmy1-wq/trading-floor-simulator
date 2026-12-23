@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { SUPERVISION, usePage, type Kind, type Result } from "./api";
 import { moment, Pager, SupervisionFrame } from "./Common";
 
@@ -60,7 +61,7 @@ export function ResultsPage() {
           </select>
         </label>
       </div>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && (
         <>

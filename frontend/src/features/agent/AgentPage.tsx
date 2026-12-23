@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { ModelNotice } from "../ai/Notes";
 import { useMarket } from "../market/api";
 import { ClockBanner, formatDate } from "../market/format";
@@ -71,7 +72,7 @@ function Controls({ agent }: { agent: Agent }) {
 
 function Money({ id, marketTime }: { id: number; marketTime: string }) {
   const { data, error, isPending } = usePortfolioData<Portfolio>(id, "", marketTime);
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   return (
     <>
@@ -145,7 +146,7 @@ export function AgentPage() {
       {clock && <ClockBanner clock={clock} />}
       <FormMessage error={market.error ?? error} />
       {market.data && !clock && <p role="status">The first data import is in progress. The agent can start after it.</p>}
-      {clock && !data && !error && <p role="status">Loading…</p>}
+      {clock && !data && !error && <Loading />}
       {data && clock && (
         <>
           <p>

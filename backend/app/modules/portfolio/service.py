@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, InvalidValueError, NotFoundError
+from app.core.permissions import Permission
 from app.modules.audit import service as audit
 from app.modules.market import replay
 from app.modules.market.models import Asset, LatestQuote, MarketClock, PriceBar
@@ -20,8 +21,10 @@ from app.modules.portfolio.schemas import (
 )
 from app.modules.portfolio.valuation import AssetPrice, holdings_value, load_prices, money
 from app.modules.users.models import User
+from app.modules.users.schemas import CapitalLimits, Onboarding
 
 MAX_PORTFOLIOS = 10
+SMALLEST_CAPITAL = Decimal(1_000)
 
 
 def get_clock(session: Session) -> MarketClock:
@@ -31,13 +34,19 @@ def get_clock(session: Session) -> MarketClock:
     return clock
 
 
-def get_portfolio(session: Session, user: User, portfolio_id: int, lock: bool = False) -> Portfolio:
+def get_portfolio(
+    session: Session, user: User, portfolio_id: int, lock: bool = False, *, steady: bool = False
+) -> Portfolio:
     """The caller's own portfolio. Someone else's looks like it does not exist.
 
-    With `lock`, two operations on the same portfolio wait for each other.
+    With `lock`, two operations on the same portfolio wait for each other. With
+    `steady`, a reading waits for them, so that cash and positions always agree.
     """
     portfolio = session.get(
-        Portfolio, portfolio_id, with_for_update=lock or None, populate_existing=True
+        Portfolio,
+        portfolio_id,
+        with_for_update=True if lock else {"read": True} if steady else None,
+        populate_existing=True,
     )
     if portfolio is None or portfolio.user_id != user.id or portfolio.archived_at is not None:
         raise NotFoundError("Unknown portfolio.")
@@ -91,10 +100,33 @@ def starting_cash(session: Session) -> Decimal:
     return get_decimal(session, "trading.initial_cash")
 
 
-def open_portfolio(session: Session, user_id: int, name: str, purpose: str) -> Portfolio:
+def capital_limits(session: Session) -> CapitalLimits:
+    largest = get_decimal(session, "trading.max_initial_cash")
+    default = starting_cash(session)
+    return CapitalLimits(
+        smallest=float(min(SMALLEST_CAPITAL, default)),
+        largest=float(max(largest, default)),
+        default=float(default),
+    )
+
+
+def check_capital(session: Session, amount: Decimal) -> Decimal:
+    limits = capital_limits(session)
+    if not limits.smallest <= amount <= limits.largest:
+        raise InvalidValueError(
+            f"The virtual capital must be between {limits.smallest:,.0f} and "
+            f"{limits.largest:,.0f} USD."
+        )
+    return amount
+
+
+def open_portfolio(
+    session: Session, user_id: int, name: str, purpose: str, cash: Decimal | None = None
+) -> Portfolio:
     """Create a portfolio with its starting cash, in the caller's transaction."""
     clock = get_clock(session)
-    cash = starting_cash(session)
+    if cash is None:
+        cash = starting_cash(session)
     portfolio = Portfolio(
         user_id=user_id,
         name=name,
@@ -135,14 +167,20 @@ def move_cash(
     )
 
 
-def create_portfolio(session: Session, user: User, name: str, ip: str | None) -> Portfolio:
+def create_portfolio(
+    session: Session, user: User, name: str, ip: str | None, cash: Decimal | None = None
+) -> Portfolio:
+    if cash is not None:
+        check_capital(session, cash)
     # Locking the account stops two requests from both passing the limit.
     session.get(User, user.id, with_for_update={"of": User})
     # Those of the agent, exercises and challenges do not count.
     personal = [p for p in _active_portfolios(session, user) if p.purpose == "personal"]
     if len(personal) >= MAX_PORTFOLIOS:
         raise ConflictError(f"You can have {MAX_PORTFOLIOS} portfolios at most.")
-    portfolio = open_portfolio(session, user.id, name, "personal")
+    portfolio = open_portfolio(
+        session, user.id, name, "personal", user.starting_capital if cash is None else cash
+    )
     audit.record(
         session,
         "portfolio.created",
@@ -192,7 +230,7 @@ def _to_position(position: Position, price: AssetPrice) -> PositionRead:
 
 
 def read_portfolio(session: Session, user: User, portfolio_id: int) -> PortfolioRead:
-    portfolio = get_portfolio(session, user, portfolio_id)
+    portfolio = get_portfolio(session, user, portfolio_id, steady=True)
     clock = get_clock(session)
     prices = load_prices(session, clock.market_date)
     opened = open_positions(session, portfolio)
@@ -302,3 +340,24 @@ def protect_position(
         raise InvalidValueError("The take-profit must be above the current price.")
     position.stop_loss, position.take_profit = data.stop_loss, data.take_profit
     session.commit()
+
+
+def finish_onboarding(session: Session, user: User, data: Onboarding, ip: str | None) -> User:
+    """Save the answers of the first visit, and open the first portfolio.
+
+    Before the first import of prices there is no market, so no portfolio can
+    be valued: the capital is kept, and the first portfolio starts with it.
+    """
+    if user.onboarded_at is not None:
+        raise ConflictError("Your account is already set up. Change it from your profile.")
+    user.starting_capital = check_capital(session, data.starting_capital)
+    user.full_name = data.full_name or None
+    user.experience_level = data.experience_level
+    user.interests = list(dict.fromkeys(data.interests))
+    user.onboarded_at = datetime.now(UTC)
+    audit.record(session, "user.onboarded", "user", user_id=user.id, entity_id=user.id, ip=ip)
+    can_trade = Permission.TRADING_USE in user.permission_codes
+    if can_trade and replay.get_clock(session) and not _active_portfolios(session, user):
+        create_portfolio(session, user, "Main portfolio", ip)
+    session.commit()
+    return user

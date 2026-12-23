@@ -6,27 +6,32 @@ Tout l'argent est virtuel. Le marché rejoue des jours passés comme s'ils se d�
 
 ## Commencer
 
-1. Ouvrez <http://localhost:5173> et créez un compte. Le mot de passe est haché, donc impossible à relire. L'e-mail et le nom complet sont chiffrés dans la base.
-2. Sur **Dashboard**, créez votre premier portefeuille. Il reçoit 100 000 $ virtuels.
-3. Ouvrez **Learn** et commencez par le cours *Your first trades*.
+1. Ouvrez <http://localhost:5173> et cliquez sur **Get started**. Le mot de passe est haché, donc impossible à relire. L'e-mail et le nom complet sont chiffrés dans la base.
+2. Répondez aux cinq questions : profil, expérience, intérêts, capital virtuel, confirmation. Votre premier portefeuille s'ouvre avec le capital choisi.
+3. Ouvrez **Education** et commencez par le cours *Your first trades*.
 
-Après cinq mots de passe faux, le compte est bloqué pendant quinze minutes. Votre nom d'utilisateur, en haut à droite, ouvre votre profil et le changement de mot de passe.
+Après cinq mots de passe faux, le compte est bloqué pendant quinze minutes. Vos initiales, en haut à droite, ouvrent votre profil, vos préférences et le changement de mot de passe.
+
+**Mot de passe oublié.** Cliquez sur *Forgot password?*, puis ouvrez <http://localhost:8025> : c'est la boîte aux lettres locale de l'application. Le lien marche une fois, pendant 30 minutes.
+
+**Se déplacer.** Le menu est à gauche. Les pages d'une même partie sont des onglets en haut. La touche `/` ouvre la recherche d'un actif ou d'une page. Le soleil ou la lune change le thème.
 
 ## Acheter et vendre
 
 | Je veux | Où aller |
 |---|---|
-| Voir les prix, un graphique, les comptes d'une société | **Market**, puis le nom de l'actif |
-| Acheter ou vendre | Page de l'actif, partie *Trade* |
+| Voir les prix, un graphique, les comptes d'une société | **Markets**, puis le nom de l'actif |
+| Acheter ou vendre | **Trading**, ou les boutons *Buy* et *Sell* d'un actif |
 | Voir mes positions et mon historique | **Portfolio** |
 | Vendre automatiquement si le prix baisse ou monte | **Portfolio**, bouton de vente automatique de la position |
-| Mesurer mon risque | **Risk** |
-| Choisir les panneaux de ma page d'accueil | **Dashboard**, puis *Customise this page* |
+| Suivre des actifs | **Watchlist**, ou l'étoile à côté d'un actif |
+| Mesurer mon risque | **Banking & Risk**, *Portfolio risk* |
+| Choisir les panneaux de ma page d'accueil | **Overview**, puis *Customise this page* |
 
 **Passer un ordre**
 
-1. Choisissez le portefeuille, l'opération, la quantité et le type d'ordre.
-2. Cliquez sur *Check the order*. L'application montre le prix, les frais et le contrôle du risque.
+1. Choisissez l'actif, l'opération, la quantité et le type d'ordre.
+2. Cliquez sur *Review*. Une fenêtre montre le prix, les frais et le contrôle du risque.
 3. Confirmez. Un ordre au prix du marché passe tout de suite. Un ordre à cours limité attend votre prix.
 
 Un achat est refusé s'il dépasse vos liquidités, 25 % dans un actif, 60 % dans une classe d'actifs, ou 5 % de Value at Risk pour un jour. Une vente n'est jamais refusée à cause du risque.
@@ -42,9 +47,9 @@ Un stop-loss limite la perte, sans garantir le prix : après une forte chute, la
 ## Analyser
 
 - **Page d'un actif** : moyennes mobiles, RSI, MACD, ratios financiers, prédiction et explication, jours inhabituels, nouvelles.
-- **Strategies** : testez jusqu'à quatre stratégies sur des prix passés, aux mêmes conditions. *Buy and hold* sert de référence.
+- **Strategy tests** : testez jusqu'à quatre stratégies sur des prix passés, aux mêmes conditions. *Buy and hold* sert de référence.
 - **Predictions** : la probabilité de hausse de chaque actif dans cinq jours de marché. Un avertissement s'affiche quand le modèle ne fait pas mieux qu'une réponse constante.
-- **AI models** : la qualité, les variables et les versions de chaque modèle.
+- **Models** : la qualité, les variables et les versions de chaque modèle.
 - **Economy** et **News** : chiffres économiques, articles et tonalité.
 
 **Lire une explication.** On part de la réponse moyenne du modèle. Chaque barre montre combien une variable ajoute ou enlève. L'explication décrit le modèle, pas la cause du mouvement des prix.
@@ -70,17 +75,17 @@ Une étoile marque un chiffre estimé. Deux banques d'exemple sont inventées, p
 
 ## Administrer
 
-Ces pages n'apparaissent que pour un administrateur.
+Ces pages n'apparaissent que pour un administrateur, dans **Administration** (menu de vos initiales).
 
 | Page | Ce qu'on y fait |
 |---|---|
 | **Supervision** | Statistiques, état de la plateforme, performance des utilisateurs, simulations enregistrées |
-| **Users** et **Roles** | Changer un rôle, bloquer un compte, choisir les droits de chaque rôle |
-| **Audit** | Lire les opérations importantes. Personne ne peut les modifier |
-| **Data** | Importer les données, afficher ou cacher un actif, mettre le marché en pause ou le relancer |
-| **Content** | Écrire les cours, les quiz, les exercices, les scénarios de marché et les défis |
-| **Parameters** | Changer les frais, les limites de risque et la vitesse du marché |
-| **AI models** | Relancer un entraînement, revenir à une version précédente |
+| **Users** et **Roles and permissions** | Changer un rôle, bloquer un compte, choisir les droits de chaque rôle |
+| **Audit log** | Lire les opérations importantes. Personne ne peut les modifier |
+| **Market data** | Importer les données, afficher ou cacher un actif, mettre le marché en pause ou le relancer |
+| **Learning content** | Écrire les cours, les quiz, les exercices, les scénarios de marché et les défis |
+| **Settings** | Changer les frais, les limites de risque et la vitesse du marché |
+| **Model monitoring** | Relancer un entraînement, revenir à une version précédente |
 | **Stress tests** | Modifier les scénarios partagés |
 
 Pour nommer le premier administrateur, tapez dans un terminal, dans le dossier de l'application :
@@ -99,6 +104,6 @@ Avec l'application démarrée, dans un second terminal : `docker compose run --r
 |---|---|
 | La page ne s'ouvre pas | Vérifiez que Docker Desktop est démarré, puis `docker compose up -V` |
 | *Copy .env.example to .env first* | Tapez `cp .env.example .env` |
-| Les prix ne bougent plus | **System status** : si le *Worker* est arrêté, tapez `docker compose restart worker`. Vérifiez aussi que le marché n'est pas en pause dans **Data** |
-| Des prix marqués *Simulated* | Le téléchargement a échoué. Relancez l'import dans **Data**, avec une connexion Internet |
+| Les prix ne bougent plus | **System status** : si le *Worker* est arrêté, tapez `docker compose restart worker`. Vérifiez aussi que le marché n'est pas en pause dans **Market data** |
+| Des prix marqués *Simulated* | Le téléchargement a échoué. Relancez l'import dans **Market data**, avec une connexion Internet |
 | *The models are being trained* | Attendez une minute après le premier import |

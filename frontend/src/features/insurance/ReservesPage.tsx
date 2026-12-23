@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Field, FormMessage, text } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { useCommand, useTriangle, whole, type Overview, type Triangle } from "./api";
 import { InsurancePage } from "./Common";
 
@@ -46,7 +47,7 @@ function TriangleTable({ triangle }: { triangle: Triangle }) {
 
 function Opened({ id }: { id: number }) {
   const { data, error, isPending } = useTriangle(id);
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   const { reserve } = data;
   return (

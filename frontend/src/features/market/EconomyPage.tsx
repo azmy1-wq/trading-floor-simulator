@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { useEconomy, type Series } from "./api";
 import { Chart, type Line } from "./Chart";
 import { formatDate, Source } from "./format";
@@ -29,7 +30,7 @@ export function EconomyPage() {
   const [days, setDays] = useState(1826);
   const { data, error, isPending, isPlaceholderData } = useEconomy(days);
 
-  if (isPending) return <p role="status">Loading economic data…</p>;
+  if (isPending) return <Loading label="Loading economic data…" />;
   if (!data) return <FormMessage error={error} />;
 
   return (

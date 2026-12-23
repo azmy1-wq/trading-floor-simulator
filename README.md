@@ -2,7 +2,9 @@
 
 ESPRIT FinTech project, 2026-2027. FastAPI, React, PostgreSQL.
 
-**Current phase: D10, administration and delivery.** Every phase is built. Users follow short courses with quizzes, practise with virtual money, live market crises week by week and compare their results in challenges. They let an agent trade by itself in a separate portfolio, read why it decided, judge it and try its settings on past prices. They ask for a better split of their own portfolio, and accept or refuse it. They train a pricing model on real motor insurance contracts, calculate and explain the premium of a driver, simulate the insurer's results and estimate claims reserves. They put real and invented banks through economic crises, compare conventional and non-conventional banks, and see what explains each result. They see a prediction for each asset, the reasons behind it, unusual days and the tone of the news. They read technical indicators and company ratios, and test four trading strategies on past prices. They receive virtual money, buy and sell at simulated market prices, follow their portfolio and see its risk. They choose the panels of their own dashboard. They also follow shares, bonds, commodities and currencies on a simulated live market, with charts, company accounts, economic figures and news. Administrators follow the use of the platform, the results of the users and the state of the system. They import data, choose what is shown and control the simulated market.
+A virtual trading platform: visitors explore the markets, create an account, receive virtual money and trade on past market days replayed as if they were live. The platform adds financial analysis, explained AI, bank stress tests, actuarial tools, courses, and a separate area for administrators.
+
+**Current version: R1, the new design.** It redesigns the whole journey of a user: public pages, accounts, first questions, overview, markets, watchlist, trading and portfolio. The other modules keep all their features inside the new layout.
 
 ## Start
 
@@ -13,7 +15,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), star
 3. Start everything: `docker compose up --build -V`. The `-V` option refreshes the installed libraries and keeps your data. The first start downloads the images and takes a few minutes.
 4. Open <http://localhost:5173>.
 
-The first start then downloads six years of prices, which takes one to three minutes. The *Market* page fills in by itself, and the *Insurance* page a little later.
+The first start then downloads six years of prices, which takes one to three minutes. The *Markets* page fills in by itself, and the *Insurance & Actuarial* page a little later.
 
 The API documentation is at <http://localhost:8000/api/docs>. Stop with `Ctrl+C`. Your data stays in place. `docker compose down -v` erases it, including the key that decrypts emails and names.
 
@@ -21,11 +23,17 @@ The API documentation is at <http://localhost:8000/api/docs>. Stop with `Ctrl+C`
 
 1. Create an account in the application.
 2. In a second terminal: `docker compose exec backend python -m app.cli make-admin YOUR_USERNAME`
-3. Reload the page. The menu now shows *Supervision*, *Users*, *Roles*, *Audit*, *Data* and *Content*. The *AI models* page has a *Train again* button, and the shared stress scenarios can be changed.
+3. Reload the page. The menu of your account, at the top right, now shows *Administration*: supervision, users, roles, market data, models, learning content, settings, audit log and system status. The shared stress scenarios can be changed too.
 
 Later administrators are named from the *Users* screen.
 
 The user guide, in French, is in [docs/guide-utilisateur.md](docs/guide-utilisateur.md).
+
+## Accounts and forgotten passwords
+
+Passwords are stored as Argon2 hashes, never in readable form. A session lasts until the browser closes, or seven days with *Remember me*. Emails and full names are encrypted in the database.
+
+A forgotten password is replaced through a link sent by email. It works once, for 30 minutes, and signs out the other sessions. In this installation the message goes to a small local mailbox, included in Docker: open <http://localhost:8025> to read it. Nothing is sent on the Internet. To use a real email service, fill in the `SMTP_` lines of `.env`.
 
 ## Save and restore
 
@@ -65,7 +73,7 @@ Backend tests use a separate database, `trading_test`, recreated at each run.
 
 **Simulated data.** When a download fails and nothing real is stored yet, the application invents values and labels them "Simulated". The next successful import replaces them. Simulated values never replace real ones, and news is never invented.
 
-**Market replay.** Prices are not real-time quotes. The worker plays past days as if they were live: 24 updates per market day, from the open to the close, passing through the real high and low. The path between these four prices is invented. A market day lasts two minutes by default. The *Parameters* page changes the speed and the number of days, and the *Data* page pauses or restarts the replay.
+**Market replay.** Prices are not real-time quotes. The worker plays past days as if they were live: 24 updates per market day, from the open to the close, passing through the real high and low. The path between these four prices is invented. A market day lasts two minutes by default. The *Settings* page (*Administration*) changes the speed and the number of days, and the *Market data* page pauses or restarts the replay.
 
 **No view of the future.** The API only gives prices up to the simulated date. Accounts appear 90 days after the end of the year, and economic figures after their usual publication delay. Two limits remain: economic figures include later revisions, and news keeps its real date.
 
@@ -83,7 +91,7 @@ The browser never sends a price. The server uses its own, inside one database tr
 | Bonds | The buyer pays the accrued interest and receives the coupons. The price shown leaves out this interest, the value and the average cost include it |
 | Reset | Archives the portfolio and opens a new one. Past trades are never erased |
 
-Costs and limits are on the *Parameters* page. A sale is never refused for risk reasons. After a restart of the replay, positions and cash stay, values follow the prices of the first day, and performance curves start again.
+Costs and limits are on the *Settings* page (*Administration*). A sale is never refused for risk reasons. After a restart of the replay, positions and cash stay, values follow the prices of the first day, and performance curves start again.
 
 **Risk.** Value at Risk and expected shortfall are historical: the last 250 daily changes of prices are applied to what is held today, at the 95% level, for one day. The formulas are those of Excel: `PERCENTILE.INC` and `STDEV.S`.
 
@@ -100,7 +108,7 @@ Costs and limits are on the *Parameters* page. A sale is never refused for risk 
 | Rule | Detail |
 |---|---|
 | Timing | The decision uses the closes up to a day. The trade takes place at the opening of the next day |
-| Same conditions | All strategies share the asset, the days, the starting cash and the costs of the *Parameters* page |
+| Same conditions | All strategies share the asset, the days, the starting cash and the costs of the *Settings* page (*Administration*) |
 | Investment | All the cash or none, one asset per test. What is held at the end is valued at the last close |
 | Period | Ends before the market date, so a test never shows the future of the replay |
 | Saved result | Never changes, even if costs or prices change later |
@@ -129,7 +137,7 @@ The worker trains the models after the first import, in about a minute. No exter
 
 **Reading the quality.** Prices are close to unpredictable over a few days. A ROC-AUC between 0.50 and 0.55 is normal, and the interface shows a warning when the model does not beat a constant answer. Do not hide this result: it is the honest one.
 
-**Explanations.** SHAP values start from the average answer of the model and add the effect of each variable, up to the prediction. The effects are shown in points of probability, the largest first. They explain the model, not the causes of price moves. The *AI models* page shows the variables that count most in general, with a second method as a check.
+**Explanations.** SHAP values start from the average answer of the model and add the effect of each variable, up to the prediction. The effects are shown in points of probability, the largest first. They explain the model, not the causes of price moves. The *Models* page shows the variables that count most in general, with a second method as a check.
 
 **Versions.** Each training makes a new version, with its settings, its results and the fingerprint of its data. The same data gives the same results. An administrator can go back to an earlier version. The trained models are stored in the database, encrypted: the application only loads models that it wrote itself.
 
@@ -196,11 +204,11 @@ The two example banks are invented and have the same balance sheet, so that only
 
 **Explanations.** Exact Shapley values share the result between the shocks: the test is calculated for each of the 128 combinations. The same method explains why two banks, or two categories, react differently: their characteristics are exchanged one group at a time. The business model has three groups of its own, because their effects can cancel out: in a crisis, depositors who share the losses protect a bank, and partnerships expose it. *Multiplied by* is a reverse stress test: how much stronger or weaker the scenario must be to bring the bank to its minimum.
 
-**Quality of the model of bad loans.** On the World Bank figures downloaded in December 2026 (102 countries, 1,326 country-years), its usual error one year ahead is 2.16 points, against 2.12 for "bad loans do not change". It is therefore not a good forecast, and the interface says so. It does better only on some periods, shown on the *AI models* page. In 2020 and 2021, many countries let borrowers pause their payments, which may have hidden bad loans while the economy fell. The model still gives a direction and a size to the effect of the economy, learned from data and not chosen by hand. Adding the growth of the year before, or a method less sensitive to extreme values, did not change this conclusion.
+**Quality of the model of bad loans.** On the World Bank figures downloaded in December 2026 (102 countries, 1,326 country-years), its usual error one year ahead is 2.16 points, against 2.12 for "bad loans do not change". It is therefore not a good forecast, and the interface says so. It does better only on some periods, shown on the *Models* page. In 2020 and 2021, many countries let borrowers pause their payments, which may have hidden bad loans while the economy fell. The model still gives a direction and a size to the effect of the economy, learned from data and not chosen by hand. Adding the growth of the year before, or a method less sensitive to extreme values, did not change this conclusion.
 
 **Limits.** This is a student exercise, not an opinion on real banks. Risk-weighted assets, the split of the securities, durations and links to interest rates are partly estimated, and marked with a star. BIAT's published capital may cover the whole group while its accounts cover the bank alone. Al Baraka's capital ratio is one year older than its accounts. One model of bad loans serves both categories, because the World Bank does not separate them. There is no run of depositors, no reaction of the bank, and no link with the trading simulator.
 
-The assumptions are on the *Parameters* page. A saved test keeps those it used.
+The assumptions are on the *Settings* page (*Administration*). A saved test keeps those it used.
 
 ## Insurance
 

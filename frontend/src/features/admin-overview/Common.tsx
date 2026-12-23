@@ -1,16 +1,10 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
 import { PAGE } from "./api";
 
 export function SupervisionFrame({ children }: { children: ReactNode }) {
   return (
     <section>
       <h1>Supervision</h1>
-      <nav aria-label="Supervision">
-        <NavLink to="/admin/overview" end>Statistics</NavLink>
-        <NavLink to="/admin/overview/users">Performance of users</NavLink>
-        <NavLink to="/admin/overview/results">Simulation results</NavLink>
-      </nav>
       {children}
     </section>
   );

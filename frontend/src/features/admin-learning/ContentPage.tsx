@@ -1,15 +1,9 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
 
 export function ContentFrame({ children }: { children: ReactNode }) {
   return (
     <section>
       <h1>Learning content</h1>
-      <nav aria-label="Learning content">
-        <NavLink to="/admin/learning" end>Courses</NavLink>
-        <NavLink to="/admin/learning/scenarios">Market scenarios</NavLink>
-        <NavLink to="/admin/learning/challenges">Challenges</NavLink>
-      </nav>
       {children}
     </section>
   );

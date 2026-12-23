@@ -6,6 +6,8 @@ rest of the application only sees prices up to the clock, never the future.
 """
 
 import random
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
@@ -28,10 +30,22 @@ def get_clock(session: Session) -> MarketClock | None:
     return session.get(MarketClock, 1)
 
 
+@dataclass(frozen=True)
+class Moment:
+    """One step of one market day."""
+
+    day: date
+    step: int
+
+    @property
+    def time(self) -> datetime:
+        minutes = SESSION_MINUTES * self.step // (STEPS - 1)
+        return datetime.combine(self.day, OPENING) + timedelta(minutes=minutes)
+
+
 def market_time(clock: MarketClock) -> datetime:
     """Date and time in the simulation, in New York market hours."""
-    minutes = SESSION_MINUTES * clock.step // (STEPS - 1)
-    return datetime.combine(clock.market_date, OPENING) + timedelta(minutes=minutes)
+    return Moment(clock.market_date, clock.step).time
 
 
 def day_path(key: str, bar: PriceBar) -> list[Decimal]:
@@ -50,6 +64,50 @@ def day_path(key: str, bar: PriceBar) -> list[Decimal]:
                 value += noise * Decimal(generator.uniform(-1, 1))
             path.append(min(bar.high, max(bar.low, value)).quantize(Decimal("0.000001")))
     return [*path, bar.close]
+
+
+def last_session(session: Session, clock: MarketClock) -> list[Moment]:
+    """The last full session up to now: the end of the day before, then today."""
+    before = session.scalar(
+        select(func.max(PriceBar.bar_date)).where(
+            PriceBar.asset_id == _calendar(session), PriceBar.bar_date < clock.market_date
+        )
+    )
+    today = [Moment(clock.market_date, step) for step in range(clock.step + 1)]
+    if before is None:
+        return today
+    return [*(Moment(before, step) for step in range(clock.step, STEPS)), *today]
+
+
+def session_prices(
+    session: Session, assets: Sequence[Asset], moments: Sequence[Moment]
+) -> dict[int, list[Decimal | None]]:
+    """The prices that were shown at these moments. An untraded day repeats the last close."""
+    days = {moment.day for moment in moments}
+    ids = [asset.id for asset in assets]
+    bars = {
+        (bar.asset_id, bar.bar_date): bar
+        for bar in session.scalars(
+            select(PriceBar).where(PriceBar.asset_id.in_(ids), PriceBar.bar_date.in_(days))
+        )
+    }
+    earlier = {day: _closes_before(session, day) for day in days}
+    result: dict[int, list[Decimal | None]] = {}
+    for asset in assets:
+        paths = {
+            day: day_path(asset.symbol, bars[asset.id, day])
+            for day in days
+            if (asset.id, day) in bars
+        }
+        prices: list[Decimal | None] = []
+        for moment in moments:
+            previous = earlier[moment.day].get(asset.id)
+            if moment.day in paths:
+                prices.append(paths[moment.day][moment.step])
+            else:
+                prices.append(previous.close if previous else None)
+        result[asset.id] = prices
+    return result
 
 
 def _calendar(session: Session) -> int | None:

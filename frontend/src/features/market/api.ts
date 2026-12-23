@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api, getAccessToken } from "../../lib/api";
+import { useAuth } from "../auth/AuthContext";
 
 export type AssetClass = "stock" | "bond" | "commodity" | "currency";
 
@@ -102,8 +103,14 @@ export interface DataStatus {
 const MARKET = ["market"];
 const readMarket = () => api<Market>("/market");
 
-/** Current quotes, pushed by the server. Polling takes over if the push stops. */
+/** Current quotes. `useMarketFeed` keeps them up to date. */
 export function useMarket() {
+  const { can } = useAuth();
+  return useQuery({ queryKey: MARKET, queryFn: readMarket, enabled: can("market.read") });
+}
+
+/** Quotes pushed by the server, used once for all pages. Polling takes over if the push stops. */
+export function useMarketFeed() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -135,7 +142,31 @@ export function useMarket() {
     };
   }, [queryClient]);
 
-  return useQuery({ queryKey: MARKET, queryFn: readMarket, refetchInterval: 15_000 });
+  useQuery({ queryKey: MARKET, queryFn: readMarket, refetchInterval: 15_000 });
+}
+
+/** What visitors see: the same replay, without an account. */
+export function usePublicMarket() {
+  return useQuery({ queryKey: ["public-market"], queryFn: () => api<Market>("/public/market"), refetchInterval: 15_000 });
+}
+
+export function usePublicBars(symbol: string | undefined, days: number, marketDate: string | undefined) {
+  return useQuery({
+    queryKey: ["public-bars", symbol, days, marketDate],
+    queryFn: () => api<Bar[]>(`/public/market/${encodeURIComponent(symbol ?? "")}/bars?days=${days}`),
+    enabled: symbol !== undefined && marketDate !== undefined,
+    placeholderData: (previous, query) => (query?.queryKey[1] === symbol ? keepPreviousData(previous) : undefined),
+  });
+}
+
+/** The last session of an asset, step by step. */
+export function useIntraday(symbol: string, marketTime: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["intraday", symbol, marketTime],
+    queryFn: () => api<{ time: string; price: number }[]>(`/market/assets/${encodeURIComponent(symbol)}/intraday`),
+    enabled: enabled && marketTime !== undefined,
+    placeholderData: (previous, query) => (query?.queryKey[1] === symbol ? keepPreviousData(previous) : undefined),
+  });
 }
 
 /** `marketDate` reloads the history when a new market day starts. */

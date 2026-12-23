@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
@@ -9,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     LargeBinary,
+    Numeric,
     SmallInteger,
     String,
     Table,
@@ -56,7 +58,8 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("status IN ('active', 'locked', 'deleted')", name="status"),
         CheckConstraint(
-            "experience_level IN ('beginner', 'professional')", name="experience_level"
+            "experience_level IN ('beginner', 'intermediate', 'advanced')",
+            name="experience_level",
         ),
     )
 
@@ -72,6 +75,15 @@ class User(Base):
     experience_level: Mapped[str] = mapped_column(String(20))
     dashboard_config: Mapped[dict[str, Any]] = mapped_column(
         JSONB, server_default=text("'{}'::jsonb")
+    )
+    # Empty until the user has answered the questions of the first visit.
+    onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    interests: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    # Cash proposed for new portfolios. Empty: the platform's amount.
+    starting_capital: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    notifications_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
     )
     status: Mapped[str] = mapped_column(String(20), server_default="active")
     failed_logins: Mapped[int] = mapped_column(SmallInteger, server_default="0")

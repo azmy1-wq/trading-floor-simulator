@@ -36,6 +36,11 @@ class ForbiddenError(AppError):
     code = "forbidden"
 
 
+class UnavailableError(AppError):
+    status_code = 503
+    code = "unavailable"
+
+
 class ConflictError(AppError):
     status_code = 409
     code = "conflict"

@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { percent } from "../portfolio/format";
 import { rememberPortfolio } from "../portfolio/PortfolioGate";
 import { moment, useChallenge, useChallenges, useLearningChange, type Challenge, type ChallengeDetail } from "./api";
@@ -23,7 +24,7 @@ export function ChallengesPage() {
       <p className="muted">
         Everybody starts with the same virtual money, in a separate portfolio. The best return at the end wins.
       </p>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data?.length === 0 && <p>No challenge yet. An administrator can create one.</p>}
       <div className="cards">
@@ -105,7 +106,7 @@ export function ChallengePage() {
   const { data, error, isPending } = useChallenge(Number(useParams().id));
   return (
     <LearnFrame>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && <Detail challenge={data} />}
     </LearnFrame>

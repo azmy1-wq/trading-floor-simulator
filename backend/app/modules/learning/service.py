@@ -116,10 +116,12 @@ def _is_finished(course: CourseSummary) -> bool:
 
 def read_overview(session: Session, user: User) -> Overview:
     courses = _summarise(session, user, _published(session))
+    # Courses have two levels: the higher one suits advanced users.
+    suited = "professional" if user.experience_level == "advanced" else "beginner"
     # Sorting keeps the order of the courses inside each level.
     following = sorted(
         (course for course in courses if not _is_finished(course)),
-        key=lambda course: course.level != user.experience_level,
+        key=lambda course: course.level != suited,
     )
     return Overview(
         progress=Progress(

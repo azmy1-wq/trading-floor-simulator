@@ -16,6 +16,12 @@ class PortfolioWrite(BaseModel):
     name: Name
 
 
+class PortfolioCreate(PortfolioWrite):
+    """Without an amount, the capital chosen in the profile applies."""
+
+    initial_cash: Annotated[Decimal, Field(gt=0, max_digits=18, decimal_places=2)] | None = None
+
+
 class PortfolioSummary(BaseModel):
     id: int
     name: str
@@ -49,6 +55,13 @@ class PerformancePoint(BaseModel):
     date: date
     value: float
     benchmark: float | None
+
+
+class IntradayPoint(BaseModel):
+    """Value inside the last market session, at each step of the replay."""
+
+    time: datetime
+    value: float
 
 
 class PortfolioRead(BaseModel):

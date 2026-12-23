@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { CLASSES } from "../market/format";
 import { usePortfolioData } from "../portfolio/api";
 import { money, percent, ratio } from "../portfolio/format";
@@ -66,7 +67,7 @@ function Exposures({ title, items, label = (name) => name }: {
 
 export function RiskSummary({ id, marketTime }: { id: number; marketTime: string }) {
   const { data, error, isPending } = useRisk(id, marketTime);
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   if (data.by_asset.length === 0) return <p>Only cash: no market risk.</p>;
   return (
@@ -83,7 +84,7 @@ export function RiskSummary({ id, marketTime }: { id: number; marketTime: string
 
 function Content({ id, marketTime }: { id: number; marketTime: string }) {
   const { data, error, isPending } = useRisk(id, marketTime);
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   const held = data.by_asset.length > 0;
   const missing = held ? "Not enough history" : "Nothing held";

@@ -1,37 +1,59 @@
-import { useMutation } from "@tanstack/react-query";
-import { NavLink, Outlet } from "react-router";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../features/auth/AuthContext";
-import { FormMessage } from "../lib/forms";
-import { navigation } from "../navigation";
+import { useMarketFeed } from "../features/market/api";
+import { adminSections, allowed, isInside, sections } from "../navigation";
+import { Header } from "./Header";
+import { Sidebar } from "./Sidebar";
+
+const COLLAPSED = "sidebar-collapsed";
+
+/** The pages of the current section, above the content. */
+function Tabs() {
+  const { can } = useAuth();
+  const { pathname } = useLocation();
+  const section = allowed([...sections, ...adminSections], can).find((item) => isInside(item, pathname));
+  if (!section || section.pages.length < 2) return null;
+  return (
+    <nav className="tabs" aria-label={section.label}>
+      {section.pages.map(({ path, label, end }) => <NavLink key={path} to={path} end={end}>{label}</NavLink>)}
+    </nav>
+  );
+}
+
+/** One connection for all the pages that show live quotes. */
+function MarketFeed() {
+  useMarketFeed();
+  return null;
+}
 
 export function AppShell() {
-  const { user, can, signOut } = useAuth();
-  const leave = useMutation({ mutationFn: signOut });
+  const { can } = useAuth();
+  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED) === "yes");
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, [pathname]);
   return (
-    <div className="shell">
-      <header>
-        <span className="brand">Trading Floor Simulator</span>
-        <nav aria-label="Main">
-          {navigation
-            .filter(({ permission }) => !permission || can(permission))
-            .map(({ path, label }) => <NavLink key={path} to={path}>{label}</NavLink>)}
-        </nav>
-        <div className="account">
-          {user && (
-            <>
-              <NavLink to="/profile">{user.username}</NavLink>
-              <button type="button" className="secondary" disabled={leave.isPending} onClick={() => leave.mutate()}>
-                Sign out
-              </button>
-            </>
-          )}
-          {user === null && <NavLink to="/sign-in">Sign in</NavLink>}
-        </div>
-      </header>
-      <main>
-        <FormMessage error={leave.error} />
-        <Outlet />
-      </main>
+    <div className={collapsed ? "shell shell-collapsed" : "shell"}>
+      {can("market.read") && <MarketFeed />}
+      <a className="skip" href="#content">Skip to the content</a>
+      <Sidebar
+        collapsed={collapsed} open={open} onClose={() => setOpen(false)}
+        onCollapse={() => {
+          localStorage.setItem(COLLAPSED, collapsed ? "no" : "yes");
+          setCollapsed(!collapsed);
+        }}
+      />
+      <div className="shell-main">
+        <Header onMenu={() => setOpen(true)} />
+        <Tabs />
+        <main id="content"><Outlet /></main>
+        <footer className="shell-footer">
+          Virtual money and replayed past prices. Nothing here is a real trade, a real-time quote or investment advice.
+        </footer>
+      </div>
     </div>
   );
 }

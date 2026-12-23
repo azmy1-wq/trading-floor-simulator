@@ -127,7 +127,7 @@ export interface ChallengeDetail extends Challenge {
   ranking: { rank: number; username: string; total_return: number; is_me: boolean }[];
 }
 
-export const LEVELS: Record<Level, string> = { beginner: "Beginner", professional: "Professional" };
+export const LEVELS: Record<Level, string> = { beginner: "Beginner", professional: "Advanced" };
 
 export const TOPICS: Record<Topic, string> = {
   trading: "Trading",

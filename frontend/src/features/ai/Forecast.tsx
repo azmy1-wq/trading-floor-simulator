@@ -1,4 +1,5 @@
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { Change, formatDate } from "../market/format";
 import { percent } from "../portfolio/format";
 import { Anomalies } from "./Anomalies";
@@ -42,7 +43,7 @@ export function Forecast({ symbol, marketDate }: { symbol: string; marketDate: s
   return (
     <>
       <h2>AI prediction</h2>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data === null && <p>Not available yet. The models are trained after the first data import.</p>}
       {data && (

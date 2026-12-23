@@ -1,0 +1,44 @@
+/* Every colour, size and duration of the interface. Dark is the default theme. */
+:root {
+  color-scheme: dark;
+  --page: light-dark(#f2f4f8, #0a0f16);
+  --surface: light-dark(#ffffff, #111822);
+  --raised: light-dark(#f5f7fa, #18212e);
+  --hover: light-dark(#eaeef4, #1f2a39);
+  --line: light-dark(#dde3eb, #212c3a);
+  --line-strong: light-dark(#b9c3d0, #3a4759);
+  --text: light-dark(#121a26, #e8edf4);
+  --muted: light-dark(#536175, #94a2b7);
+  --accent: light-dark(#1d5bc9, #6ba1ff);
+  --accent-solid: light-dark(#1d5bc9, #2f6fe4);
+  --accent-hover: light-dark(#174aa6, #4280ee);
+  --accent-soft: light-dark(#e4edfc, #162740);
+  --good: light-dark(#0a6f53, #3cc79c);
+  --bad: light-dark(#bb2637, #f5727d);
+  --warn: light-dark(#8a5300, #e8b352);
+  --up: light-dark(#0a7a5b, #2ebd94);
+  --down: light-dark(#c42b3c, #f0616d);
+  --up-solid: light-dark(#0a7a5b, #14805f);
+  --down-solid: light-dark(#c42b3c, #c93445);
+  --up-soft: light-dark(#e0f3ec, #10291f);
+  --down-soft: light-dark(#fbe7e9, #321a20);
+  --warn-soft: light-dark(#fbf0dc, #2c2415);
+  /* Series, in a fixed order. features/market/Chart.tsx repeats them. */
+  --series-1: light-dark(#2463d1, #4c8dff);
+  --series-2: light-dark(#c2620c, #d4772a);
+  --series-3: light-dark(#0b8a7a, #12a594);
+  --series-4: light-dark(#7c4fd0, #a77bf3);
+  --series-5: light-dark(#7a8494, #8391a5);
+  --shadow: 0 12px 32px light-dark(rgb(18 26 38 / 0.16), rgb(0 0 0 / 0.55));
+  --sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius: 6px;
+  --gap: 0.75rem;
+  --control: 2.125rem;
+  --sidebar: 14.5rem;
+  --header: 3.5rem;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+:root[data-theme="light"] { color-scheme: light; }

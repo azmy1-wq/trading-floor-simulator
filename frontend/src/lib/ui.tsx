@@ -1,0 +1,129 @@
+/** The pieces that every page is made of. Their look is in `styles/`. */
+import { useEffect, useRef, type ReactNode } from "react";
+
+export function Page({ title, description, actions, children }: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="page">
+      <div className="page-title">
+        <div>
+          <h1>{title}</h1>
+          {description && <div className="muted">{description}</div>}
+        </div>
+        {actions && <div className="actions">{actions}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Panel({ title, actions, className = "", children }: {
+  title: string;
+  actions?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={`panel ${className}`} aria-label={title}>
+      <header>
+        <h2>{title}</h2>
+        {actions}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+export function Loading({ label = "Loading…" }: { label?: string }) {
+  return (
+    <div className="loading" role="status">
+      <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
+      <small className="hidden">{label}</small>
+    </div>
+  );
+}
+
+/** Nothing to show yet: says why, and what to do. */
+export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="empty">
+      <strong>{title}</strong>
+      {children && <p>{children}</p>}
+      {action}
+    </div>
+  );
+}
+
+/** A failed request, with a way to try again. */
+export function Failure({ error, onRetry }: { error: Error | null; onRetry?: () => void }) {
+  if (!error) return null;
+  return (
+    <div className="empty" role="alert">
+      <strong className="message-bad">{error.message}</strong>
+      {onRetry && <button type="button" className="secondary" onClick={onRetry}>Try again</button>}
+    </div>
+  );
+}
+
+/** Figures side by side. */
+export function Stats({ items }: { items: { label: string; value: ReactNode; note?: ReactNode; main?: boolean }[] }) {
+  return (
+    <dl className="stats">
+      {items.map(({ label, value, note, main }) => (
+        <div key={label} className={main ? "main" : undefined}>
+          <dt>{label}</dt>
+          <dd>{value}{note && <small>{note}</small>}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Segments<T extends string | number>({ label, options, value, onChange }: {
+  label: string;
+  options: readonly { id: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="segments" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button key={option.id} type="button" aria-pressed={option.id === value} onClick={() => onChange(option.id)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A window over the page. Escape and a click outside close it. */
+export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const element = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = element.current;
+    // The browser used by the tests has no modal windows.
+    if (dialog?.showModal) dialog.showModal();
+    else dialog?.setAttribute("open", "");
+  }, []);
+  return (
+    <dialog
+      ref={element} aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onMouseDown={(event) => {
+        if (event.target === element.current) onClose();
+      }}
+    >
+      <div>
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </dialog>
+  );
+}

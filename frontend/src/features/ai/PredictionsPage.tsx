@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { useMarket } from "../market/api";
 import { ClockBanner, formatDate } from "../market/format";
 import { percent, ratio } from "../portfolio/format";
@@ -36,7 +37,7 @@ export function PredictionTable({ predictions }: Pick<Predictions, "predictions"
 
 function Tones() {
   const { data, error, isPending } = useTones();
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   if (data.length === 0) return <p>No article was read yet.</p>;
   return (

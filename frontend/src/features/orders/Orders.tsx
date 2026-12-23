@@ -1,4 +1,5 @@
 import { FormMessage } from "../../lib/forms";
+import { Empty, Loading } from "../../lib/ui";
 import { usePortfolioChange, usePortfolioData } from "../portfolio/api";
 import { formatQuantity } from "../portfolio/format";
 import { marketMoment, plainPrice, TYPES, type Order } from "./api";
@@ -13,9 +14,9 @@ const STATUS = {
 export function Orders({ id, marketTime, limit = 20 }: { id: number; marketTime: string; limit?: number }) {
   const { data, error, isPending } = usePortfolioData<Order[]>(id, `/orders?limit=${limit}`, marketTime);
   const cancel = usePortfolioChange();
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
-  if (data.length === 0) return <p>No orders yet.</p>;
+  if (data.length === 0) return <Empty title="No orders yet">Every order you send appears here, with its state and its risk check.</Empty>;
   return (
     <>
       <FormMessage error={cancel.error ?? error} />

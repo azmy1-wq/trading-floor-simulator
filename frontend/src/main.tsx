@@ -5,9 +5,17 @@ import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { routes } from "./routes";
-import "./styles.css";
+import "@fontsource-variable/ibm-plex-sans";
+import "@fontsource/ibm-plex-mono/500.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/charts.css";
+import "./styles/layout.css";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  // Several parts of a page read the same data: one request is enough.
+  defaultOptions: { queries: { staleTime: 5_000 } },
+});
 const router = createBrowserRouter(routes);
 
 createRoot(document.getElementById("root")!).render(

@@ -7,19 +7,22 @@ import { api, setAccessToken } from "./lib/api";
 import { routes } from "./routes";
 
 // The test browser cannot draw. The mock keeps what the chart receives, except empty lines.
-const drawn = vi.hoisted(() => ({ candles: [] as unknown[], line: [] as unknown[] }));
+const drawn = vi.hoisted(() => ({ candles: [] as unknown[], line: [] as unknown[], columns: [] as unknown[] }));
 vi.mock("lightweight-charts", () => {
-  const series = (kind: "candles" | "line") => ({
+  const series = (kind: "candles" | "line" | "columns") => ({
     setData: (data: unknown[]) => { if (data.length > 0) drawn[kind] = data; },
     createPriceLine: () => undefined,
   });
   return {
     CandlestickSeries: "candles",
     LineSeries: "line",
+    AreaSeries: "line",
+    HistogramSeries: "columns",
     createChart: () => ({
       addSeries: series,
+      priceScale: () => ({ applyOptions: () => undefined }),
       subscribeCrosshairMove: () => undefined,
-      timeScale: () => ({ fitContent: () => undefined }),
+      timeScale: () => ({ fitContent: () => undefined, subscribeSizeChange: () => undefined }),
       remove: () => undefined,
     }),
   };
@@ -47,9 +50,11 @@ type Server = Record<string, Answer | (() => Answer)>;
 const user = {
   id: 1, username: "sami", email: "sami@example.com", full_name: null,
   experience_level: "beginner", role: "user", permissions: ["parameters.read"],
+  interests: [], starting_capital: null, is_onboarded: true, created_at: "2026-12-22T10:00:00Z",
 };
 const signedIn = { access_token: "token", user };
 const signedOut: Answer = [401, { error: { code: "unauthorized", message: "Session ended" } }];
+const asSupervisor: Answer = [200, { access_token: "token", user: { ...user, permissions: ["platform.supervise"] } }];
 const ready = {
   status: "ok", database: "connected", schema_version: "0003", expected_schema_version: "0003",
   worker: "running",
@@ -93,15 +98,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("shows a healthy platform without signing in", async () => {
-  serve({ "POST /auth/refresh": signedOut, "GET /health/ready": [200, ready] });
+test("shows a healthy platform to an administrator", async () => {
+  serve({ "POST /auth/refresh": asSupervisor, "GET /health/ready": [200, ready] });
   open("/system");
   expect(await screen.findAllByText("Working")).toHaveLength(4);
 });
 
 test("reports an unreachable database while the API answers", async () => {
   serve({
-    "POST /auth/refresh": signedOut,
+    "POST /auth/refresh": asSupervisor,
     "GET /health/ready": [503, { ...ready, status: "unavailable", database: "unreachable" }],
   });
   open("/system");
@@ -135,7 +140,9 @@ test("hides administration from a basic user", async () => {
   open("/admin/users");
   expect(await screen.findByText("Access refused")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Parameters" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Your account" }));
+  expect(await screen.findByRole("link", { name: "Profile and preferences" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
 });
 
 test("an administrator edits a rate in percent", async () => {
@@ -193,11 +200,11 @@ const market = { clock: { market_time: "2026-01-06T10:00:00", status: "running" 
 const trader = { ...user, permissions: ["market.read"] };
 const asTrader: Answer = [200, { access_token: "token", user: trader }];
 
-test("opens on the market and follows live prices without reloading", async () => {
-  const calls = serve({ "POST /auth/refresh": asTrader, "GET /market": [200, market] });
-  open("/");
+test("the markets page follows live prices without reloading", async () => {
+  const calls = serve({ "POST /auth/refresh": asTrader, "GET /market": [200, market], "GET /watchlist": [200, []] });
+  open("/market");
   expect(await screen.findByText("102.00")).toBeInTheDocument();
-  expect(screen.getByText("▲ +2.00%")).toBeInTheDocument();
+  expect(screen.getAllByText("▲ +2.00%")[0]).toBeInTheDocument();
   expect(FakeSocket.last.url).not.toContain("token");
   FakeSocket.last.onopen?.();
   expect(FakeSocket.last.sent).toEqual(["token"]);
@@ -206,7 +213,7 @@ test("opens on the market and follows live prices without reloading", async () =
   const lower = { ...apple, price: 99, change_percent: -1, source: "simulated" };
   act(() => FakeSocket.last.onmessage?.({ data: JSON.stringify({ ...market, quotes: [lower] }) }));
   expect(await screen.findByText("99.00")).toBeInTheDocument();
-  expect(screen.getByText("▼ −1.00%")).toBeInTheDocument();
+  expect(screen.getAllByText("▼ −1.00%")[0]).toBeInTheDocument();
   expect(screen.getByText("Simulated")).toBeInTheDocument();
   expect(calls.mock.calls).toHaveLength(requests);
 });
@@ -229,8 +236,8 @@ test("draws the stored prices and updates the current day", async () => {
     "POST /auth/refresh": asTrader,
     "GET /market": [200, market],
     "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
-    "GET /market/assets/AAPL/bars?days=365": [200, [day("2026-01-05", 100), day("2026-01-06", 101)]],
-    "GET /market/assets/AAPL/analysis?days=365": [200, analysis],
+    "GET /market/assets/AAPL/bars?days=182": [200, [day("2026-01-05", 100), day("2026-01-06", 101)]],
+    "GET /market/assets/AAPL/analysis?days=182": [200, analysis],
     "GET /news?limit=20&offset=0&symbol=AAPL": [200, []],
   });
   open("/market/AAPL");
@@ -276,7 +283,7 @@ const withPortfolio: Server = {
 const bodies = (calls: ReturnType<typeof serve>, end: string) =>
   calls.mock.calls.filter(([url, init]) => url.endsWith(end) && init?.body).map(([, init]) => JSON.parse(String(init?.body)));
 
-test("a new user opens a portfolio from the start page", async () => {
+test("an account without a portfolio opens one", async () => {
   let list: unknown[] = [];
   const calls = serve({
     ...withPortfolio,
@@ -285,28 +292,28 @@ test("a new user opens a portfolio from the start page", async () => {
       list = [{ id: 4, name: "Main" }];
       return [201, portfolio];
     },
-    "GET /users/me/dashboard": [200, { panels: ["value"] }],
+    "GET /users/me/dashboard": [200, { panels: ["summary"] }],
   });
-  open("/");
+  open("/dashboard");
   fireEvent.change(await screen.findByLabelText("Name of the new portfolio"), { target: { value: "Main" } });
   fireEvent.click(screen.getByRole("button", { name: "Create portfolio" }));
   expect(await screen.findByText("$100,018.00")).toBeInTheDocument();
-  expect(bodies(calls, "/portfolios")).toEqual([{ name: "Main" }]);
+  expect(bodies(calls, "/portfolios")).toEqual([{ name: "Main", initial_cash: null }]);
 });
 
 test("the dashboard saves the chosen panels", async () => {
   const calls = serve({
     ...withPortfolio,
-    "GET /users/me/dashboard": [200, { panels: ["value", "market", "removed_panel"] }],
+    "GET /users/me/dashboard": [200, { panels: ["summary", "movers", "removed_panel"] }],
     "PUT /users/me/dashboard": [200, null],
   });
   open("/dashboard");
   expect(await screen.findByRole("region", { name: "Largest moves today" })).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "News" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Customise this page" }));
-  fireEvent.click(screen.getAllByRole("button", { name: "Move down" })[0] as HTMLElement);
-  await waitFor(() => expect(bodies(calls, "/dashboard")).toEqual([{ panels: ["market", "value"] }]));
-  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0] as HTMLElement);
+  fireEvent.click(screen.getByRole("button", { name: "Move down: Portfolio summary" }));
+  await waitFor(() => expect(bodies(calls, "/dashboard")).toEqual([{ panels: ["movers", "summary"] }]));
+  fireEvent.click(screen.getByRole("button", { name: "Remove: Largest moves today" }));
   await waitFor(() => expect(screen.queryByRole("region", { name: "Largest moves today" })).not.toBeInTheDocument());
 });
 
@@ -334,26 +341,28 @@ test("an order is checked before it is confirmed", async () => {
   };
   const calls = serve({
     ...withPortfolio,
-    "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
-    "GET /market/assets/AAPL/bars?days=365": [200, []],
-    "GET /market/assets/AAPL/analysis?days=365": [200, analysis],
-    "GET /news?limit=20&offset=0&symbol=AAPL": [200, []],
+    "GET /watchlist": [200, []],
+    "GET /market/assets/AAPL/bars?days=182": [200, []],
+    "GET /market/assets/AAPL/analysis?days=182": [200, analysis],
     "POST /portfolios/4/orders/preview": [200, preview],
     "POST /portfolios/4/orders": [201, {
       id: 1, symbol: "AAPL", side: "buy", quantity: 5, status: "filled", reasons: preview.reasons,
     }],
   });
-  open("/market/AAPL");
+  open("/trade/AAPL");
+  fireEvent.click(await screen.findByRole("button", { name: "Review: buy AAPL" }));
+  expect(screen.getByText(/Enter a quantity above 0/)).toBeInTheDocument();
   fireEvent.change(await screen.findByLabelText("Quantity"), { target: { value: "5" } });
-  fireEvent.click(screen.getByRole("button", { name: "Check the order" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review: buy AAPL" }));
   expect(await screen.findByText("AAPL is close to its limit.")).toBeInTheDocument();
   expect(bodies(calls, "/orders")).toEqual([]);
 
   // Another quantity needs another check.
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "6" } });
   expect(screen.queryByRole("button", { name: "Confirm the purchase" })).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "5" } });
-  fireEvent.click(screen.getByRole("button", { name: "Check the order" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review: buy AAPL" }));
   fireEvent.click(await screen.findByRole("button", { name: "Confirm the purchase" }));
   expect(await screen.findByText("Done: bought 5 AAPL.")).toBeInTheDocument();
   const [order] = bodies(calls, "/orders") as Record<string, unknown>[];
@@ -367,11 +376,12 @@ test("explains the indicators and draws the moving averages", async () => {
     "POST /auth/refresh": asTrader,
     "GET /market": [200, market],
     "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
-    "GET /market/assets/AAPL/bars?days=365": [200, []],
+    "GET /market/assets/AAPL/bars?days=182": [200, []],
+    "GET /market/assets/AAPL/analysis?days=182": [200, analysis],
     "GET /market/assets/AAPL/analysis?days=365": [200, analysis],
-    "GET /news?limit=20&offset=0&symbol=AAPL": [200, []],
   });
   open("/market/AAPL");
+  fireEvent.click(await screen.findByRole("button", { name: "Analysis" }));
   expect(await screen.findByText(/Above 70: the price rose fast/)).toBeInTheDocument();
   expect(screen.getByText(/moves by about 2.0%/)).toBeInTheDocument();
   expect(screen.getByText("34.00")).toBeInTheDocument();
@@ -463,8 +473,8 @@ test("explains a prediction, with its warning and its past results", async () =>
     "POST /auth/refresh": asTrader,
     "GET /market": [200, market],
     "GET /market/assets/AAPL": [200, { quote: apple, bond: null, accounts: [] }],
-    "GET /market/assets/AAPL/bars?days=365": [200, []],
-    "GET /market/assets/AAPL/analysis?days=365": [200, analysis],
+    "GET /market/assets/AAPL/bars?days=182": [200, []],
+    "GET /market/assets/AAPL/analysis?days=182": [200, analysis],
     "GET /news?limit=20&offset=0&symbol=AAPL": [200, []],
     "GET /predictions/AAPL": [200, forecast],
     "GET /anomalies?days=365&symbol=AAPL": [200, [
@@ -472,6 +482,7 @@ test("explains a prediction, with its warning and its past results", async () =>
     ]],
   });
   open("/market/AAPL");
+  fireEvent.click(await screen.findByRole("button", { name: "AI prediction" }));
   expect(await screen.findByText(/probability of a rise in the 5 trading/)).toHaveTextContent("56.0%");
   expect(screen.getByText(/not better than always giving the same answer/)).toBeInTheDocument();
   expect(screen.getByText("▲ +5.0 points")).toBeInTheDocument();
@@ -1058,4 +1069,115 @@ test("deletes a saved simulation only after a confirmation", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Confirm: delete strategy test 4" }));
   expect(await screen.findByText("1 to 1 of 1")).toBeInTheDocument();
   expect(screen.queryByText("AAPL")).not.toBeInTheDocument();
+});
+
+test("a visitor creates an account, then answers the first questions", async () => {
+  const newcomer = { ...investor, full_name: "Sami Trabelsi", is_onboarded: false };
+  const calls = serve({
+    ...withPortfolio,
+    "POST /auth/refresh": signedOut,
+    "GET /public/market": [200, market],
+    "POST /auth/register": [201, { access_token: "token", user: newcomer }],
+    "GET /onboarding": [200, { smallest: 1000, largest: 1000000, default: 100000 }],
+    "POST /onboarding": [200, { ...investor, starting_capital: 50000 }],
+    "GET /users/me/dashboard": [200, { panels: ["summary"] }],
+  });
+  open("/register");
+  fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
+  expect(screen.getByText("Enter your full name.")).toBeInTheDocument();
+  expect(screen.getByText("Accept the terms to create an account.")).toBeInTheDocument();
+  const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fill("Full name", "Sami Trabelsi");
+  fill("Email", "sami@example.com");
+  fill("Username", "sami");
+  fill("Password", "blue river lamp 42");
+  expect(screen.getByText("Password strength: Strong")).toBeInTheDocument();
+  fill("Confirm the password", "another password");
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+  expect(screen.getByText("The two passwords are different.")).toBeInTheDocument();
+  expect(bodies(calls, "/register")).toEqual([]);
+  fill("Confirm the password", "blue river lamp 42");
+  fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+  expect(await screen.findByText("Welcome, sami")).toBeInTheDocument();
+  expect(bodies(calls, "/register")).toEqual([{
+    username: "sami", email: "sami@example.com", password: "blue river lamp 42", full_name: "Sami Trabelsi", accept_terms: true,
+  }]);
+  const next = () => fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  next();
+  fireEvent.click(screen.getByRole("radio", { name: /Advanced/ }));
+  next();
+  next();
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose at least one interest.");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Bonds" }));
+  next();
+  fill("Virtual capital (USD)", "10");
+  next();
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose an amount between");
+  fireEvent.click(screen.getByRole("button", { name: "$50,000" }));
+  next();
+  fireEvent.click(screen.getByRole("button", { name: "Enter the platform" }));
+  expect(await screen.findByText("$100,018.00")).toBeInTheDocument();
+  expect(bodies(calls, "/onboarding")).toEqual([
+    { full_name: "Sami Trabelsi", experience_level: "advanced", interests: ["bonds"], starting_capital: "50000" },
+  ]);
+});
+
+test("a forgotten password is replaced through the link of the email", async () => {
+  const calls = serve({
+    "POST /auth/refresh": signedOut,
+    "GET /public/market": [200, market],
+    "POST /auth/password/forgot": [202, null],
+    "POST /auth/password/reset": [400, { error: { code: "invalid_link", message: "This link has expired." } }],
+  });
+  open("/forgot-password");
+  fireEvent.click(await screen.findByRole("button", { name: "Send the link" }));
+  expect(screen.getByText(/Enter a complete email address/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "sami@example.com" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
+  expect(await screen.findByText(/a message is on its way/)).toBeInTheDocument();
+  cleanup();
+
+  open("/reset-password#secret");
+  for (const label of ["New password", "Confirm the password"]) {
+    fireEvent.change(await screen.findByLabelText(label), { target: { value: "a new long password" } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Save the new password" }));
+  expect(await screen.findByText("This link has expired.")).toBeInTheDocument();
+  expect(bodies(calls, "/reset")).toEqual([{ token: "secret", new_password: "a new long password" }]);
+});
+
+test("the header finds an asset, shows the notifications and changes the theme", async () => {
+  const event = {
+    id: "order-1", kind: "trade", portfolio_id: 4, portfolio: "Main", symbol: "AAPL", side: "buy", order_type: "market",
+    origin: "user", quantity: 10, price: 100.2, amount: 1002, realised_pnl: null, reasons: [],
+    market_time: "2026-01-05T10:00:00", created_at: "2026-12-22T10:00:00Z", is_new: true,
+  };
+  const calls = serve({
+    ...withPortfolio,
+    "GET /watchlist": [200, ["AAPL"]],
+    "DELETE /watchlist/AAPL": [200, []],
+    "GET /activity?limit=8": [200, { unread: 1, events: [event] }],
+    "POST /activity/seen": [200, null],
+  });
+  open("/watchlist");
+  fireEvent.click(await screen.findByRole("button", { name: "Remove AAPL from the watchlist" }));
+  expect(await screen.findByText("Your watchlist is empty")).toBeInTheDocument();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Notifications, 1 new" }));
+  expect(await screen.findByText(/Bought 10 AAPL at/)).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Notifications" })).toBeInTheDocument();
+  expect(calls).toHaveBeenCalledWith("/api/v1/activity/seen", expect.objectContaining({ method: "POST" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Use the light theme" }));
+  expect(document.documentElement.dataset.theme).toBe("light");
+  expect(localStorage.getItem("theme")).toBe("light");
+  fireEvent.click(screen.getByRole("button", { name: "Use the dark theme" }));
+
+  const search = screen.getByRole("combobox", { name: "Search assets and pages" });
+  fireEvent.change(search, { target: { value: "economy" } });
+  expect(screen.getByRole("option", { name: /Economy/ })).toBeInTheDocument();
+  fireEvent.change(search, { target: { value: "nothing like this" } });
+  expect(screen.getByText(/Nothing matches/)).toBeInTheDocument();
 });

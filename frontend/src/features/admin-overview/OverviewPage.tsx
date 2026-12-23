@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { formatDate } from "../market/format";
 import { useOverview, type Overview } from "./api";
 import { moment, SupervisionFrame } from "./Common";
@@ -129,7 +130,7 @@ export function OverviewPage() {
   const { data, error, isPending } = useOverview();
   return (
     <SupervisionFrame>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && (
         <>

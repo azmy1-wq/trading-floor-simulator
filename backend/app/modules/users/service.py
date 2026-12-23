@@ -22,6 +22,10 @@ def to_profile(user: User) -> ProfileRead:
         email=user.email,
         full_name=user.full_name,
         experience_level=user.experience_level,
+        interests=user.interests,
+        starting_capital=None if user.starting_capital is None else float(user.starting_capital),
+        is_onboarded=user.onboarded_at is not None,
+        created_at=user.created_at,
         role=user.role.name,
         permissions=sorted(user.permission_codes),
     )
@@ -48,6 +52,8 @@ def get_role(session: Session, name: str) -> Role:
 def update_profile(session: Session, user: User, data: ProfileUpdate) -> User:
     user.full_name = data.full_name or None
     user.experience_level = data.experience_level
+    if data.interests is not None:
+        user.interests = list(dict.fromkeys(data.interests))
     session.commit()
     return user
 
@@ -132,5 +138,6 @@ def set_role_permissions(
 
 
 def save_dashboard(session: Session, user: User, panels: list[str]) -> None:
-    user.dashboard_config = {"panels": list(dict.fromkeys(panels))}
+    # Layouts of the first interface stay under "panels": its panels had other names.
+    user.dashboard_config = {**user.dashboard_config, "overview": list(dict.fromkeys(panels))}
     session.commit()

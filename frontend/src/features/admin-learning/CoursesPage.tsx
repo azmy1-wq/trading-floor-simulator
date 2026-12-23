@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { Field, FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { LEARNING, LEVELS, RULES, TOPICS, useLearningChange, type Level, type Rule, type Topic, type Widget } from "../learning/api";
 import { WIDGET_NAMES } from "../learning/Widgets";
 import { Area, ContentFrame } from "./ContentPage";
@@ -209,7 +210,7 @@ function EditCourse({ id, onDone }: { id: number; onDone: () => void }) {
   const { data, error, isPending } = useQuery({
     queryKey: ["edited-course", id], queryFn: () => api<Draft>(`/admin/learning/courses/${id}`), gcTime: 0, staleTime: Infinity,
   });
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   return data ? <CourseForm start={data} onDone={onDone} /> : <FormMessage error={error} />;
 }
 
@@ -231,7 +232,7 @@ export function CoursesPage() {
       ) : (
         <>
           <button type="button" onClick={() => setEdited("new")}>New course</button>
-          {isPending && <p role="status">Loading…</p>}
+          {isPending && <Loading />}
           <FormMessage error={error} />
           {data && (
             <div className="scroll spaced">

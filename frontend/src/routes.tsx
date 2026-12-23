@@ -10,13 +10,16 @@ import { MarketScenariosPage } from "./features/admin-learning/MarketScenariosPa
 import { AgentPage } from "./features/agent/AgentPage";
 import { ModelsPage } from "./features/ai/ModelsPage";
 import { PredictionsPage } from "./features/ai/PredictionsPage";
+import { AnalysisPage } from "./features/analysis/AssetAnalysis";
 import { AuditPage } from "./features/audit/AuditPage";
 import { useAuth } from "./features/auth/AuthContext";
+import { ForgotPasswordPage, ResetPasswordPage } from "./features/auth/PasswordPages";
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { RequireAccess } from "./features/auth/RequireAccess";
 import { SignInPage } from "./features/auth/SignInPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { StrategiesPage } from "./features/backtests/StrategiesPage";
+import { HelpPage } from "./features/help/HelpPage";
 import { ProductsPage } from "./features/insurance/ProductsPage";
 import { QuotesPage } from "./features/insurance/QuotesPage";
 import { ReservesPage } from "./features/insurance/ReservesPage";
@@ -24,55 +27,84 @@ import { ChallengePage, ChallengesPage } from "./features/learning/ChallengesPag
 import { CoursePage } from "./features/learning/CoursePage";
 import { LearnPage } from "./features/learning/LearnPage";
 import { RunPage, ScenariosPage as MarketGamesPage } from "./features/learning/ScenariosPage";
+import { LandingPage } from "./features/landing/LandingPage";
+import { TermsPage } from "./features/landing/TermsPage";
 import { AssetPage } from "./features/market/AssetPage";
 import { DataPage } from "./features/market/DataPage";
 import { EconomyPage } from "./features/market/EconomyPage";
+import { ExplorePage } from "./features/market/ExplorePage";
 import { MarketPage } from "./features/market/MarketPage";
 import { NewsPage } from "./features/news/NewsPage";
+import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { ParametersPage } from "./features/parameters/ParametersPage";
-import { PortfolioPage } from "./features/portfolio/PortfolioPage";
+import { HistoryPage, PortfolioPage } from "./features/portfolio/PortfolioPage";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { RecommendationsPage } from "./features/recommendations/RecommendationsPage";
 import { RiskPage } from "./features/risk/Risk";
 import { ScenariosPage } from "./features/stress/ScenariosPage";
 import { StressPage } from "./features/stress/StressPage";
 import { SystemPage } from "./features/system/SystemPage";
+import { TradingPage } from "./features/trading/TradingPage";
+import { WatchlistPage } from "./features/watchlist/WatchlistPage";
 import { AppShell } from "./layout/AppShell";
+import { PublicShell } from "./layout/PublicShell";
+import { allowed, sections } from "./navigation";
 
+/** The first page of the sidebar that the role allows. */
 function StartPage() {
   const { can } = useAuth();
-  const start = can("trading.use") ? "/dashboard" : can("market.read") ? "/market" : "/profile";
-  return <Navigate to={start} replace />;
+  const [first] = allowed(sections, can);
+  return <Navigate to={first?.pages[0]?.path ?? "/profile"} replace />;
 }
 
 function NotFound() {
   return (
-    <section>
+    <section className="wrap text-page">
       <h1>Page not found</h1>
-      <Link to="/">Back to the start page</Link>
+      <p>The address is wrong, or the page has moved.</p>
+      <Link className="button secondary" to="/">Back to the start page</Link>
     </section>
   );
 }
 
+/** The menus appear once the user is known. Visitors are sent to the sign-in page first. */
+function PrivateShell() {
+  const { user } = useAuth();
+  return user?.is_onboarded ? <AppShell /> : <RequireAccess />;
+}
+
 export const routes: RouteObject[] = [
+  { path: "sign-in", element: <SignInPage /> },
+  { path: "register", element: <RegisterPage /> },
+  { path: "forgot-password", element: <ForgotPasswordPage /> },
+  { path: "reset-password", element: <ResetPasswordPage /> },
+  { path: "onboarding", element: <OnboardingPage /> },
   {
-    element: <AppShell />,
+    element: <PublicShell />,
     children: [
-      { path: "sign-in", element: <SignInPage /> },
-      { path: "register", element: <RegisterPage /> },
-      { path: "system", element: <SystemPage /> },
-      {
-        element: <RequireAccess />,
-        children: [
-          { index: true, element: <StartPage /> },
-          { path: "profile", element: <ProfilePage /> },
-        ],
-      },
+      { index: true, element: <LandingPage /> },
+      { path: "explore", element: <ExplorePage /> },
+      { path: "explore/:symbol", element: <ExplorePage /> },
+      { path: "terms", element: <TermsPage /> },
+      { path: "*", element: <NotFound /> },
+    ],
+  },
+  {
+    element: <PrivateShell />,
+    children: [
+      { path: "start", element: <StartPage /> },
+      { path: "profile", element: <ProfilePage /> },
+      { path: "help", element: <HelpPage /> },
+      // Addresses of the first interface.
+      { path: "system", element: <Navigate to="/admin/system" replace /> },
       {
         element: <RequireAccess permission="trading.use" />,
         children: [
           { path: "dashboard", element: <DashboardPage /> },
+          { path: "trade", element: <TradingPage /> },
+          { path: "trade/:symbol", element: <TradingPage /> },
           { path: "portfolio", element: <PortfolioPage /> },
+          { path: "portfolio/history", element: <HistoryPage /> },
           { path: "risk", element: <RiskPage /> },
           { path: "recommendations", element: <RecommendationsPage /> },
         ],
@@ -98,6 +130,7 @@ export const routes: RouteObject[] = [
           { path: "admin/overview", element: <OverviewPage /> },
           { path: "admin/overview/users", element: <PerformancePage /> },
           { path: "admin/overview/results", element: <ResultsPage /> },
+          { path: "admin/system", element: <SystemPage /> },
         ],
       },
       {
@@ -136,6 +169,9 @@ export const routes: RouteObject[] = [
         children: [
           { path: "market", element: <MarketPage /> },
           { path: "market/:symbol", element: <AssetPage /> },
+          { path: "watchlist", element: <WatchlistPage /> },
+          { path: "analysis", element: <AnalysisPage /> },
+          { path: "analysis/:symbol", element: <AnalysisPage /> },
           { path: "predictions", element: <PredictionsPage /> },
           { path: "models", element: <ModelsPage /> },
           { path: "economy", element: <EconomyPage /> },
@@ -151,6 +187,14 @@ export const routes: RouteObject[] = [
         children: [{ path: "parameters", element: <ParametersPage /> }],
       },
       {
+        element: <RequireAccess permission="parameters.manage" />,
+        children: [{ path: "admin/settings", element: <ParametersPage /> }],
+      },
+      {
+        element: <RequireAccess permission="models.manage" />,
+        children: [{ path: "admin/models", element: <ModelsPage /> }],
+      },
+      {
         element: <RequireAccess permission="users.manage" />,
         children: [{ path: "admin/users", element: <UsersPage /> }],
       },
@@ -162,7 +206,6 @@ export const routes: RouteObject[] = [
         element: <RequireAccess permission="audit.read" />,
         children: [{ path: "admin/audit", element: <AuditPage /> }],
       },
-      { path: "*", element: <NotFound /> },
     ],
   },
 ];

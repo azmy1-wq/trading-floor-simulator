@@ -1,17 +1,14 @@
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { FormMessage } from "../../lib/forms";
+import { Failure, Loading, Page, Segments } from "../../lib/ui";
 import { Forecast } from "../ai/Forecast";
-import { useAnalysis } from "../analysis/api";
-import { Fundamental } from "../analysis/Fundamental";
-import { OverlayPicker, Technical, useOverlay, type Overlay } from "../analysis/Technical";
 import { useAuth } from "../auth/AuthContext";
+import { AssetAnalysis } from "../analysis/AssetAnalysis";
 import { ArticleList } from "../news/ArticleList";
-import { OrderTicket } from "../orders/OrderTicket";
-import { useAssetDetails, useBars, useMarket, type AssetDetails, type Bar } from "./api";
-import { Chart, closingLine } from "./Chart";
-import { Change, ClockBanner, decimals, formatDate, formatPrice, SimulatedNotice, Source } from "./format";
-import { PeriodPicker } from "./PeriodPicker";
+import { WatchButton } from "../watchlist/WatchButton";
+import { useAssetDetails, useMarket, type AssetDetails, type Bar, type Quote } from "./api";
+import { Change, ClockBanner, formatDate, formatPrice, SimulatedNotice, Source } from "./format";
+import { PriceChart, useHistory } from "./PriceChart";
 
 const billions = (value: number | null) =>
   value === null ? "n/a" : (value / 1e9).toLocaleString("en-US", { maximumFractionDigits: 1 });
@@ -67,7 +64,7 @@ function Bond({ bond }: { bond: NonNullable<AssetDetails["bond"]> }) {
         A reference bond with invented coupon and dates. Its price is calculated each day from US
         government yields, without accrued interest, for 100 of face value.
       </p>
-      <dl className="facts">
+      <dl className="facts panel">
         <div><dt>Issuer</dt><dd>{bond.issuer}</dd></div>
         <div><dt>Coupon</dt><dd>{(bond.coupon_rate * 100).toFixed(2)}% a year, paid {bond.coupon_frequency} times</dd></div>
         <div><dt>Maturity</dt><dd>{formatDate(bond.maturity_date)}</dd></div>
@@ -77,127 +74,122 @@ function Bond({ bond }: { bond: NonNullable<AssetDetails["bond"]> }) {
   );
 }
 
+function LastDays({ quote, marketTime }: { quote: Quote; marketTime: string }) {
+  const { bars } = useHistory(quote, quote.symbol, 31, marketTime);
+  const price = (value: number) => formatPrice(value, quote.asset_class);
+  return (
+    <details>
+      <summary>The last days as a table</summary>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col" className="number">Open</th>
+              <th scope="col" className="number">High</th>
+              <th scope="col" className="number">Low</th>
+              <th scope="col" className="number">Close</th>
+              <th scope="col" className="number">Volume</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bars.toReversed().map((bar: Bar) => (
+              <tr key={bar.date}>
+                <th scope="row">{formatDate(bar.date)}{bar.date === marketTime.slice(0, 10) && " (now)"}</th>
+                <td className="number">{price(bar.open)}</td>
+                <td className="number">{price(bar.high)}</td>
+                <td className="number">{price(bar.low)}</td>
+                <td className="number">{price(bar.close)}</td>
+                <td className="number">{bar.volume?.toLocaleString("en-US") ?? "n/a"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+/** Name, price and change of an asset, at the top of the pages about it. */
+export function Instrument({ quote, children }: { quote: Quote; children?: React.ReactNode }) {
+  return (
+    <div className="instrument">
+      <h1>{quote.name} <small>{quote.symbol}</small></h1>
+      <span className="price" data-testid="price">{formatPrice(quote.price, quote.asset_class)}</span>
+      <span>{quote.is_trading ? <Change value={quote.change_percent} /> : "Closed today"} <span className="muted">USD per {quote.unit}</span></span>
+      {children && <div className="actions">{children}</div>}
+    </div>
+  );
+}
+
+type View = "overview" | "analysis" | "ai" | "news";
+
 export function AssetPage() {
   const symbol = (useParams().symbol ?? "").toUpperCase();
-  const [days, setDays] = useState(365);
-  const [hovered, setHovered] = useState<string | null>(null);
   const { can } = useAuth();
+  const [view, setView] = useState<View>("overview");
   const market = useMarket();
   const clock = market.data?.clock;
   const marketDate = clock?.market_time.slice(0, 10);
   const details = useAssetDetails(symbol, marketDate);
-  const history = useBars(symbol, days, marketDate);
   const quote = market.data?.quotes.find((item) => item.symbol === symbol);
-  const analysis = useAnalysis(symbol, days, clock?.market_time);
-  const [overlay, setOverlay] = useState<Overlay>("none");
-  const overlayLines = useOverlay(analysis.data?.points, overlay);
-  const onHover = useCallback((date: string | null) => setHovered(date), []);
 
-  // The last bar is the current day: it follows the live price.
-  const bars = useMemo<Bar[]>(() => {
-    const stored = history.data ?? [];
-    if (!quote?.is_trading || !marketDate) return stored;
-    return [
-      ...stored.filter((bar) => bar.date < marketDate),
-      { date: marketDate, open: quote.day_open, high: quote.day_high, low: quote.day_low, close: quote.price, volume: null },
-    ];
-  }, [history.data, quote, marketDate]);
-
-  const isBond = quote?.asset_class === "bond";
-  // A bond has one calculated price a day, so a line shows it better than candles.
-  const lines = useMemo(() => (isBond ? [...overlayLines, closingLine(bars)] : overlayLines), [isBond, bars, overlayLines]);
-
-  if (market.isPending || details.isPending) return <p role="status">Loading {symbol}…</p>;
+  if (market.isPending || details.isPending) return <Loading label={`Loading ${symbol}…`} />;
   if (!quote || !clock || !details.data) {
     return (
-      <section>
-        <h1>{symbol}</h1>
-        <FormMessage error={market.error ?? details.error ?? new Error("This asset is not available.")} />
-        <Link to="/market">Back to the market</Link>
-      </section>
+      <Page title={symbol}>
+        <Failure error={market.error ?? details.error ?? new Error("This asset is not available.")} />
+        <Link to="/market">Back to the markets</Link>
+      </Page>
     );
   }
 
-  const price = (value: number) => formatPrice(value, quote.asset_class);
-  const period = history.data && !history.isPlaceholderData ? `${symbol} ${days}` : null;
-  const points = analysis.data?.points ?? [];
-  const shown = bars.find((bar) => bar.date === hovered) ?? bars.at(-1);
+  const isBond = quote.asset_class === "bond";
+  const price = (value: number | null) => (value === null ? "n/a" : formatPrice(value, quote.asset_class));
+  const views: { id: View; label: string }[] = [
+    { id: "overview", label: "Overview" },
+    { id: "analysis", label: "Analysis" },
+    ...(isBond ? [] : [{ id: "ai" as const, label: "AI prediction" }, { id: "news" as const, label: "News" }]),
+  ];
   return (
     <section>
-      <Link to="/market">Market</Link>
-      <h1>{quote.name} <span className="muted">{symbol}</span></h1>
-      <p className="quote">
-        <strong data-testid="price">{price(quote.price)}</strong> USD per {quote.unit}{" "}
-        {quote.is_trading ? <Change value={quote.change_percent} /> : "Closed today"}
-      </p>
-      <ClockBanner clock={clock} />
+      <Instrument quote={quote}>
+        <WatchButton symbol={symbol} text />
+        {can("trading.use") && (
+          <>
+            <Link className="button buy" to={`/trade/${symbol}?side=buy`}>Buy</Link>
+            <Link className="button sell" to={`/trade/${symbol}?side=sell`}>Sell</Link>
+          </>
+        )}
+      </Instrument>
       <SimulatedNotice quotes={[quote]} />
-      <PeriodPicker value={days} onChange={setDays} />
-      <FormMessage error={history.error ?? analysis.error} />
-      <OverlayPicker
-        value={overlay} onChange={setOverlay} quote={quote}
-        point={points.find(({ date }) => date === shown?.date) ?? points.at(-1)}
-      />
-      {shown && (
-        <p className="legend">
-          {formatDate(shown.date)}
-          {!isBond && <>: open {price(shown.open)}, high {price(shown.high)}, low {price(shown.low)}</>}
-          , {shown.date === marketDate ? "now" : "close"} {price(shown.close)}
-        </p>
-      )}
-      <Chart
-        label={`Daily prices of ${quote.name}`}
-        candles={isBond ? undefined : bars}
-        lines={lines}
-        digits={decimals(quote.asset_class)}
-        height={380}
-        period={period}
-        onHover={onHover}
-      />
-      <p className="muted">
-        {!isBond && "Blue: closed above the open. Red: closed below. "}Source: <Source value={quote.source} />
-      </p>
-      <details>
-        <summary>Last 20 days as a table</summary>
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Day</th>
-                <th scope="col" className="number">Open</th>
-                <th scope="col" className="number">High</th>
-                <th scope="col" className="number">Low</th>
-                <th scope="col" className="number">Close</th>
-                <th scope="col" className="number">Volume</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bars.slice(-20).reverse().map((bar) => (
-                <tr key={bar.date}>
-                  <th scope="row">{formatDate(bar.date)}{bar.date === marketDate && " (now)"}</th>
-                  <td className="number">{price(bar.open)}</td>
-                  <td className="number">{price(bar.high)}</td>
-                  <td className="number">{price(bar.low)}</td>
-                  <td className="number">{price(bar.close)}</td>
-                  <td className="number">{bar.volume?.toLocaleString("en-US") ?? "n/a"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-      {can("trading.use") && <OrderTicket quote={quote} marketTime={clock.market_time} />}
-      <Technical points={points} quote={quote} period={analysis.isPlaceholderData ? null : `${symbol} ${days}`} />
-      {analysis.data?.ratios && <Fundamental ratios={analysis.data.ratios} />}
-      {!isBond && <Forecast symbol={symbol} marketDate={marketDate} />}
-      {details.data.bond && <Bond bond={details.data.bond} />}
-      <Accounts accounts={details.data.accounts} />
-      {quote.asset_class !== "bond" && (
+      <div className="grid">
+        <div className="panel span-8"><PriceChart quote={quote} marketTime={clock.market_time} /></div>
+        <section className="panel span-4" aria-label="Key figures">
+          <header><h2>Key figures</h2></header>
+          <dl className="lines">
+            <div><dt>Previous close</dt><dd>{price(quote.previous_close)}</dd></div>
+            <div><dt>Open</dt><dd>{price(quote.day_open)}</dd></div>
+            <div><dt>Highest today</dt><dd>{price(quote.day_high)}</dd></div>
+            <div><dt>Lowest today</dt><dd>{price(quote.day_low)}</dd></div>
+            <div><dt>Sector</dt><dd>{quote.sector ?? "None"}</dd></div>
+            <div><dt>Quoted in</dt><dd>{quote.currency} per {quote.unit}</dd></div>
+            <div><dt>Source</dt><dd><Source value={quote.source} /></dd></div>
+          </dl>
+          <ClockBanner clock={clock} />
+        </section>
+      </div>
+      <div className="spaced"><Segments label="About this asset" options={views} value={view} onChange={setView} /></div>
+      {view === "overview" && (
         <>
-          <h2>News</h2>
-          <ArticleList symbol={symbol} />
+          {details.data.bond && <Bond bond={details.data.bond} />}
+          <Accounts accounts={details.data.accounts} />
+          <LastDays quote={quote} marketTime={clock.market_time} />
         </>
       )}
+      {view === "analysis" && <AssetAnalysis quote={quote} marketTime={clock.market_time} />}
+      {view === "ai" && <Forecast symbol={symbol} marketDate={marketDate} />}
+      {view === "news" && <ArticleList symbol={symbol} />}
     </section>
   );
 }

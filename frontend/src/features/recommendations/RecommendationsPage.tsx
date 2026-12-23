@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { formatDate } from "../market/format";
 import { usePortfolioChange, usePortfolioData } from "../portfolio/api";
 import { formatQuantity, money, percent } from "../portfolio/format";
@@ -200,7 +201,7 @@ function Content({ id, marketDate }: { id: number; marketDate: string }) {
         <FormMessage error={ask.error} />
         <button type="submit" disabled={ask.isPending}>{ask.isPending ? "Calculating…" : "Ask for a proposal"}</button>
       </form>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {shown && <Shown key={shown.id} item={shown} />}
       {shown && (

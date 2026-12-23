@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { Link } from "react-router";
 import { api } from "../../lib/api";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { ToneBadge, type Tone } from "../ai/Tone";
 import { useAuth } from "../auth/AuthContext";
 
@@ -33,7 +34,7 @@ export function ArticleList({ symbol, pageSize = 20 }: { symbol?: string; pageSi
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["news"] }),
   });
 
-  if (articles.isPending) return <p role="status">Loading news…</p>;
+  if (articles.isPending) return <Loading label="Loading news…" />;
   const list = articles.data?.pages.flat() ?? [];
   return (
     <>

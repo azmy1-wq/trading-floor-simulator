@@ -26,8 +26,21 @@ class Settings(BaseSettings):
 
     access_token_minutes: int = 15
     refresh_token_days: int = 7
+    # Without "remember me": the browser forgets the session when it closes.
+    short_session_hours: int = 12
+    password_reset_minutes: int = 30
     max_failed_logins: int = 5
     lockout_minutes: int = 15
+
+    # Where users open the application. Links in emails start with it.
+    public_url: str = "http://localhost:5173"
+    # Empty: the platform sends no email, and says so.
+    smtp_host: str = ""
+    smtp_port: int = 1025
+    smtp_user: str = ""
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = False
+    mail_from: str = "Trading Floor Simulator <no-reply@trading-floor.example>"
 
     @property
     def database_url(self) -> URL:

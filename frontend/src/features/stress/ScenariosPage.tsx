@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Field, FormMessage, text } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { useAuth } from "../auth/AuthContext";
 import {
   FACTOR_LIST, FACTORS, useGenerated, useOverview, useScenarioCommand, type Factor, type Scenario, type Shocks,
@@ -155,7 +156,7 @@ export function ScenariosPage() {
       ) : (
         <button type="button" onClick={() => setDraft(EMPTY)}>New scenario</button>
       )}
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error ?? remove.error} />
       {data && (
         <div className="scroll spaced">

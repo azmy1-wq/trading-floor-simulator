@@ -1,65 +1,60 @@
+import { useMemo } from "react";
 import { Link } from "react-router";
-import { FormMessage } from "../../lib/forms";
-import { useMarket } from "./api";
-import { Change, CLASSES, ClockBanner, formatPrice, SimulatedNotice, Source } from "./format";
+import { Empty, Failure, Loading, Page } from "../../lib/ui";
+import { useAuth } from "../auth/AuthContext";
+import { WatchButton } from "../watchlist/WatchButton";
+import { useMarket, type AssetClass, type Market } from "./api";
+import { Change, ClockBanner, SimulatedNotice } from "./format";
+import { QuoteTable } from "./QuoteTable";
+
+const INTERESTS: Record<string, AssetClass> = { stocks: "stock", bonds: "bond", forex: "currency", commodities: "commodity" };
+
+/** The day in four figures, counted from the quotes. */
+export function Breadth({ market }: { market: Market }) {
+  const trading = market.quotes.filter((quote) => quote.is_trading && quote.change_percent !== null);
+  const sorted = trading.toSorted((a, b) => (b.change_percent ?? 0) - (a.change_percent ?? 0));
+  const [best, worst] = [sorted[0], sorted.at(-1)];
+  const index = market.quotes.find(({ symbol }) => symbol === "SPY");
+  const rising = trading.filter(({ change_percent: change }) => (change ?? 0) > 0).length;
+  return (
+    <dl className="stats spaced-below">
+      {index && <div><dt>S&amp;P 500 fund (SPY)</dt><dd><Change value={index.change_percent} /></dd></div>}
+      <div><dt>Rising today</dt><dd>{rising} <small>of {trading.length} traded assets</small></dd></div>
+      {best && <div><dt>Largest rise</dt><dd>{best.symbol} <small><Change value={best.change_percent} /></small></dd></div>}
+      {worst && <div><dt>Largest fall</dt><dd>{worst.symbol} <small><Change value={worst.change_percent} /></small></dd></div>}
+    </dl>
+  );
+}
 
 export function MarketPage() {
-  const { data, error, isPending } = useMarket();
-
-  if (isPending) return <p role="status">Loading the market…</p>;
-  if (!data) return <FormMessage error={error} />;
+  const { user, can } = useAuth();
+  const { data, error, isPending, refetch } = useMarket();
+  const preferred = useMemo(() => (user?.interests ?? []).flatMap((name) => INTERESTS[name] ?? []), [user]);
 
   return (
-    <section>
-      <h1>Market</h1>
-      {!data.clock && (
-        <p role="status">
-          The first data import is in progress. It takes one to three minutes, then prices appear here.
-        </p>
+    <Page title="Markets" description={data?.clock && <ClockBanner clock={data.clock} />}>
+      {isPending && <div className="panel"><Loading label="Loading the market…" /></div>}
+      {!data && <Failure error={error} onRetry={() => void refetch()} />}
+      {data && !data.clock && (
+        <div className="panel" role="status">
+          <Empty title="The first data import is in progress">It takes one to three minutes, then prices appear here.</Empty>
+        </div>
       )}
-      {data.clock && <ClockBanner clock={data.clock} />}
-      <SimulatedNotice quotes={data.quotes} />
-      {CLASSES.map(({ id, title }) => {
-        const quotes = data.quotes.filter((quote) => quote.asset_class === id);
-        if (quotes.length === 0) return null;
-        return (
-          <div key={id}>
-            <h2>{title}</h2>
-            <div className="scroll">
-              <table className="market">
-                <thead>
-                  <tr>
-                    <th scope="col">Symbol</th>
-                    <th scope="col">Name</th>
-                    <th scope="col" className="number">Price (USD)</th>
-                    <th scope="col" className="number">Day change</th>
-                    <th scope="col" className="number">Day low</th>
-                    <th scope="col" className="number">Day high</th>
-                    <th scope="col">Per</th>
-                    <th scope="col">Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {quotes.map((quote) => (
-                    <tr key={quote.symbol}>
-                      <th scope="row"><Link to={`/market/${quote.symbol}`}>{quote.symbol}</Link></th>
-                      <td>{quote.name}</td>
-                      <td className="number">{formatPrice(quote.price, id)}</td>
-                      <td className="number">
-                        {quote.is_trading ? <Change value={quote.change_percent} /> : "Closed today"}
-                      </td>
-                      <td className="number">{formatPrice(quote.day_low, id)}</td>
-                      <td className="number">{formatPrice(quote.day_high, id)}</td>
-                      <td>{quote.unit}</td>
-                      <td className="nowrap"><Source value={quote.source} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-      })}
-    </section>
+      {data?.clock && (
+        <>
+          <Breadth market={data} />
+          <SimulatedNotice quotes={data.quotes} />
+          <QuoteTable
+            quotes={data.quotes} base="/market" preferred={preferred}
+            actions={(quote) => (
+              <>
+                <WatchButton symbol={quote.symbol} />
+                {can("trading.use") && <Link className="button secondary small" to={`/trade/${quote.symbol}`} aria-label={`Trade ${quote.symbol}`}>Trade</Link>}
+              </>
+            )}
+          />
+        </>
+      )}
+    </Page>
   );
 }

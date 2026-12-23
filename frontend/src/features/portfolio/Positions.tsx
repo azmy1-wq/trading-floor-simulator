@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Field, FormMessage, text } from "../../lib/forms";
+import { Empty } from "../../lib/ui";
 import { formatDate, formatPrice } from "../market/format";
 import { usePortfolioChange, type Portfolio, type Position } from "./api";
 import { formatQuantity, Gain, money, percent } from "./format";
@@ -38,7 +39,11 @@ function Protection({ portfolioId, position, onDone }: { portfolioId: number; po
 export function OpenPositions({ portfolio, editable = false }: { portfolio: Portfolio; editable?: boolean }) {
   const [edited, setEdited] = useState<number | null>(null);
   if (portfolio.open_positions.length === 0) {
-    return <p>No open position. Choose an asset in the <Link to="/market">market</Link> to buy it.</p>;
+    return (
+      <Empty title="No open position" action={<Link className="button secondary" to="/market">Explore the markets</Link>}>
+        Buy an asset with your virtual cash, and it appears here.
+      </Empty>
+    );
   }
   const position = portfolio.open_positions.find(({ id }) => id === edited);
   return (
@@ -64,7 +69,7 @@ export function OpenPositions({ portfolio, editable = false }: { portfolio: Port
               const price = (value: number | null) => (value === null ? "None" : formatPrice(value, item.asset_class));
               return (
                 <tr key={item.id}>
-                  <th scope="row"><Link to={`/market/${item.symbol}`}>{item.symbol}</Link></th>
+                  <th scope="row"><span className="asset-name"><Link to={`/market/${item.symbol}`}>{item.symbol}</Link><small>{item.name}</small></span></th>
                   <td className="number">{formatQuantity(item.quantity)}</td>
                   {editable && <td className="number">{price(item.average_cost)}</td>}
                   <td className="number">{price(item.price)}</td>
@@ -113,7 +118,7 @@ export function OpenPositions({ portfolio, editable = false }: { portfolio: Port
 }
 
 export function ClosedPositions({ positions }: { positions: Position[] }) {
-  if (positions.length === 0) return <p>None yet. A position moves here once everything is sold.</p>;
+  if (positions.length === 0) return <Empty title="No closed position">A position moves here once everything is sold.</Empty>;
   return (
     <div className="scroll">
       <table>

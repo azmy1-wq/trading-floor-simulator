@@ -37,7 +37,8 @@ def update_profile(data: ProfileUpdate, user: CurrentUser, session: SessionDep) 
 @router.get("/users/me/dashboard")
 def read_dashboard(user: CurrentUser) -> DashboardLayout | None:
     """Empty until the user changes the default layout."""
-    return DashboardLayout(**user.dashboard_config) if user.dashboard_config else None
+    panels = user.dashboard_config.get("overview")
+    return None if panels is None else DashboardLayout(panels=panels)
 
 
 @router.put("/users/me/dashboard")

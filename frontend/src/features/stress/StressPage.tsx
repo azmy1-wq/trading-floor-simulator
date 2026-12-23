@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { Source } from "../market/format";
 import { percent } from "../portfolio/format";
 import {
@@ -160,7 +161,7 @@ function Saved() {
   const remove = useDeleteTest(async (id) => {
     if (id === current) await navigate("/stress");
   });
-  if (saved.isPending) return <p role="status">Loading…</p>;
+  if (saved.isPending) return <Loading />;
   return (
     <>
       <FormMessage error={saved.error ?? remove.error} />
@@ -205,7 +206,7 @@ function Saved() {
 
 function Opened({ id }: { id: number }) {
   const test = useStressTest(id);
-  if (test.isPending) return <p role="status">Loading…</p>;
+  if (test.isPending) return <Loading />;
   if (!test.data) return <FormMessage error={test.error} />;
   return (
     <>
@@ -231,7 +232,7 @@ export function StressPage() {
       </p>
       {id !== undefined && <Opened id={Number(id)} />}
       <h2>New test</h2>
-      {overview.isPending && <p role="status">Loading…</p>}
+      {overview.isPending && <Loading />}
       <FormMessage error={overview.error} />
       {overview.data && (
         <>

@@ -35,6 +35,7 @@ from app.modules.market.schemas import (
     ObservationRead,
     QuoteRead,
     SeriesRead,
+    TickRead,
 )
 from app.modules.users.models import User
 
@@ -124,6 +125,18 @@ def read_bars(session: Session, symbol: str, days: int) -> list[BarRead]:
             )
         )
     return result
+
+
+def read_intraday(session: Session, symbol: str) -> list[TickRead]:
+    """The last session, step by step, as the replay shows it."""
+    asset, _, clock = _get_active(session, symbol)
+    moments = replay.last_session(session, clock)
+    prices = replay.session_prices(session, [asset], moments)[asset.id]
+    return [
+        TickRead(time=moment.time, price=float(price))
+        for moment, price in zip(moments, prices, strict=True)
+        if price is not None
+    ]
 
 
 def latest_curve(session: Session, on: date) -> dict[float, float]:

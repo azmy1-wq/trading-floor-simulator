@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { Field, FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { ASSET_LIST, ASSETS, LEARNING, useLearningChange, type Week } from "../learning/api";
 import { Area, ContentFrame } from "./ContentPage";
 
@@ -110,7 +111,7 @@ export function MarketScenariosPage() {
         <>
           <p className="muted">A change does not touch the games already started.</p>
           <button type="button" onClick={() => setEdited(EMPTY)}>New scenario</button>
-          {isPending && <p role="status">Loading…</p>}
+          {isPending && <Loading />}
           <FormMessage error={error} />
           {data && (
             <div className="scroll spaced">

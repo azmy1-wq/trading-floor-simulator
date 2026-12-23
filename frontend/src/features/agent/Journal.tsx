@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { Explanation } from "../ai/Explanation";
 import { formatDate } from "../market/format";
 import { plainPrice } from "../orders/api";
@@ -111,7 +112,7 @@ const reveal = (section: HTMLElement | null) => section?.scrollIntoView?.({ bloc
 
 function Detail({ id }: { id: number }) {
   const { data, error, isPending } = useDecision(id);
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   const met = data.checks.every(({ passed }) => passed);
   return (
@@ -150,7 +151,7 @@ export function Journal({ marketTime }: { marketTime: string }) {
   const [offset, setOffset] = useState(0);
   const [opened, setOpened] = useState<number | null>(null);
   const { data, error, isPending } = useDecisions(FILTERS[filter]?.actions ?? [], offset, PAGE, marketTime);
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   return (
     <>

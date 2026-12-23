@@ -85,6 +85,7 @@ def sign_up(client: TestClient, session: Session) -> Callable[..., dict[str, str
                 "email": f"{username}@example.com",
                 "password": PASSWORD,
                 "full_name": "Test Person",
+                "accept_terms": True,
             },
         )
         assert answer.status_code == 201, answer.text

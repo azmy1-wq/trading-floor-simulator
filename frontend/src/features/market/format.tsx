@@ -51,9 +51,9 @@ const STATUS = {
 
 export function ClockBanner({ clock }: { clock: Clock }) {
   return (
-    <p className="clock">
-      <strong>{formatDate(clock.market_time)}, {clock.market_time.slice(11, 16)}</strong> New York time.{" "}
-      <span className="muted">Market replay: past prices played as if they were live. {STATUS[clock.status]}.</span>
+    <p className="muted message">
+      Market replay at {formatDate(clock.market_time)}, {clock.market_time.slice(11, 16)} New York time: past prices, not real-time
+      quotes. {STATUS[clock.status]}.
     </p>
   );
 }

@@ -59,8 +59,10 @@ def test_a_full_sale_closes_the_position(desk: Desk) -> None:
 
 @pytest.mark.parametrize("symbol", ["MSFT", "BOND2036", "GOLD", "EURUSD"])
 def test_each_asset_class_can_be_bought_and_sold(desk: Desk, symbol: str) -> None:
+    # The costs of two euros would round to nothing.
+    quantity = "200" if symbol == "EURUSD" else "2"
     for side in ("buy", "sell"):
-        assert desk.order(side, "2", symbol)["status"] == "filled"
+        assert desk.order(side, quantity, symbol)["status"] == "filled"
     assert desk.get()["total_value"] < 100_000  # the costs
     check_books(desk)
 

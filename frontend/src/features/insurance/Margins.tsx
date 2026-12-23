@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { euros, useMargins, whole, type Product, type Variable, type VariableName } from "./api";
 
 function Amount({ value }: { value: number }) {
@@ -35,7 +36,7 @@ export function Margins({ product, variables }: { product: Product; variables: V
           </select>
         </label>
       </div>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && (
         <div className="scroll spaced">

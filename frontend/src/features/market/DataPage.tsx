@@ -1,4 +1,5 @@
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { useDataCommand, useDataStatus, type DataStatus } from "./api";
 import { ClockBanner, formatDate, Source } from "./format";
 
@@ -23,7 +24,7 @@ export function DataPage() {
   const { data, error, isPending } = useDataStatus();
   const command = useDataCommand();
 
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
 
   const importing = data.jobs.some(({ status }) => status === "queued" || status === "running");

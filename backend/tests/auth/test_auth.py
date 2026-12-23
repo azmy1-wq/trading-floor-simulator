@@ -33,7 +33,12 @@ def test_register_then_sign_in(client: TestClient, sign_up: SignUp) -> None:
 
 def test_duplicate_and_weak_registrations_are_refused(client: TestClient, sign_up: SignUp) -> None:
     sign_up("sami")
-    body = {"username": "other", "email": "Sami@example.com", "password": PASSWORD}
+    body = {
+        "username": "other",
+        "email": "Sami@example.com",
+        "password": PASSWORD,
+        "accept_terms": True,
+    }
     assert client.post(f"{AUTH}/register", json=body).status_code == 409
     weak = client.post(
         f"{AUTH}/register", json={"username": "a b", "email": "x", "password": "hunter2"}
@@ -49,6 +54,7 @@ def test_visitors_cannot_choose_their_role(client: TestClient) -> None:
         "password": PASSWORD,
         "role": "administrator",
         "role_id": 1,
+        "accept_terms": True,
     }
     assert client.post(f"{AUTH}/register", json=body).json()["user"]["role"] == "user"
 
@@ -109,7 +115,12 @@ def test_a_reused_refresh_token_ends_the_session(client: TestClient, sign_up: Si
 
 
 def test_refresh_cookie_is_protected(client: TestClient) -> None:
-    body = {"username": "sami", "email": "sami@example.com", "password": PASSWORD}
+    body = {
+        "username": "sami",
+        "email": "sami@example.com",
+        "password": PASSWORD,
+        "accept_terms": True,
+    }
     cookie = client.post(f"{AUTH}/register", json=body).headers["set-cookie"].lower()
     assert "httponly" in cookie
     assert "samesite=strict" in cookie

@@ -51,6 +51,11 @@ class BarRead(BaseModel):
     volume: float | None
 
 
+class TickRead(BaseModel):
+    time: datetime
+    price: float
+
+
 class AccountsRead(Record):
     period_end: date
     published_at: date

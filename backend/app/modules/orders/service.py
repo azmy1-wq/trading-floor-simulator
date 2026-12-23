@@ -338,7 +338,8 @@ def close_portfolio(session: Session, old: Portfolio) -> None:
 def replace_portfolio(session: Session, old: Portfolio) -> Portfolio:
     """Archive a locked portfolio and open a new one, in the caller's transaction."""
     close_portfolio(session, old)
-    return portfolios.open_portfolio(session, old.user_id, old.name, old.purpose)
+    cash = old.initial_cash if old.purpose == "personal" else None
+    return portfolios.open_portfolio(session, old.user_id, old.name, old.purpose, cash)
 
 
 def reset_portfolio(session: Session, user: User, portfolio_id: int, ip: str | None) -> Portfolio:

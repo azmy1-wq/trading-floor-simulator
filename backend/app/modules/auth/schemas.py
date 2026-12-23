@@ -18,11 +18,25 @@ class Registration(BaseModel):
     password: NewPassword
     full_name: FullName | None = None
     experience_level: ExperienceLevel = "beginner"
+    accept_terms: bool = False
 
 
 class Credentials(BaseModel):
     email: Email
     password: Password
+
+
+class SignIn(Credentials):
+    remember: bool = True
+
+
+class ResetRequest(BaseModel):
+    email: Email
+
+
+class PasswordReset(BaseModel):
+    token: Annotated[str, Field(min_length=20, max_length=100)]
+    new_password: NewPassword
 
 
 class PasswordChange(BaseModel):

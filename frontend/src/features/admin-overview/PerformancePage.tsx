@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { money, percent } from "../portfolio/format";
 import { usePage, type UserPerformance } from "./api";
 import { moment, Pager, SupervisionFrame } from "./Common";
@@ -56,7 +57,7 @@ export function PerformancePage() {
           </select>
         </label>
       </div>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && (
         <>

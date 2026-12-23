@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router";
+import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { percent } from "../portfolio/format";
 import { LEVELS, TOPICS, useProgress, type CourseSummary, type Progress } from "./api";
 
@@ -8,11 +9,6 @@ export function LearnFrame({ children }: { children: ReactNode }) {
   return (
     <section>
       <h1>Learn</h1>
-      <nav aria-label="Learn">
-        <NavLink to="/learn" end>Courses</NavLink>
-        <NavLink to="/learn/scenarios">Market scenarios</NavLink>
-        <NavLink to="/learn/challenges">Challenges</NavLink>
-      </nav>
       {children}
     </section>
   );
@@ -41,7 +37,7 @@ export function ProgressBars({ progress }: { progress: Progress }) {
 /** Panel of the dashboard. */
 export function LearningPanel() {
   const { data, error, isPending } = useProgress();
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   const next = data.courses.find(({ id }) => id === data.progress.next_course_id);
   return (
@@ -83,7 +79,7 @@ export function LearnPage() {
       <p className="muted">
         Short courses about markets and each type of asset. Each one ends with a quiz, and some have an exercise with virtual money.
       </p>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && (
         <>

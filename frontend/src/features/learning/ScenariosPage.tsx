@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { formatDate } from "../market/format";
 import { money, percent } from "../portfolio/format";
 import {
@@ -57,7 +58,7 @@ export function ScenariosPage() {
         Live a difficult period week by week. Before each week, you share your money between shares, bonds, gold and cash.
         Then you see the news and the prices. These games do not touch your portfolios.
       </p>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       <div className="cards">{data?.map((scenario) => <Card key={scenario.id} scenario={scenario} />)}</div>
     </LearnFrame>
@@ -222,7 +223,7 @@ export function RunPage() {
   const { data, error, isPending } = useRun(Number(useParams().id));
   return (
     <LearnFrame>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && <Game run={data} />}
     </LearnFrame>

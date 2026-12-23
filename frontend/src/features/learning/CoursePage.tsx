@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { FormMessage, text } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { Markdown } from "../../lib/markdown";
 import { percent } from "../portfolio/format";
 import { rememberPortfolio } from "../portfolio/PortfolioGate";
@@ -192,7 +193,7 @@ export function CoursePage() {
   const { data, error, isPending } = useCourse(id);
   return (
     <LearnFrame>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && (
         <div key={data.id}>

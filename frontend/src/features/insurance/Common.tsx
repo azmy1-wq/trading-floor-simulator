@@ -1,17 +1,7 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { useOverview, whole, type Overview } from "./api";
-
-export function Tabs() {
-  return (
-    <nav aria-label="Insurance">
-      <NavLink to="/insurance" end>Models and products</NavLink>
-      <NavLink to="/insurance/quotes">Premium of a driver</NavLink>
-      <NavLink to="/insurance/reserves">Claims reserves</NavLink>
-    </nav>
-  );
-}
 
 /** Title, menu and source of the data, around the content of each page. */
 export function InsurancePage({ intro, children }: { intro: string; children: (overview: Overview) => ReactNode }) {
@@ -19,9 +9,8 @@ export function InsurancePage({ intro, children }: { intro: string; children: (o
   return (
     <section>
       <h1>Insurance</h1>
-      <Tabs />
       <p className="muted">{intro}</p>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && children(data)}
     </section>

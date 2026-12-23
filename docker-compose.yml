@@ -26,6 +26,14 @@ services:
       # Master secret for encryption and tokens, created in
       # the app_keys volume, apart from the database.
       APP_SECRET_FILE: /keys/app-secret
+      # Emails go to the local mailbox below, unless .env names a real server.
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-Trading Floor Simulator <no-reply@trading-floor.example>}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5173}
     volumes:
       - ./backend:/app
       - app_keys:/keys
@@ -67,6 +75,16 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+  # A mailbox for this computer only: every email of the platform arrives here,
+  # and nothing leaves. Read it on http://localhost:8025.
+  mail:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_MAX_MESSAGES: 200
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
 
   # Started by hand only: docker compose run --rm backup
   backup:

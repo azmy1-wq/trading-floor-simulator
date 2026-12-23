@@ -11,14 +11,23 @@ from app.core.security import hash_token, new_refresh_token
 from app.modules.auth.models import RefreshToken
 
 
-def issue_token(session: Session, user_id: int, family_id: UUID | None = None) -> str:
+def issue_token(
+    session: Session, user_id: int, family_id: UUID | None = None, *, persistent: bool = True
+) -> str:
+    settings = get_settings()
+    lifetime = (
+        timedelta(days=settings.refresh_token_days)
+        if persistent
+        else timedelta(hours=settings.short_session_hours)
+    )
     token = new_refresh_token()
     session.add(
         RefreshToken(
             user_id=user_id,
             family_id=family_id or uuid4(),
             token_hash=hash_token(token),
-            expires_at=datetime.now(UTC) + timedelta(days=get_settings().refresh_token_days),
+            expires_at=datetime.now(UTC) + lifetime,
+            is_persistent=persistent,
         )
     )
     return token

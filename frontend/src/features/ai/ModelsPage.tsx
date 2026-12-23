@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { useAuth } from "../auth/AuthContext";
 import { formatDate, Source } from "../market/format";
 import { percent } from "../portfolio/format";
@@ -273,7 +274,7 @@ export function ModelsPage() {
   const { can } = useAuth();
   const { data, error, isPending, isBusy } = useModels();
   const command = useModelCommand();
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   const disabled = isBusy || command.isPending;
   return (

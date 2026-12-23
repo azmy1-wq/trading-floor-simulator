@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Field, FormMessage, text } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { moment, useChallenges, useLearningChange, type Challenge } from "../learning/api";
 import { STATUS } from "../learning/ChallengesPage";
 import { ContentFrame } from "./ContentPage";
@@ -60,7 +61,7 @@ export function ManageChallengesPage() {
   return (
     <ContentFrame>
       <button type="button" onClick={() => setEdited("new")}>New challenge</button>
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       <FormMessage error={error} />
       {data && data.length > 0 && (
         <div className="scroll spaced">

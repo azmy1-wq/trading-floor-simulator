@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FormMessage, text } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { useAuth } from "../auth/AuthContext";
 import { useParameters, useUpdateParameter, type Parameter } from "./api";
 
@@ -85,7 +86,7 @@ export function ParametersPage() {
   const { data, error, isPending } = useParameters();
   const editable = can("parameters.manage");
 
-  if (isPending) return <p role="status">Loading parameters…</p>;
+  if (isPending) return <Loading label="Loading parameters…" />;
   if (error) return <FormMessage error={error} />;
 
   return (

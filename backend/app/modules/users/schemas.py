@@ -1,9 +1,11 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-ExperienceLevel = Literal["beginner", "professional"]
+ExperienceLevel = Literal["beginner", "intermediate", "advanced"]
+Interest = Literal["stocks", "bonds", "forex", "commodities", "portfolio_management"]
 FullName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=150)]
 
 
@@ -31,13 +33,35 @@ class ProfileRead(BaseModel):
     email: str
     full_name: str | None
     experience_level: ExperienceLevel
+    interests: list[Interest]
+    starting_capital: float | None
+    is_onboarded: bool
+    created_at: datetime
     role: str
     permissions: list[str]
 
 
 class ProfileUpdate(BaseModel):
+    """What is left out stays the same."""
+
     full_name: FullName | None
     experience_level: ExperienceLevel
+    interests: list[Interest] | None = None
+
+
+class CapitalLimits(BaseModel):
+    """What the user may choose as virtual capital."""
+
+    smallest: float
+    largest: float
+    default: float
+
+
+class Onboarding(BaseModel):
+    full_name: FullName | None
+    experience_level: ExperienceLevel
+    interests: list[Interest]
+    starting_capital: Annotated[Decimal, Field(gt=0, max_digits=18, decimal_places=2)]
 
 
 class DashboardLayout(BaseModel):

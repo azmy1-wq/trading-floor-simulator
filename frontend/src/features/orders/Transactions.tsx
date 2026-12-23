@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Field, FormMessage, text } from "../../lib/forms";
+import { Empty, Loading } from "../../lib/ui";
 import { usePortfolioData } from "../portfolio/api";
 import { formatQuantity, Gain, money } from "../portfolio/format";
 import { marketMoment, plainPrice, TYPES, type TransactionPage } from "./api";
@@ -42,10 +43,12 @@ export function Transactions({ id, marketTime }: { id: number; marketTime: strin
         <button type="reset" className="secondary">Clear</button>
       </form>
       <FormMessage error={error} />
-      {isPending && <p role="status">Loading…</p>}
+      {isPending && <Loading />}
       {data && (
         <>
-          <p className="muted">{data.total === 1 ? "1 transaction" : `${data.total} transactions`}</p>
+          {data.total === 0
+            ? <Empty title="No transaction">{filters ? "Nothing matches these filters." : "Executed orders appear here."}</Empty>
+            : <p className="muted">{data.total === 1 ? "1 transaction" : `${data.total} transactions`}</p>}
           {data.items.length > 0 && (
             <div className="scroll">
               <table>

@@ -57,10 +57,11 @@ export function usePortfolios() {
  * Something that belongs to a portfolio and changes with the market.
  * `marketTime` reloads it at each market update, without hiding the previous values.
  */
-export function usePortfolioData<T>(id: number, path: string, marketTime: string) {
+export function usePortfolioData<T>(id: number, path: string, marketTime: string, enabled = true) {
   const query = useQuery<unknown>({
     queryKey: [...PORTFOLIOS, id, path, marketTime],
     queryFn: () => api<T>(`/portfolios/${id}${path}`),
+    enabled,
     placeholderData: (previous: unknown, old: Query<unknown> | undefined) =>
       old?.queryKey[1] === id && old.queryKey[2] === path ? previous : undefined,
     gcTime: 10_000,

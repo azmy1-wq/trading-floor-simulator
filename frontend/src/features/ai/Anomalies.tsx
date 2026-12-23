@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { FormMessage } from "../../lib/forms";
+import { Loading } from "../../lib/ui";
 import { Change, formatDate } from "../market/format";
 import { useAnomalies } from "./api";
 
@@ -8,7 +9,7 @@ const times = (value: number) => `${value.toFixed(1)} times`;
 /** Days that differ strongly from the 60 days before them. */
 export function Anomalies({ marketDate, days, symbol }: { marketDate: string | undefined; days: number; symbol?: string }) {
   const { data, error, isPending } = useAnomalies(marketDate, days, symbol);
-  if (isPending) return <p role="status">Loading…</p>;
+  if (isPending) return <Loading />;
   if (!data) return <FormMessage error={error} />;
   if (data.length === 0) return <p>No unusual day in this period.</p>;
   return (
