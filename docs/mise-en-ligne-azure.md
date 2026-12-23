@@ -21,6 +21,8 @@ Cloud Shell est une fenêtre de commandes dans le navigateur, déjà connectée 
 3. Choisir **No storage account required**, puis la *Subscription* **Azure for Students**, puis **Apply**.
 4. Attendre une ligne qui finit par `$`.
 
+**Si la ligne commence par `PS`**, c'est PowerShell : taper `bash`, puis Entrée. C'est à refaire à chaque ouverture.
+
 **Si Azure parle de *Microsoft.CloudShell* non enregistré** : chercher **Subscriptions** en haut, ouvrir **Azure for Students**, puis **Resource providers**, choisir **Microsoft.CloudShell**, cliquer sur **Register**, et recommencer.
 
 ## 3. Créer le site
