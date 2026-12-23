@@ -12,6 +12,7 @@ import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { ApiError } from "./lib/api";
+import { startInstall } from "./lib/install";
 import { routes } from "./routes";
 
 /** Asking again helps when the server is away, not when it has refused. */
@@ -22,6 +23,7 @@ const queryClient = new QueryClient({
   // Several parts of a page read the same data: one request is enough.
   defaultOptions: { queries: { staleTime: 5_000, retry } },
 });
+startInstall();
 const router = createBrowserRouter(routes);
 
 createRoot(document.getElementById("root")!).render(

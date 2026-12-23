@@ -1,0 +1,110 @@
+// Uses the application on an Android phone or emulator, as a person would.
+//   node mobile/test/phone.mjs <folder of the screenshots>
+// Needs adb, Playwright, the debug application installed, and the site on port 5173.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { _android as android } from "playwright";
+
+const APP = "com.tradingfloor.simulator";
+const SITE = "http://localhost:5173";
+const folder = process.argv[2] ?? "screens";
+const account = { email: "phone@example.com", password: "Salle-Marche-2026" };
+mkdirSync(folder, { recursive: true });
+
+const adb = (...command) => execFileSync("adb", command, { maxBuffer: 64 * 1024 * 1024 });
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const photo = (name) => writeFileSync(`${folder}/${name}.png`, adb("exec-out", "screencap", "-p"));
+const start = () => adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+
+function check(isTrue, message) {
+  if (!isTrue) throw new Error(message);
+  console.log(`ok  ${message}`);
+}
+
+/** The words that Android itself shows, outside the site. */
+async function native(wanted) {
+  for (let left = 20; left > 0; left--) {
+    try {
+      adb("shell", "uiautomator", "dump", "/sdcard/ui.xml");
+      if (adb("exec-out", "cat", "/sdcard/ui.xml").toString().includes(wanted)) return true;
+    } catch {
+      // Android refuses while the screen moves.
+    }
+    await sleep(1000);
+  }
+  return false;
+}
+
+async function post(path, body, token) {
+  const answer = await fetch(`${SITE}/api/v1${path}`, {
+    method: "POST", body: JSON.stringify(body),
+    headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) },
+  });
+  if (!answer.ok) throw new Error(`${path}: ${answer.status} ${await answer.text()}`);
+  return answer.json();
+}
+
+const { access_token: token } = await post("/auth/register", { ...account, username: "phone", accept_terms: true });
+await post("/onboarding", {
+  full_name: "Phone Test", experience_level: "beginner", interests: ["stocks"], starting_capital: "100000",
+}, token);
+
+const [device] = await android.devices();
+const open = async () => {
+  start();
+  const page = await (await device.webView({ pkg: APP }, { timeout: 90_000 })).page();
+  page.setDefaultTimeout(60_000);
+  return page;
+};
+
+let page = await open();
+await page.getByLabel("Email").fill(account.email);
+await page.locator("input[name=password]").fill(account.password);
+await sleep(1500);
+photo("1-sign-in");
+await page.getByRole("button", { name: "Sign in", exact: true }).click();
+await page.waitForURL("**/dashboard");
+check(true, "signs in");
+await page.getByText("Total value").first().waitFor();
+await sleep(3000);
+photo("2-overview");
+
+const bar = page.getByRole("navigation", { name: "Shortcuts" });
+await bar.getByRole("link", { name: "Trading" }).click();
+await page.waitForURL("**/trade**");
+await sleep(4000);
+photo("3-trading");
+await bar.getByRole("button", { name: "Menu" }).click();
+await sleep(1000);
+photo("4-menu");
+await page.getByRole("link", { name: "Learn", exact: true }).click();
+await page.waitForURL("**/learn");
+check(true, "opens the pages from the bar and the menu");
+await sleep(3000);
+photo("5-learn");
+
+adb("shell", "input", "keyevent", "BACK");
+await page.waitForURL("**/trade**");
+check(true, "the back button returns to the previous page");
+
+adb("shell", "input", "keyevent", "HOME");
+await sleep(2000);
+adb("shell", "am", "force-stop", APP);
+await sleep(1000);
+page = await open();
+await page.waitForURL("**/dashboard");
+check(true, "keeps the session after a complete stop");
+
+adb("shell", "am", "force-stop", APP);
+adb("shell", "svc", "wifi", "disable");
+adb("shell", "svc", "data", "disable");
+await sleep(3000);
+start();
+check(await native("No connection"), "explains a lost connection");
+photo("6-no-connection");
+adb("shell", "svc", "wifi", "enable");
+adb("shell", "svc", "data", "enable");
+
+adb("shell", "pm", "clear", APP);
+await device.close();
+console.log("The application works on this phone.");

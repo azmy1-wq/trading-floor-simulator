@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Trading Floor Simulator",
+  "short_name": "Trading Floor",
+  "description": "A virtual trading floor to learn markets, risk and artificial intelligence. No real money.",
+  "lang": "en",
+  "start_url": "/start",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0e11",
+  "theme_color": "#121417",
+  "categories": ["finance", "education"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Trade", "url": "/trade" },
+    { "name": "Portfolio", "url": "/portfolio" },
+    { "name": "Learn", "url": "/learn" }
+  ]
+}

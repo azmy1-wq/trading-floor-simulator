@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Trading Floor</string>
+    <string name="address_title">Address of the trading floor</string>
+    <string name="address_text">Type the address of the site, the same as in the browser of your computer.</string>
+    <string name="address_hint">https://</string>
+    <string name="address_wrong">Type a complete address that starts with https://</string>
+    <string name="open">Open</string>
+    <string name="offline_title">No connection</string>
+    <string name="offline_text">The trading floor cannot be reached. Check your internet connection, then try again.</string>
+    <string name="retry">Try again</string>
+    <string name="change_address">Change the address</string>
+    <string name="no_browser">No application can open this link.</string>
+</resources>
