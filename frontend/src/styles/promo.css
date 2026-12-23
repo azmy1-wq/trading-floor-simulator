@@ -1,0 +1,4 @@
+.promo { margin: 0; }
+.promo video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0b0e11; border: 1px solid var(--line); border-radius: var(--radius); }
+.promo figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.75rem; }
+.promo figcaption a { margin-left: auto; }
