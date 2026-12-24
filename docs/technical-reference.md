@@ -234,6 +234,17 @@ One line of business: motor third-party liability, the damage a driver causes to
 
 **Reward.** At 1,000 points, the user can ask for $100 of promotional credit. The request waits until an administrator approves or refuses it in *Reward claims*. The payment goes through the `PayoutProvider` interface of `rewards/payouts.py`. The only one that exists, `DemoPayout`, credits the demo card.
 
+## Interactive guide
+
+New accounts start with the screens of `features/onboarding`, then the guide of `features/guide`. The guide never calls the API of a business module: it only looks at the page and waits for the user.
+
+- **Steps** are data, in `missions.ts`: a text in French and in English, the element to frame, and the condition that proves that the action is done. A test checks that no sentence has more than 15 words.
+- **Elements** are found by their `data-guide` attribute, never by their text or their CSS class. Keep these attributes when you change a page.
+- **Results** of the server reach the guide through `report()` of `signals.ts`: order filled, refused, asset closed, connection lost.
+- **The bubble** is drawn inside the open window when there is one, because a modal window hides everything else. `place()` in `Bubble.tsx` chooses a side that does not cover the target, inside the part of the screen that the keyboard leaves free.
+- **The progress** is one row per account in `guide_progress`: status, mission, step, language, trader, medals. An account without a row never met the guide and sees nothing.
+- **A purchase is never repeated.** After a reload, the guide looks at the position before it asks again. After a lost connection, the same confirmation keeps its idempotency key, so the server counts it once.
+
 ## Demo card
 
 Each user has one card, opened with $25 of demo credit. Its number is calculated from the master secret and is never stored. It starts with 5 but its check digit is wrong on purpose, so no payment form accepts it. Each reading of the full number is written in the audit log. Freeze, contactless, monthly limit, purchases and rewards are stored by the server, which refuses a purchase when the card is frozen, the limit is reached or the credit is too low. The shops are imaginary.
@@ -307,6 +318,7 @@ backend/
     scenarios/       market scenarios played week by week
     challenges/      contests between users and their ranking
     academy/         video lessons and their quizzes
+    guide/           progress of the interactive guide, medals
     rewards/         streak, points, levels, claims, payout interface
     cards/           demo card: settings, credit, purchases
     assistant/       answers of the assistant: prepared texts or Claude

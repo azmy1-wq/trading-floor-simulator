@@ -76,7 +76,7 @@ export function MissionMap({ progress, missions, onStart, onLanguage, onLater, o
       </div>
       {next && (
         <button type="button" className="guide-go" autoFocus onClick={() => onStart(next.id)}>
-          {WORDS.play[language]} : {next.title[language]}
+          {WORDS.play[language]}{language === "fr" ? " : " : ": "}{next.title[language]}
         </button>
       )}
     </GameScreen>

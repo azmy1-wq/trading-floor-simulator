@@ -12,6 +12,7 @@ L'utilisateur reçoit un capital virtuel et investit sur de vrais jours de march
 
 | Domaine | Contenu |
 |---|---|
+| Premier lancement | Écrans de jeu, puis un guide en 14 missions sur les vraies pages, en français ou en anglais |
 | Marchés | Actions, obligations, matières premières et devises, avec graphiques et indicateurs techniques |
 | Trading | Ordres au marché et à cours limité, stop-loss, frais, contrôle du risque avant chaque achat |
 | Portefeuille | Positions, performance, historique, Value at Risk et expected shortfall |
@@ -117,8 +118,8 @@ Avec l'application démarrée, dans un second terminal :
 
 | Vérification | Commande |
 |---|---|
-| Serveur (370 tests) | `docker compose exec backend pytest` |
-| Interface (57 tests) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend npm test` |
+| Serveur (380 tests) | `docker compose exec backend pytest` |
+| Interface (69 tests) | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend npm test` |
 | Qualité du code serveur | `docker compose exec backend sh -c "ruff check . && ruff format --check . && mypy"` |
 | Qualité et construction de l'interface | `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --build --no-deps frontend sh -c "npm run lint && npm run build"` |
 

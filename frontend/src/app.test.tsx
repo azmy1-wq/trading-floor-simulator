@@ -3,6 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AuthProvider } from "./features/auth/AuthContext";
+import type { Progress } from "./features/guide/api";
+import { place } from "./features/guide/Bubble";
+import { MISSIONS, smallQuantity, type World } from "./features/guide/missions";
+import { forgetSignals } from "./features/guide/signals";
+import { WORDS } from "./features/guide/words";
 import { api, setAccessToken } from "./lib/api";
 import { startInstall } from "./lib/install";
 import { routes } from "./routes";
@@ -1164,28 +1169,28 @@ test("a visitor creates an account, then answers the first questions", async () 
   fill("Confirm the password", "blue river lamp 42");
   fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-  expect(await screen.findByText("Welcome, sami")).toBeInTheDocument();
+  // The first launch: the bell, the trader, the safe.
+  fireEvent.click(await screen.findByRole("button", { name: "Fais sonner la cloche" }));
   expect(bodies(calls, "/register")).toEqual([{
     username: "sami", email: "sami@example.com", password: "blue river lamp 42", full_name: "Sami Trabelsi", accept_terms: true,
   }]);
-  const next = () => fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  next();
-  fireEvent.click(screen.getByRole("radio", { name: /Advanced/ }));
-  next();
-  next();
-  expect(screen.getByRole("alert")).toHaveTextContent("Choose at least one interest.");
-  fireEvent.click(screen.getByRole("checkbox", { name: "Bonds" }));
-  next();
-  fill("Virtual capital (USD)", "10");
-  next();
-  expect(screen.getByRole("alert")).toHaveTextContent("Choose an amount between");
-  fireEvent.click(screen.getByRole("button", { name: "$50,000" }));
-  next();
-  fireEvent.click(screen.getByRole("button", { name: "Enter the platform" }));
+  fireEvent.click(await screen.findByRole("radio", { name: "Hibou" }, { timeout: 3000 }));
+  fireEvent.click(screen.getByRole("radio", { name: /Avancé/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ouvrir" }));
+  expect(screen.getByText("Tu ne peux rien perdre de réel.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "English" }));
+  fireEvent.click(screen.getByRole("button", { name: "Change the amount" }));
+  fill("Virtual money (USD)", "10");
+  expect(screen.getByText("Choose between $1,000 and $1,000,000.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Take it and continue" }));
+  expect(bodies(calls, "/onboarding")).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "$10,000" }));
+  fireEvent.click(screen.getByRole("button", { name: "Take it and continue" }));
   expect(await screen.findByText("$100,018.00")).toBeInTheDocument();
-  expect(bodies(calls, "/onboarding")).toEqual([
-    { full_name: "Sami Trabelsi", experience_level: "advanced", interests: ["bonds"], starting_capital: "50000" },
-  ]);
+  expect(bodies(calls, "/onboarding")).toEqual([{
+    full_name: "Sami Trabelsi", experience_level: "advanced", interests: [], starting_capital: "10000", language: "en", trader: "owl",
+  }]);
 });
 
 test("a forgotten password is replaced through the link of the email", async () => {
@@ -1488,4 +1493,271 @@ test("an administrator approves a claim", async () => {
   open("/admin/learning/claims");
   fireEvent.click(await screen.findByRole("button", { name: "Approve leila" }));
   await waitFor(() => expect(bodies(calls, "/claims/3")).toEqual([{ decision: "pay" }]));
+});
+
+// The interactive guide.
+
+const spy = { ...apple, symbol: "SPY", name: "S&P 500 fund", price: 500 };
+const guideMarket = { ...market, quotes: [spy, apple] };
+const newProgress: Progress = { status: "active", mission: "buy", step: null, language: "fr", trader: "fox", medals: [] };
+
+/** A server that keeps the progress and carries out the orders, as the real one does. */
+function serveGuide(first: Partial<Progress> | null, change: Server = {}, { cash = 100_000, held = 0 } = {}) {
+  const account = { progress: first && { ...newProgress, ...first }, cash, held };
+  const show = () => ({
+    ...portfolio, cash: account.cash,
+    open_positions: account.held > 0 ? [{ ...holding, symbol: "SPY", quantity: account.held, price: 500, value: 500 * account.held }] : [],
+  });
+  const calls = serve({
+    ...withPortfolio,
+    "GET /market": [200, guideMarket],
+    "GET /portfolios/4": () => [200, show()],
+    "GET /users/me/dashboard": [200, { panels: ["summary"] }],
+    "GET /watchlist": [200, []],
+    "GET /guide": () => [200, account.progress],
+    "PUT /guide": () => {
+      const [saved] = bodies(calls, "/guide").slice(-1) as Partial<Progress>[];
+      account.progress = { ...newProgress, ...account.progress, ...saved };
+      return [200, account.progress];
+    },
+    "POST /guide/medals/buy": () => {
+      account.progress = { ...newProgress, mission: null, medals: ["buy"] };
+      return [200, account.progress];
+    },
+    "POST /portfolios/4/orders/preview": [200, {
+      waiting: false, price: 500, amount: 9500, accrued_interest: 0, fees: 9.5, cash_after: 90000, decision: "accept", reasons: [],
+    }],
+    "POST /portfolios/4/orders": () => {
+      account.held = 19;
+      return [201, { id: 1, symbol: "SPY", side: "buy", quantity: 19, status: "filled", reasons: [] }];
+    },
+    ...change,
+  });
+  return { account, calls };
+}
+
+const says = (words: RegExp) => waitFor(() => expect(document.querySelector("#guide-text")?.textContent).toMatch(words), { timeout: 3000 });
+const press = (name: string) => fireEvent.click(document.querySelector(`[data-guide="${name}"]`) as Element);
+const goOn = () => fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
+const type = (value: string) => fireEvent.change(screen.getByLabelText("Quantity"), { target: { value } });
+
+afterEach(forgetSignals);
+
+test("the guide leads a beginner to the first purchase, which they confirm themselves", { timeout: 20_000 }, async () => {
+  const { account, calls } = serveGuide({ mission: null });
+  open("/dashboard");
+  fireEvent.click(await screen.findByRole("button", { name: "Jouer : Ton premier achat" }));
+  await says(/argent virtuel/);
+  goOn();
+  await says(/Total value/);
+  goOn();
+  await says(/Available cash/);
+  goOn();
+  await says(/Touche Trading/);
+  press("page:/trade");
+  await says(/500 grandes entreprises/);
+  goOn();
+  await says(/monte et descend/);
+  goOn();
+  await says(/Touche Buy/);
+  press("side-buy");
+  await says(/Touche Market/);
+  press("type-market");
+  await says(/Touche 10%/);
+  press("part-10");
+  await says(/Touche Review: buy SPY/);
+  press("review");
+  await says(/Amount/);
+  // The bubble is inside the window, which hides the rest of the page.
+  expect(document.querySelector("dialog #guide-text")).not.toBeNull();
+  goOn();
+  await says(/Commission/);
+  goOn();
+  await says(/trop risqué/);
+  goOn();
+  await says(/À toi de décider/);
+  expect(screen.queryByRole("button", { name: "Continuer" })).not.toBeInTheDocument();
+  expect(bodies(calls, "/orders")).toEqual([]);
+  press("order-confirm");
+  await says(/Touche Portfolio/);
+  expect(bodies(calls, "/orders")).toHaveLength(1);
+  press("page:/portfolio");
+  await says(/Voici ta position/);
+  goOn();
+  await says(/petit moins est normal/);
+  goOn();
+  expect(await screen.findByText("Médaille « Premier achat »")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Vendre ma position" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Explorer seul" })).toBeInTheDocument();
+  // This role has no access to the lessons.
+  expect(screen.queryByRole("button", { name: "Première leçon" })).not.toBeInTheDocument();
+  await waitFor(() => expect(account.progress?.medals).toEqual(["buy"]));
+});
+
+test("the guide resumes at the same step, and goes back", async () => {
+  const { account } = serveGuide({ step: "go-trade" });
+  open("/dashboard");
+  await says(/Touche Trading/);
+  fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+  await says(/Available cash/);
+  await waitFor(() => expect(account.progress?.step).toBe("cash"));
+  // Another page is never forbidden: the guide waits.
+  press("page:/market");
+  await says(/changé de page/);
+  fireEvent.click(screen.getByRole("button", { name: "Revenir" }));
+  await says(/Available cash/);
+  fireEvent.click(screen.getByRole("button", { name: "English" }));
+  await says(/what you can still spend/);
+  expect(document.querySelector(".guide-bubble")).toHaveAttribute("lang", "en");
+});
+
+test("a purchase already carried out is not proposed twice after a reload", async () => {
+  serveGuide({ step: "confirm" }, {}, { held: 19 });
+  open("/trade/SPY");
+  await says(/Tu as déjà SPY/);
+  fireEvent.click(screen.getByRole("button", { name: "Voir Portfolio" }));
+  await says(/Touche Portfolio/);
+});
+
+test("the guide is put off, resumed, then left", async () => {
+  const { account } = serveGuide({ step: "cash" });
+  open("/dashboard");
+  await says(/Available cash/);
+  fireEvent.click(screen.getByRole("button", { name: "Plus tard" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Reprendre le guide" }));
+  await says(/Available cash/);
+  fireEvent.click(screen.getByRole("button", { name: "Quitter" }));
+  await waitFor(() => expect(account.progress?.status).toBe("closed"));
+  expect(screen.queryByRole("region", { name: "Guide" })).not.toBeInTheDocument();
+  cleanup();
+
+  open("/help");
+  const again = await screen.findByRole("button", { name: "Refaire le guide" });
+  await waitFor(() => expect(again).toBeEnabled());
+  fireEvent.click(again);
+  expect(await screen.findByRole("heading", { name: "Carte des missions" })).toBeInTheDocument();
+});
+
+test("a refused order brings the user back to the quantity", async () => {
+  const { calls } = serveGuide({ step: "amount" }, {
+    "POST /portfolios/4/orders/preview": [200, {
+      waiting: false, price: 500, amount: 50000, accrued_interest: 0, fees: 50, cash_after: 50000, decision: "reject",
+      reasons: ["SPY would be more than 25% of the portfolio."],
+    }],
+  });
+  open("/trade/SPY");
+  await says(/Touche 10%/);
+  type("100");
+  press("review");
+  await says(/Achat refusé/);
+  press("order-cancel");
+  await says(/Touche 10%/);
+  expect(bodies(calls, "/orders")).toEqual([]);
+});
+
+test("a lost connection never stops the guide, and never buys twice", { timeout: 10_000 }, async () => {
+  let isDown = true;
+  const { calls } = serveGuide({ step: "amount" }, {
+    "POST /portfolios/4/orders": () => {
+      if (isDown) throw new TypeError("Network down");
+      return [201, { id: 1, symbol: "SPY", side: "buy", quantity: 19, status: "filled", reasons: [] }];
+    },
+  });
+  open("/trade/SPY");
+  await says(/Touche 10%/);
+  press("part-10");
+  await says(/Touche Review/);
+  press("review");
+  for (const words of [/Amount/, /Commission/, /trop risqué/]) {
+    await says(words);
+    goOn();
+  }
+  await says(/À toi de décider/);
+  press("order-confirm");
+  await says(/Connexion perdue/);
+  isDown = false;
+  press("order-confirm");
+  await says(/Touche Portfolio/);
+  const [first, second] = bodies(calls, "/orders") as { idempotency_key: string }[];
+  expect(second?.idempotency_key).toBe(first?.idempotency_key);
+});
+
+test("an asset that is closed today, and a paused market, are explained", async () => {
+  serveGuide({ step: "closed" }, { "GET /market": [200, { ...guideMarket, quotes: [{ ...spy, is_trading: false }, apple] }] });
+  open("/trade/SPY");
+  await says(/n’est pas échangé aujourd’hui/);
+  goOn();
+  await says(/Touche Buy/);
+  cleanup();
+
+  serveGuide({ step: "type" }, { "GET /market": [200, { ...guideMarket, clock: { ...market.clock, status: "paused" } }] });
+  open("/trade/SPY");
+  await says(/marché est en pause/);
+});
+
+test("a small capital buys a part of a share", async () => {
+  serveGuide({ step: "amount" }, {}, { cash: 1000 });
+  open("/trade/SPY");
+  await says(/Touche 10%/);
+  press("part-10");
+  await says(/Écris 0.2 dans Quantity/);
+  expect(screen.queryByRole("button", { name: "Continuer" })).not.toBeInTheDocument();
+  type("0.2");
+  fireEvent.click(await screen.findByRole("button", { name: "Continuer" }));
+  await says(/Touche Review/);
+  expect(smallQuantity({ cash: 5000, price: 507 })).toBe("0.9");
+  expect(smallQuantity({ cash: 100, price: 500 })).toBe("0.02");
+});
+
+test("a missing element never holds the user", { timeout: 12_000 }, async () => {
+  serveGuide({ step: "total" }, { "GET /users/me/dashboard": [200, { panels: ["news"] }] });
+  open("/dashboard");
+  await says(/La page arrive/);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Continuer" })).toBeInTheDocument(), { timeout: 7000 });
+  goOn();
+  await says(/La page arrive|Available cash/);
+});
+
+test("an account that never met the guide is not interrupted", async () => {
+  serveGuide(null);
+  open("/dashboard");
+  expect(await screen.findByText("Total value")).toBeInTheDocument();
+  expect(document.querySelector(".guide-bubble, .guide-screen, .guide-card")).toBeNull();
+});
+
+test("the texts of the guide stay short and lead to steps that exist", () => {
+  const quote = { ...spy, is_trading: true };
+  const world: World = {
+    pathname: "/dashboard", market: { ...guideMarket, quotes: [quote] } as World["market"], tapped: true,
+    ticket: { symbol: "SPY", price: 500, cash: 1000, held: 0, purpose: "personal" },
+  };
+  const texts = Object.values(WORDS).flatMap(({ fr, en }) => [fr, en]);
+  for (const { steps, result } of MISSIONS) {
+    texts.push(result.fr, result.en);
+    const ids = steps.map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const step of steps) {
+      expect(step.id).toMatch(/^[a-z0-9-]{1,30}$/);
+      const text = typeof step.text === "function" ? step.text(world) : step.text;
+      texts.push(text.fr, text.en);
+      const wanted = [...(step.needs ?? []).map(([, id]) => id), step.resume?.[1], step.other?.step];
+      for (const id of wanted) if (id) expect(ids).toContain(id);
+    }
+  }
+  const long = texts.flatMap((text) => text.split(/(?<=[.!?:]) /)).filter((sentence) => sentence.split(/\s+/).filter((word) => /[\p{L}\d]/u.test(word)).length > 15);
+  expect(long).toEqual([]);
+});
+
+test("the bubble never covers the button, even above a keyboard", () => {
+  const bubble = { width: 344, height: 150 };
+  for (const height of [740, 400]) {
+    for (let top = 60; top < height - 60; top += 20) {
+      const target = { top, left: 20, width: 100, height: 44 };
+      const at = place(target, { top: 0, left: 0, width: 360, height }, bubble);
+      expect(at.top >= 0 && at.top + bubble.height <= height).toBe(true);
+      const isApart = at.top >= top + 44 || at.top + bubble.height <= top;
+      // In the middle of a short window there is no room: the page scrolls to make some.
+      if (top + 44 + 172 <= height || top >= 172) expect(isApart).toBe(true);
+    }
+  }
 });

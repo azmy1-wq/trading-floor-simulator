@@ -47,7 +47,7 @@ function readScreen(): Area {
 /** The header and the bar of a phone cover the edges of the page. */
 const EDGE = 70;
 /** Between two attempts to bring the target into view while the page is still loading. */
-const SCROLL_MS = 700;
+const SCROLL_MS = 300;
 
 const isInMenu = (element: Element) => element.closest("nav, header") !== null && element.closest(".panel") === null;
 
