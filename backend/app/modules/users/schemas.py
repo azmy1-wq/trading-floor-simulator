@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.modules.guide.schemas import Language, Trader
+
 ExperienceLevel = Literal["beginner", "intermediate", "advanced"]
 Interest = Literal["stocks", "bonds", "forex", "commodities", "portfolio_management"]
 FullName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=150)]
@@ -58,9 +60,13 @@ class CapitalLimits(BaseModel):
 
 
 class Onboarding(BaseModel):
+    """The answers of the first visit. The interests can wait: the profile asks for them."""
+
     full_name: FullName | None
     experience_level: ExperienceLevel
-    interests: list[Interest]
+    interests: list[Interest] = []
+    language: Language = "fr"
+    trader: Trader = "fox"
     starting_capital: Annotated[Decimal, Field(gt=0, max_digits=18, decimal_places=2)]
 
 

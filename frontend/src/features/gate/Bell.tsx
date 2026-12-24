@@ -22,7 +22,7 @@ function FlatBell({ isRinging }: { isRinging: boolean }) {
 }
 
 /** The bell itself: one large button. */
-export function Bell({ isRinging, onRing }: { isRinging: boolean; onRing: () => void }) {
+export function Bell({ isRinging, onRing, label = "Ring the opening bell" }: { isRinging: boolean; onRing: () => void; label?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<BellScene | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -56,7 +56,7 @@ export function Bell({ isRinging, onRing }: { isRinging: boolean; onRing: () => 
   }, []);
 
   return (
-    <button type="button" className={isRinging ? "bell bell-ringing" : "bell"} aria-label="Ring the opening bell" disabled={isRinging} onClick={onRing}>
+    <button type="button" className={isRinging ? "bell bell-ringing" : "bell"} aria-label={label} disabled={isRinging} onClick={onRing}>
       <span className="bell-rings" aria-hidden="true"><i /><i /><i /></span>
       {!isReady && <FlatBell isRinging={isRinging} />}
       <canvas ref={canvas} aria-hidden="true" className={isReady ? "is-ready" : undefined} />

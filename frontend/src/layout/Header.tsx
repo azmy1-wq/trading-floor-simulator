@@ -95,7 +95,7 @@ function ProfileMenu() {
 function AssistantButton() {
   const { isOpen, setIsOpen } = useAssistant();
   return (
-    <button type="button" className="ghost icon" aria-label="Trading assistant" title="Trading assistant" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+    <button type="button" className="ghost icon" data-guide="assistant" aria-label="Trading assistant" title="Trading assistant" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
       <Sparkles size={18} />
     </button>
   );

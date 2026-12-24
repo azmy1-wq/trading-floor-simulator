@@ -37,7 +37,7 @@ export function Explanation({ prediction }: {
   const largest = Math.max(...steps.map(({ effect }) => Math.abs(effect)));
   return (
     <>
-      <div className="scroll">
+      <div className="scroll" data-guide="explanation">
         <table>
           <thead>
             <tr>

@@ -28,7 +28,7 @@ export function Sidebar({ collapsed, onCollapse, open, onClose }: {
             const { label, icon: Icon, pages: [first] } = section;
             const active = isInside(section, pathname);
             return first && (
-              <Link key={label} to={first.path} title={collapsed ? label : undefined} aria-current={active ? "page" : undefined} onClick={onClose}>
+              <Link key={label} to={first.path} data-guide={`page:${first.path}`} title={collapsed ? label : undefined} aria-current={active ? "page" : undefined} onClick={onClose}>
                 <Icon size={18} aria-hidden="true" /> <span>{label}</span>
               </Link>
             );

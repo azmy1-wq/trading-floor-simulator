@@ -55,7 +55,7 @@ export function SettingsForm({ current }: { current: Settings | null }) {
         </div>
         <FormMessage error={save.error ?? test.error} success={save.isSuccess && "Saved. The agent uses these settings from its next decision."} />
         <div className="row">
-          <button type="submit" disabled={save.isPending}>{current ? "Save the settings" : "Create and start my agent"}</button>
+          <button type="submit" data-guide={current ? undefined : "agent-create"} disabled={save.isPending}>{current ? "Save the settings" : "Create and start my agent"}</button>
           <button
             type="button" className="secondary" disabled={test.isPending}
             onClick={(event) => {

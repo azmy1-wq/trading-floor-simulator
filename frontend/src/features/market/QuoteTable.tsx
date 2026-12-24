@@ -95,7 +95,7 @@ export function QuoteTable({ quotes, base, preferred = [], actions }: {
             <tbody>
               {rows.map((quote) => (
                 <tr key={quote.symbol}>
-                  <th scope="row"><span className="asset-name"><Link to={`${base}/${quote.symbol}`}>{quote.symbol}</Link><small>{quote.name}</small></span></th>
+                  <th scope="row"><span className="asset-name"><Link to={`${base}/${quote.symbol}`} data-guide={`asset:${quote.symbol}`}>{quote.symbol}</Link><small>{quote.name}</small></span></th>
                   <td className="muted">{quote.sector ?? CLASSES.find(({ id }) => id === quote.asset_class)?.title}</td>
                   <td className="number">{formatPrice(quote.price, quote.asset_class)}<small className="muted">per {quote.unit}</small></td>
                   <td className="number">{quote.is_trading ? <Change value={quote.change_percent} /> : <span className="muted">Closed today</span>}</td>

@@ -68,7 +68,7 @@ export function PredictionsPage() {
       {market.data && !clock && <Empty title="The first data import is in progress">Predictions follow it.</Empty>}
       {data && !data.model && <Empty title="The models are being trained">This takes about a minute.</Empty>}
       {data?.model && (
-        <Panel title={latest ? `At the close of ${formatDate(latest)}` : "Predictions"} actions={<Link to="/explain">Explain a prediction</Link>}>
+        <Panel title={latest ? `At the close of ${formatDate(latest)}` : "Predictions"} guide="predictions" actions={<Link to="/explain">Explain a prediction</Link>}>
           <ModelNotice model={data.model} />
           <PredictionTable predictions={data.predictions} />
           <Record record={data.record} model={data.model} />

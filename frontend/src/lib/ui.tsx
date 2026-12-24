@@ -21,14 +21,16 @@ export function Page({ title, description, actions, children }: {
   );
 }
 
-export function Panel({ title, actions, className = "", children }: {
+export function Panel({ title, actions, className = "", guide, children }: {
   title: string;
+  /** Name given to the interactive guide. */
+  guide?: string;
   actions?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className={`panel ${className}`} aria-label={title}>
+    <section className={`panel ${className}`} aria-label={title} data-guide={guide}>
       <header>
         <h2>{title}</h2>
         {actions}
@@ -70,11 +72,11 @@ export function Failure({ error, onRetry }: { error: Error | null; onRetry?: () 
 }
 
 /** Figures side by side. */
-export function Stats({ items }: { items: { label: string; value: ReactNode; note?: ReactNode; main?: boolean }[] }) {
+export function Stats({ items }: { items: { label: string; value: ReactNode; note?: ReactNode; main?: boolean; guide?: string }[] }) {
   return (
     <dl className="stats">
-      {items.map(({ label, value, note, main }) => (
-        <div key={label} className={main ? "main" : undefined}>
+      {items.map(({ label, value, note, main, guide }) => (
+        <div key={label} data-guide={guide} className={main ? "main" : undefined}>
           <dt>{label}</dt>
           <dd>{value}{note && <small>{note}</small>}</dd>
         </div>
@@ -83,16 +85,18 @@ export function Stats({ items }: { items: { label: string; value: ReactNode; not
   );
 }
 
-export function Segments<T extends string | number>({ label, options, value, onChange }: {
+export function Segments<T extends string | number>({ label, options, value, onChange, guide }: {
   label: string;
   options: readonly { id: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** Start of the names given to the interactive guide. */
+  guide?: string;
 }) {
   return (
     <div className="segments" role="group" aria-label={label}>
       {options.map((option) => (
-        <button key={option.id} type="button" aria-pressed={option.id === value} onClick={() => onChange(option.id)}>
+        <button key={option.id} type="button" data-guide={guide && `${guide}-${option.id}`} aria-pressed={option.id === value} onClick={() => onChange(option.id)}>
           {option.label}
         </button>
       ))}

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { FormMessage } from "../../lib/forms";
 import { Loading } from "../../lib/ui";
@@ -8,6 +8,7 @@ import { money, percent } from "../portfolio/format";
 import {
   ASSET_LIST, ASSETS, runKey, useLearningChange, useRun, useScenarios, type Run, type Scenario, type Split,
 } from "./api";
+import { report } from "../guide/signals";
 import { LearnFrame } from "./LearnPage";
 import { WeekChart, type WeekLine } from "./WeekChart";
 
@@ -34,7 +35,7 @@ function Card({ scenario }: { scenario: Scenario }) {
       )}
       <FormMessage error={start.error} />
       <button
-        type="button" className="spaced" disabled={start.isPending} aria-label={`Play ${scenario.name}`}
+        type="button" className="spaced" data-guide="scenario-play" disabled={start.isPending} aria-label={`Play ${scenario.name}`}
         onClick={() =>
           start.mutate({ path: `/scenarios/${scenario.id}/runs` }, {
             onSuccess: (run) => {
@@ -87,7 +88,7 @@ function Decision({ run }: { run: Run }) {
         });
       }}
     >
-      <div className="row">
+      <div className="row" data-guide="scenario-split">
         {ASSET_LIST.map((name) => (
           <label key={name} className="field">
             <span>{ASSETS[name]} (%)</span>
@@ -103,7 +104,7 @@ function Decision({ run }: { run: Run }) {
         {" "}<span className="muted">Each change costs {percent(run.cost_rate, 2)} of the amount moved.</span>
       </p>
       <FormMessage error={decide.error} />
-      <button type="submit" disabled={decide.isPending || !(cash >= 0)}>Live week {week}</button>
+      <button type="submit" data-guide="scenario-week" disabled={decide.isPending || !(cash >= 0)}>Live week {week}</button>
     </form>
   );
 }
@@ -170,13 +171,18 @@ function Game({ run }: { run: Run }) {
     { label: "Your money", tone: "blue", values: run.values.map((value) => (value / start) * 100) },
   ];
   const latest = run.weeks.at(-1);
+  const seen = useRef(run.weeks.length);
+  useEffect(() => {
+    if (run.weeks.length > seen.current) report("scenario");
+    seen.current = run.weeks.length;
+  }, [run.weeks.length]);
   return (
     <>
       <p className="quote" role="status">
         <strong>{money(run.values.at(-1) ?? 0)}</strong> after {run.weeks.length} of {run.total_weeks} weeks
       </p>
       {latest && (
-        <div className="notice">
+        <div className="notice" data-guide="scenario-news">
           <p><strong>Week {run.weeks.length}.</strong> {latest.headline}</p>
           <p>{ASSET_LIST.map((name) => `${ASSETS[name]} ${signed(latest[name])}`).join(", ")}</p>
         </div>

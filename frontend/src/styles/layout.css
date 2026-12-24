@@ -192,10 +192,6 @@ a:has(> .logo) { text-decoration: none; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .onboarding { width: min(44rem, 100%); margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
 .onboarding form { justify-items: stretch; }
-.progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; margin: 1.75rem 0; padding: 0; list-style: none; }
-.progress li { padding-top: 0.5rem; color: var(--muted); font-size: 0.86rem; border-top: 3px solid var(--line); }
-.progress li.done { border-color: var(--accent-solid); }
-.progress li[aria-current] { color: var(--text); font-weight: 600; border-color: var(--accent); }
 .tiles { display: grid; gap: 0.6rem; margin: 0; padding: 0; border: 0; }
 .tile { display: flex; gap: 0.85rem; align-items: start; padding: 0.85rem 1rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; cursor: pointer; }
 .tile:hover { background: var(--raised); }
@@ -209,7 +205,6 @@ a:has(> .logo) { text-decoration: none; }
 }
 @media (max-width: 34rem) {
   .pair { grid-template-columns: 1fr; }
-  .progress li { font-size: 0; }
 }
 
 /* Trading and assets */

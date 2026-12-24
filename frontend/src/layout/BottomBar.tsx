@@ -17,12 +17,12 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
       {main.map((section) => {
         const { label, icon: Icon, pages: [first] } = section;
         return first && (
-          <Link key={label} to={first.path} aria-current={isInside(section, pathname) ? "page" : undefined}>
+          <Link key={label} to={first.path} data-guide={`page:${first.path}`} aria-current={isInside(section, pathname) ? "page" : undefined}>
             <Icon size={20} aria-hidden="true" /> {label}
           </Link>
         );
       })}
-      <button type="button" className="ghost" aria-current={isElsewhere || undefined} onClick={onMenu}><MenuIcon size={20} aria-hidden="true" /> Menu</button>
+      <button type="button" className="ghost" data-guide="menu" aria-current={isElsewhere || undefined} onClick={onMenu}><MenuIcon size={20} aria-hidden="true" /> Menu</button>
     </nav>
   );
 }

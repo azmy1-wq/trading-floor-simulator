@@ -7,6 +7,7 @@ import { Field, FormMessage, text } from "../../lib/forms";
 import { ConfirmButton, Empty, Loading, Page, Panel } from "../../lib/ui";
 import { useMarket, type Quote } from "../market/api";
 import { formatDate } from "../market/format";
+import { report } from "../guide/signals";
 import { STRATEGIES, TYPES, type Backtest, type StrategyType, type Summary } from "./api";
 import { Comparison } from "./Comparison";
 
@@ -48,6 +49,7 @@ function NewTest({ quotes, marketDate }: { quotes: Quote[]; marketDate: string }
     onSuccess: (test) => {
       queryClient.setQueryData([...SAVED, test.id], test);
       void queryClient.invalidateQueries({ queryKey: SAVED, exact: true });
+      report("strategy");
       void navigate(`/strategies/${test.id}`);
     },
   });
@@ -72,7 +74,7 @@ function NewTest({ quotes, marketDate }: { quotes: Quote[]; marketDate: string }
       <div className="row">
         <label className="field">
           <span>Asset</span>
-          <select name="symbol" defaultValue="AAPL">
+          <select name="symbol" data-guide="strategy-asset" defaultValue="AAPL">
             {quotes.filter((quote) => quote.asset_class !== "bond").map(({ symbol, name }) => (
               <option key={symbol} value={symbol}>{name} ({symbol})</option>
             ))}
@@ -91,7 +93,7 @@ function NewTest({ quotes, marketDate }: { quotes: Quote[]; marketDate: string }
         ))}
       </div>
       <FormMessage error={run.error} />
-      <button type="submit" disabled={run.isPending || chosen.length === 0}>
+      <button type="submit" data-guide="strategy-run" disabled={run.isPending || chosen.length === 0}>
         {run.isPending ? "Testing…" : "Run the test"}
       </button>
     </form>
@@ -158,7 +160,7 @@ function Opened({ id }: { id: number }) {
     queryKey: [...SAVED, id], queryFn: () => api<Backtest>(`/backtests/${id}`), staleTime: Infinity,
   });
   if (test.isPending) return <Loading />;
-  return test.data ? <Comparison key={id} test={test.data} /> : <FormMessage error={test.error} />;
+  return test.data ? <div data-guide="strategy-result"><Comparison key={id} test={test.data} /></div> : <FormMessage error={test.error} />;
 }
 
 export function StrategiesPage() {

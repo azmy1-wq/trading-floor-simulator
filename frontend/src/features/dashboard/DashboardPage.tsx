@@ -11,6 +11,7 @@ import { ModelNotice } from "../ai/Notes";
 import { PredictionTable } from "../ai/PredictionsPage";
 import { useAuth } from "../auth/AuthContext";
 import { CardPanel } from "../card/CardPage";
+import { GuideCard } from "../guide/GuidePanels";
 import { LearningPanel } from "../learning/LearnPage";
 import type { AssetClass, Market } from "../market/api";
 import { AssetSelect } from "../market/AssetSelect";
@@ -233,7 +234,10 @@ export function DashboardPage() {
   return (
     <PortfolioGate title="Overview">
       {(current, market, marketTime) => (
-        <Panels key={current.id} portfolioId={current.id} market={market} marketTime={marketTime} />
+        <>
+          <GuideCard />
+          <Panels key={current.id} portfolioId={current.id} market={market} marketTime={marketTime} />
+        </>
       )}
     </PortfolioGate>
   );

@@ -116,7 +116,7 @@ function Detail({ id }: { id: number }) {
   if (!data) return <FormMessage error={error} />;
   const met = data.checks.every(({ passed }) => passed);
   return (
-    <section ref={reveal} className="card spaced" aria-label={`Decision on ${data.name}`}>
+    <section ref={reveal} className="card spaced" data-guide="agent-why" aria-label={`Decision on ${data.name}`}>
       <h3>{data.name}, {formatDate(data.day)}</h3>
       <p>
         The market was {REGIMES[data.regime].toLowerCase()}, so the agent used the
@@ -158,7 +158,7 @@ export function Journal({ marketTime }: { marketTime: string }) {
       <div className="actions" role="group" aria-label="Decisions shown">
         {FILTERS.map(({ label }, index) => (
           <button
-            key={label} type="button" className="secondary" aria-pressed={index === filter}
+            key={label} type="button" className="secondary" data-guide={`agent-filter-${index}`} aria-pressed={index === filter}
             onClick={() => {
               setFilter(index);
               setOffset(0);
@@ -197,7 +197,7 @@ export function Journal({ marketTime }: { marketTime: string }) {
                   <td className="number"><Result value={item.result} /></td>
                   <td>
                     <button
-                      type="button" className="secondary" aria-expanded={opened === item.id}
+                      type="button" className="secondary" data-guide="agent-explain" aria-expanded={opened === item.id}
                       aria-label={`Explain the decision on ${item.name}, ${formatDate(item.day)}`}
                       onClick={() => setOpened(opened === item.id ? null : item.id)}
                     >

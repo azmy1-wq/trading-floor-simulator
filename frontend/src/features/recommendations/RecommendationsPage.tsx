@@ -6,6 +6,7 @@ import { formatDate } from "../market/format";
 import { usePortfolioChange, usePortfolioData } from "../portfolio/api";
 import { formatQuantity, money, percent } from "../portfolio/format";
 import { PortfolioGate } from "../portfolio/PortfolioGate";
+import { report } from "../guide/signals";
 import { PROFILES, type Measures, type Profile, type Recommendation } from "./api";
 
 const MEASURES: { label: string; show: (value: Measures) => string }[] = [
@@ -122,7 +123,7 @@ function Shown({ item }: { item: Recommendation }) {
     answer.mutate({ path: `/${item.portfolio_id}/recommendations/${item.id}/${choice}`, method: "POST" });
   const orders = item.lines.filter(({ trade }) => trade !== 0).length;
   return (
-    <Panel title={`${PROFILES[item.profile].title} proposal of ${formatDate(item.market_day)}`}>
+    <Panel title={`${PROFILES[item.profile].title} proposal of ${formatDate(item.market_day)}`} guide="proposal">
       {!item.uses_model && (
         <p className="notice">The trend model was not ready, so this proposal only spreads the risk.</p>
       )}
@@ -195,11 +196,14 @@ function Content({ id, marketDate }: { id: number; marketDate: string }) {
           event.preventDefault();
           ask.mutate(
             { path: `/${id}/recommendations`, method: "POST", body: { profile } },
-            { onSuccess: (item) => setOpened(item.id) },
+            { onSuccess: (item) => {
+              setOpened(item.id);
+              report("proposal");
+            } },
           );
         }}
       >
-        <div className="cards choices" role="radiogroup" aria-label="How much risk do you accept?">
+        <div className="cards choices" role="radiogroup" data-guide="risk-profile" aria-label="How much risk do you accept?">
           {(Object.keys(PROFILES) as Profile[]).map((name) => (
             <div key={name} className="card">
               <label>
@@ -211,7 +215,7 @@ function Content({ id, marketDate }: { id: number; marketDate: string }) {
           ))}
         </div>
         <FormMessage error={ask.error} />
-        <button type="submit" disabled={ask.isPending}>{ask.isPending ? "Calculating…" : "Ask for a proposal"}</button>
+        <button type="submit" data-guide="proposal-ask" disabled={ask.isPending}>{ask.isPending ? "Calculating…" : "Ask for a proposal"}</button>
       </form>
       {isPending && <Loading />}
       <FormMessage error={error} />

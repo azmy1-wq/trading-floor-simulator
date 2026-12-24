@@ -10,6 +10,7 @@ from app.modules.backtests import models as backtests
 from app.modules.cards import models as cards
 from app.modules.challenges import models as challenges
 from app.modules.explanations import models as explanations
+from app.modules.guide import models as guide
 from app.modules.jobs import models as jobs
 from app.modules.learning import models as learning
 from app.modules.market import models as market
@@ -39,6 +40,7 @@ __all__ = [
     "backtests",
     "challenges",
     "explanations",
+    "guide",
     "jobs",
     "learning",
     "market",

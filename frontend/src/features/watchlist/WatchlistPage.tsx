@@ -85,7 +85,7 @@ export function WatchlistPage() {
     <Page title="Watchlist" description="The assets you follow. The list is saved in your account.">
       {isPending && <Loading />}
       {!data && <Failure error={error} onRetry={() => void refetch()} />}
-      {data?.clock && <><div className="panel"><Watchlist quotes={data.quotes} /></div><div className="spaced"><ClockBanner clock={data.clock} /></div></>}
+      {data?.clock && <><div className="panel" data-guide="watchlist"><Watchlist quotes={data.quotes} /></div><div className="spaced"><ClockBanner clock={data.clock} /></div></>}
       {data && !data.clock && <Empty title="The first data import is in progress">Prices appear here in one to three minutes.</Empty>}
     </Page>
   );

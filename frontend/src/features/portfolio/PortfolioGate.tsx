@@ -34,7 +34,7 @@ export function PortfolioPicker({ list, current, onSelect }: {
   return (
     <label className="picker">
       <span>Portfolio</span>
-      <select value={current.id} onChange={(event) => onSelect(Number(event.target.value))}>
+      <select data-guide="portfolio-picker" value={current.id} onChange={(event) => onSelect(Number(event.target.value))}>
         {list.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label>
@@ -65,7 +65,7 @@ export function CreatePortfolio({ onCreated }: { onCreated: (id: number) => void
         label="Starting cash (USD)" name="initial_cash" type="number" min="1" step="any" size={12}
         defaultValue={user?.starting_capital ?? ""} placeholder="Usual amount"
       />
-      <button type="submit" disabled={create.isPending}>Create portfolio</button>
+      <button type="submit" data-guide="portfolio-create" disabled={create.isPending}>Create portfolio</button>
       <FormMessage error={create.error} />
     </form>
   );

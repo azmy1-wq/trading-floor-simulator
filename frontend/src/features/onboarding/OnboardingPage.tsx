@@ -1,13 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { Logo } from "../../layout/Logo";
 import { api } from "../../lib/api";
-import { Field, FormMessage, INTERESTS, LEVELS } from "../../lib/forms";
+import { Field, FormMessage } from "../../lib/forms";
 import { Failure, Loading } from "../../lib/ui";
 import type { ExperienceLevel, Profile } from "../auth/api";
 import { useAuth } from "../auth/AuthContext";
-import { money } from "../portfolio/format";
+import { Bell } from "../gate/Bell";
+import { ringBell } from "../gate/sound";
+import type { Language, TraderName } from "../guide/api";
+import { Safe, Trader } from "../guide/art";
+import { LanguageSwitch } from "../guide/LanguageSwitch";
+import { isCalm } from "../guide/screen";
+import { LEVEL_WORDS, TRADERS, WORDS } from "../guide/words";
+import "../../styles/gate.css";
+import "../../styles/guide.css";
 
 interface Limits {
   smallest: number;
@@ -15,8 +23,12 @@ interface Limits {
   default: number;
 }
 
-const STEPS = ["Profile", "Experience", "Interests", "Capital", "Confirm"];
-const PROPOSED = [10_000, 50_000, 100_000, 250_000, 1_000_000];
+const PROPOSED = [1_000, 10_000, 100_000, 1_000_000];
+/** From the first strike of the bell to the next screen. */
+const OPENING_MS = 1_200;
+const COUNT_MS = 900;
+
+const dollars = (value: number) => `$${Math.round(value).toLocaleString("en-US")}`;
 
 export function OnboardingPage() {
   const { user, updateUser } = useAuth();
@@ -24,30 +36,73 @@ export function OnboardingPage() {
   if (user === undefined) return <main className="onboarding"><Loading label="Restoring your session…" /></main>;
   if (user === null) return <Navigate to="/sign-in" replace />;
   if (user.is_onboarded) return <Navigate to="/" replace />;
+  if (limits.data) return <FirstLaunch user={user} limits={limits.data} onDone={updateUser} />;
   return (
     <main className="onboarding">
       <Logo />
       {limits.isPending && <Loading />}
       <Failure error={limits.error} onRetry={() => void limits.refetch()} />
-      {limits.data && <Questions user={user} limits={limits.data} onDone={updateUser} />}
     </main>
   );
 }
 
-function Questions({ user, limits, onDone }: { user: Profile; limits: Limits; onDone: (user: Profile) => void }) {
+function TitleScreen({ language, onNext }: { language: Language; onNext: () => void }) {
+  const [isRinging, setIsRinging] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <div className="guide-title">
+      <h1>{WORDS[isRinging ? "opening" : "ring"][language]}</h1>
+      <Bell
+        isRinging={isRinging} label={WORDS.ring[language]}
+        onRing={() => {
+          setIsRinging(true);
+          void ringBell();
+          timer.current = setTimeout(onNext, OPENING_MS);
+        }}
+      />
+      <p>{isRinging ? "" : WORDS.start[language]}</p>
+    </div>
+  );
+}
+
+/** The amount goes up while the coins appear. */
+function useCount(target: number, isOn: boolean) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!isOn || isCalm()) return;
+    const start = performance.now();
+    const timer = setInterval(() => {
+      const share = Math.min(1, (performance.now() - start) / COUNT_MS);
+      setShown(share);
+      if (share === 1) clearInterval(timer);
+    }, 30);
+    return () => clearInterval(timer);
+  }, [isOn]);
+  return isOn ? target * (isCalm() ? 1 : shown) : 0;
+}
+
+function FirstLaunch({ user, limits, onDone }: { user: Profile; limits: Limits; onDone: (user: Profile) => void }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [step, setStep] = useState(0);
-  const [name, setName] = useState(user.full_name ?? "");
-  const [level, setLevel] = useState<ExperienceLevel>(user.experience_level);
-  const [interests, setInterests] = useState<string[]>([]);
+  const [screen, setScreen] = useState<"title" | "trader" | "safe">("title");
+  const [language, setLanguage] = useState<Language>("fr");
+  const [trader, setTrader] = useState<TraderName>("fox");
+  const [level, setLevel] = useState<ExperienceLevel>("beginner");
+  const [isOpen, setIsOpen] = useState(false);
+  const [isChanging, setIsChanging] = useState(false);
   const [capital, setCapital] = useState(String(limits.default));
-  const [error, setError] = useState<string>();
+  const amount = Number(capital);
+  const isAllowed = amount >= limits.smallest && amount <= limits.largest;
+  const shown = useCount(amount, isOpen);
+  const title = useRef<HTMLHeadingElement>(null);
+  // The new screen is read from its start.
+  useEffect(() => title.current?.focus(), [screen]);
   const save = useMutation({
     mutationFn: () =>
       api<Profile>("/onboarding", {
         method: "POST",
-        body: { full_name: name.trim() || null, experience_level: level, interests, starting_capital: capital },
+        body: { full_name: user.full_name, experience_level: level, interests: [], starting_capital: capital, language, trader },
       }),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: ["portfolios"] });
@@ -56,113 +111,78 @@ function Questions({ user, limits, onDone }: { user: Profile; limits: Limits; on
     },
   });
 
-  const amount = Number(capital);
-  const problems = [
-    name.trim() ? undefined : "Enter your full name.",
-    undefined,
-    interests.length > 0 ? undefined : "Choose at least one interest.",
-    amount >= limits.smallest && amount <= limits.largest
-      ? undefined : `Choose an amount between ${money(limits.smallest)} and ${money(limits.largest)}.`,
-    undefined,
-  ];
-  const go = (next: number) => {
-    setError(undefined);
-    setStep(next);
-  };
-
   return (
-    <>
-      <ol className="progress" aria-label="Steps">
-        {STEPS.map((title, index) => (
-          <li key={title} className={index < step ? "done" : undefined} aria-current={index === step ? "step" : undefined}>{title}</li>
-        ))}
-      </ol>
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          const problem = problems[step];
-          if (problem) setError(problem);
-          else if (step < STEPS.length - 1) go(step + 1);
-          else save.mutate();
-        }}
-      >
-        {step === 0 && (
-          <>
-            <h1>Welcome, {user.username}</h1>
-            <p className="muted">Five short steps to prepare your trading desk. You can change your answers later in your profile.</p>
-            <Field label="Full name" autoComplete="name" maxLength={150} value={name} onChange={(event) => setName(event.target.value)} hint="Stored encrypted. Only you see it." />
-          </>
-        )}
-        {step === 1 && (
-          <>
-            <h1>How well do you know financial markets?</h1>
-            <p className="muted">The courses proposed first depend on your answer.</p>
-            <fieldset className="tiles" aria-label="Financial experience">
-              {LEVELS.map(({ id, label, detail }) => (
-                <label key={id} className="tile">
-                  <input type="radio" name="level" value={id} checked={level === id} onChange={() => setLevel(id)} />
-                  <span><strong>{label}</strong><span>{detail}</span></span>
-                </label>
-              ))}
-            </fieldset>
-          </>
-        )}
-        {step === 2 && (
-          <>
-            <h1>What do you want to work on?</h1>
-            <p className="muted">Choose one or more. These markets come first on the markets page.</p>
-            <fieldset className="tiles" aria-label="Investment preferences">
-              {INTERESTS.map(({ id, label }) => (
-                <label key={id} className="tile">
-                  <input
-                    type="checkbox" checked={interests.includes(id)}
-                    onChange={() => setInterests(interests.includes(id) ? interests.filter((other) => other !== id) : [...interests, id])}
-                  />
-                  <span><strong>{label}</strong></span>
-                </label>
-              ))}
-            </fieldset>
-          </>
-        )}
-        {step === 3 && (
-          <>
-            <h1>Choose your virtual capital</h1>
-            <p className="muted">Your first portfolio starts with it. A smaller amount makes each choice count more. It is not real money.</p>
-            <Field
-              label="Virtual capital (USD)" type="number" min={limits.smallest} max={limits.largest} step="any" value={capital}
-              onChange={(event) => setCapital(event.target.value)}
-            />
-            <div className="actions" role="group" aria-label="Usual amounts">
-              {PROPOSED.filter((value) => value >= limits.smallest && value <= limits.largest).map((value) => (
-                <button key={value} type="button" className="secondary" aria-pressed={amount === value} onClick={() => setCapital(String(value))}>
-                  ${value.toLocaleString("en-US")}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {step === 4 && (
-          <>
-            <h1>Ready to start</h1>
-            <p className="muted">Check your answers, then open your trading desk.</p>
-            <dl className="lines panel">
-              <div><dt>Full name</dt><dd>{name}</dd></div>
-              <div><dt>Experience</dt><dd>{LEVELS.find(({ id }) => id === level)?.label}</dd></div>
-              <div><dt>Interests</dt><dd>{INTERESTS.filter(({ id }) => interests.includes(id)).map(({ label }) => label).join(", ")}</dd></div>
-              <div className="total"><dt>Virtual capital</dt><dd>{money(amount)}</dd></div>
-            </dl>
-          </>
-        )}
-        {error && <p role="alert" className="message message-bad">{error}</p>}
-        <FormMessage error={save.error} />
-        <div className="between">
-          {step > 0 ? <button type="button" className="secondary large" onClick={() => go(step - 1)}>Back</button> : <span />}
-          <button type="submit" className="large" disabled={save.isPending}>
-            {step < STEPS.length - 1 ? "Continue" : save.isPending ? "Opening your desk…" : "Enter the platform"}
+    <main className="gate guide-first" lang={language}>
+      <header className="gate-top"><Logo /><LanguageSwitch value={language} onChange={setLanguage} /></header>
+      {screen === "title" && <TitleScreen language={language} onNext={() => setScreen("trader")} />}
+      {screen === "trader" && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setScreen("safe");
+          }}
+        >
+          <h1 ref={title} tabIndex={-1}>{WORDS.chooseTrader[language]}</h1>
+          <fieldset className="guide-traders">
+            <legend className="hidden">{WORDS.chooseTrader[language]}</legend>
+            {TRADERS.map(({ id, name }) => (
+              <label key={id}>
+                <input type="radio" name="trader" value={id} checked={trader === id} onChange={() => setTrader(id)} />
+                <Trader name={id} />{name[language]}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="tiles">
+            <legend>{WORDS.level[language]}</legend>
+            {LEVEL_WORDS.map(({ id, name, detail }) => (
+              <label key={id} className="tile">
+                <input type="radio" name="level" value={id} checked={level === id} onChange={() => setLevel(id)} />
+                <span><strong>{name[language]}</strong><span>{detail[language]}</span></span>
+              </label>
+            ))}
+          </fieldset>
+          <button type="submit" className="guide-go">{WORDS.next[language]}</button>
+        </form>
+      )}
+      {screen === "safe" && (
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!isOpen) setIsOpen(true);
+            else if (isAllowed) save.mutate();
+          }}
+        >
+          <h1 ref={title} tabIndex={-1}>{WORDS[isOpen ? "yourMoney" : "openSafe"][language]}</h1>
+          <button type="button" className={isOpen ? "guide-safe is-open" : "guide-safe"} aria-label={WORDS.openSafe[language]} disabled={isOpen} onClick={() => setIsOpen(true)}>
+            <Safe isOpen={isOpen} />
           </button>
-        </div>
-      </form>
-    </>
+          <p className="guide-amount" aria-hidden="true">{dollars(shown)}</p>
+          <p role="status">{isOpen && <span className="hidden">{dollars(amount)}. </span>}{WORDS.noRisk[language]}</p>
+          {isOpen && !isChanging && <button type="button" className="link" onClick={() => setIsChanging(true)}>{WORDS.changeAmount[language]}</button>}
+          {isChanging && (
+            <>
+              <Field
+                label={language === "fr" ? "Argent virtuel (USD)" : "Virtual money (USD)"} type="number" inputMode="decimal" step="any"
+                min={limits.smallest} max={limits.largest} value={capital} onChange={(event) => setCapital(event.target.value)}
+                error={isAllowed ? undefined : language === "fr"
+                  ? `Choisis entre ${dollars(limits.smallest)} et ${dollars(limits.largest)}.`
+                  : `Choose between ${dollars(limits.smallest)} and ${dollars(limits.largest)}.`}
+              />
+              <div className="actions">
+                {PROPOSED.filter((value) => value >= limits.smallest && value <= limits.largest).map((value) => (
+                  <button key={value} type="button" className="secondary" aria-pressed={amount === value} onClick={() => setCapital(String(value))}>{dollars(value)}</button>
+                ))}
+              </div>
+            </>
+          )}
+          <FormMessage error={save.error} />
+          <button type="submit" className="guide-go" disabled={save.isPending}>
+            {WORDS[save.isPending ? "preparing" : isOpen ? "take" : "open"][language]}
+          </button>
+          <button type="button" className="ghost" onClick={() => setScreen("trader")}>{WORDS.back[language]}</button>
+        </form>
+      )}
+    </main>
   );
 }

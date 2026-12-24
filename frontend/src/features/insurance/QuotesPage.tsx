@@ -5,6 +5,7 @@ import { Empty, Panel } from "../../lib/ui";
 import { formatDate } from "../market/format";
 import { percent } from "../portfolio/format";
 import { euros, useCommand, type Overview, type Profile, type Quote, type VariableName } from "./api";
+import { report } from "../guide/signals";
 import { DataNote, InsurancePage } from "./Common";
 import { SimulationPanel } from "./SimulationPanel";
 
@@ -65,7 +66,7 @@ function NewQuote({ overview, onDone }: { overview: Overview; onDone: (quote: Qu
         </p>
       )}
       <FormMessage error={create.error} />
-      <button type="submit" disabled={create.isPending}>Calculate the premium</button>
+      <button type="submit" data-guide="quote-run" disabled={create.isPending}>Calculate the premium</button>
     </form>
   );
 }
@@ -92,7 +93,7 @@ function Details({ quote }: { quote: Quote }) {
   const largest = Math.max(...factors.map(({ factor }) => Math.abs(Math.log(factor))));
   return (
     <>
-      <Panel title={`“${quote.product}”: ${euros(price.premium, 2)}`}>
+      <Panel title={`“${quote.product}”: ${euros(price.premium, 2)}`} guide="quote-result">
         <p>
           This driver has <strong>{percent(price.claim_probability)}</strong> risk of at least one claim during the contract, and{" "}
           {percent(price.payment_probability)} of a claim that the insurer must pay. An average claim costs{" "}
@@ -148,7 +149,10 @@ function Content({ overview }: { overview: Overview }) {
     <>
       <DataNote data={overview.data} />
       <p className="notice">A student exercise. Describe an invented driver: no name is asked, and this is not a real offer.</p>
-      <Panel title="Describe a driver"><NewQuote overview={overview} onDone={({ id }) => setOpened(id)} /></Panel>
+      <Panel title="Describe a driver"><NewQuote overview={overview} onDone={({ id }) => {
+        setOpened(id);
+        report("quote");
+      }} /></Panel>
       {quote && (
         <>
           <Details quote={quote} />

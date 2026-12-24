@@ -35,7 +35,7 @@ function NewModel({ overview, onCreated }: { overview: Overview; onCreated: (mod
         </div>
       </fieldset>
       <FormMessage error={create.error} />
-      <button type="submit" disabled={create.isPending || !overview.data || chosen.length === 0}>
+      <button type="submit" data-guide="model-train" disabled={create.isPending || !overview.data || chosen.length === 0}>
         {create.isPending ? "Training…" : "Train the model"}
       </button>
     </form>
@@ -100,7 +100,7 @@ function ProductForm({ product, models, onDone }: { product?: Product; models: P
       </div>
       <FormMessage error={save.error} />
       <div className="actions">
-        <button type="submit" disabled={save.isPending || models.length === 0}>Save the product</button>
+        <button type="submit" data-guide={product ? undefined : "product-save"} disabled={save.isPending || models.length === 0}>Save the product</button>
         {product && <button type="button" className="secondary" onClick={onDone}>Cancel</button>}
       </div>
     </form>
@@ -222,7 +222,7 @@ function Content({ overview }: { overview: Overview }) {
                 </tbody>
               </table>
             </div>
-            <p><Link to="/insurance/quotes">Calculate the premium of a driver</Link></p>
+            <p><Link to="/insurance/quotes" data-guide="quote-link">Calculate the premium of a driver</Link></p>
             <Margins key={product.id} product={product} variables={variables} />
           </>
         )}

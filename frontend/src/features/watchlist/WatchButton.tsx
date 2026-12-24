@@ -10,7 +10,7 @@ export function WatchButton({ symbol, text = false }: { symbol: string; text?: b
   return (
     <>
       <button
-        type="button" className={text ? "secondary star" : "ghost icon star"} aria-label={label} title={label} aria-pressed={followed}
+        type="button" data-guide={text ? "watch" : undefined} className={text ? "secondary star" : "ghost icon star"} aria-label={label} title={label} aria-pressed={followed}
         disabled={!data || watch.isPending} onClick={() => watch.mutate({ symbol, follow: !followed })}
       >
         <Star size={16} /> {text && (followed ? "In your watchlist" : "Add to watchlist")}

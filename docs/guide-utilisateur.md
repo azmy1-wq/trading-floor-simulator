@@ -7,14 +7,41 @@ Tout l'argent est virtuel. Le marché rejoue des jours passés comme s'ils se d�
 ## Commencer
 
 1. Ouvrez <http://localhost:5173> et cliquez sur la cloche. Elle sonne, puis la page de connexion s'ouvre. Choisissez **Create an account**. Le bouton *Sound on*, en haut à droite, coupe le son. Le mot de passe est haché, donc impossible à relire. L'e-mail et le nom complet sont chiffrés dans la base.
-2. Répondez aux cinq questions : profil, expérience, intérêts, capital virtuel, confirmation. Votre premier portefeuille s'ouvre avec le capital choisi.
-3. Ouvrez **Learn** et commencez par la première leçon.
+2. Faites sonner la cloche, choisissez votre trader et votre niveau, puis ouvrez le coffre. Votre premier portefeuille s'ouvre avec le capital du coffre. *Changer le montant* permet d'en choisir un autre. Le nom et les centres d'intérêt se changent ensuite dans le profil.
+3. Suivez le guide : la carte des missions s'ouvre toute seule pour un débutant.
 
 Après cinq mots de passe faux, le compte est bloqué pendant quinze minutes. Vos initiales, en haut à droite, ouvrent votre profil, vos préférences et le changement de mot de passe.
 
 **Mot de passe oublié.** Cliquez sur *Forgot password?*, puis ouvrez <http://localhost:8025> : c'est la boîte aux lettres locale de l'application. Le lien marche une fois, pendant 30 minutes.
 
 **Se déplacer.** Le menu est à gauche. Les pages d'une même partie sont des onglets en haut. Sur un téléphone, une barre en bas de l'écran ouvre les quatre pages principales, et le bouton *Menu* donne toutes les autres. La touche `/` ouvre la recherche d'un actif ou d'une page. Le soleil ou la lune change le thème.
+
+## Suivre le guide
+
+![Premier lancement](images/guide/premier-lancement.webp)
+
+Toro, un taureau en costume, vous accompagne sur les vraies pages. Il assombrit l'écran, entoure le bouton à toucher et explique en une phrase. Le guide est en français ou en anglais. Les boutons de l'application gardent leur nom anglais.
+
+**C'est toujours vous qui appuyez.** Le guide ne passe aucun ordre à votre place. Il avance quand l'action est vraiment faite : pour l'achat, quand l'ordre est exécuté.
+
+| Partie | Missions |
+|---|---|
+| Trading | 1. Ton premier achat. 2. Vendre ma position. 3. Suivre un actif |
+| Intelligence artificielle | 4. Lancer mon agent IA. 5. Comprendre une prédiction. 6. Tester une stratégie. 7. Demander une proposition |
+| Risque et banque | 8. Mesurer mon risque. 9. Mettre une banque en crise |
+| Assurance | 10. Calculer une prime |
+| Apprendre | 11. Première leçon. 12. Parler à l'assistant. 13. Vivre une crise passée. 14. Ma carte de démo |
+
+Les missions se jouent dans l'ordre de votre choix. Chacune donne une médaille, visible dans votre profil. Une médaille ne donne pas de points et ne compte pas pour la récompense de 100 $.
+
+| Je veux | Comment faire |
+|---|---|
+| Arrêter un moment | **Plus tard**. Une carte sur *Overview* permet de reprendre au même endroit, aussi sur un autre appareil |
+| Ne plus voir le guide | **Quitter** |
+| Le relancer | **Help**, puis *Refaire le guide* |
+| Corriger une étape | **Retour**. Après un achat, *Retour* ouvre la carte des missions : un ordre exécuté ne s'annule pas |
+
+Les niveaux intermédiaire et avancé, et les comptes créés avant le guide, ne sont pas interrompus. Un compte plus ancien le lance depuis *Help*.
 
 ## Acheter et vendre
 

@@ -39,14 +39,14 @@ function Controls({ agent }: { agent: Agent }) {
   const restart = useAgentChange("POST", "/restart");
   const [asked, setAsked] = useState(false);
   return (
-    <Panel title="State of the agent">
+    <Panel title="State of the agent" guide="agent-state">
       <p className="message">
         <span className={`badge ${running ? "badge-good" : "badge-warn"}`}>{running ? "Running" : "Stopped"}</span>{" "}
         {agent.last_day ? `Last decisions on ${formatDate(agent.last_day)}. ` : "No decision yet: it needs a few seconds. "}
         {!running && "It decides nothing. It keeps its positions, and their automatic sales stay active."}
       </p>
       <div className="actions">
-        <button type="button" disabled={change.isPending} onClick={() => change.mutate(undefined)}>
+        <button type="button" data-guide="agent-switch" disabled={change.isPending} onClick={() => change.mutate(undefined)}>
           {running ? "Stop the agent" : "Start the agent"}
         </button>
         {asked ? (

@@ -6,6 +6,7 @@ import { Failure, Loading } from "../../lib/ui";
 import { useAssistant } from "../assistant/context";
 import { percent } from "../portfolio/format";
 import { useAcademyChange, useLesson, useLessons, type VideoLesson, type VideoQuizResult } from "./api";
+import { report } from "../guide/signals";
 import { ReadingFrame, RewardSide } from "./Library";
 import { Player } from "./Player";
 import { LESSON_LEVELS, topicOf } from "./topics";
@@ -16,7 +17,7 @@ function Quiz({ lesson }: { lesson: VideoLesson }) {
   const [attempt, setAttempt] = useState(0);
   const result = answer.data;
   return (
-    <section aria-label="Quiz">
+    <section aria-label="Quiz" data-guide="quiz">
       <h2>Quick quiz {lesson.is_passed && <span className="badge badge-good">Passed</span>}</h2>
       <form
         key={attempt} className="wide-form"
@@ -24,7 +25,7 @@ function Quiz({ lesson }: { lesson: VideoLesson }) {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
           const answers = lesson.questions.map((_, index) => Number(text(form, `question-${index}`)));
-          answer.mutate({ path: `/academy/lessons/${lesson.id}/quiz`, body: { answers } });
+          answer.mutate({ path: `/academy/lessons/${lesson.id}/quiz`, body: { answers } }, { onSuccess: () => report("quiz") });
         }}
       >
         {lesson.questions.map(({ question, options }, number) => {
@@ -94,8 +95,8 @@ function Lesson({ lesson }: { lesson: VideoLesson }) {
           <Player lesson={lesson} onEnd={finish} />
           <div className="actions">
             {isWatched
-              ? <span className="message-good"><Check size={16} aria-hidden="true" /> Lesson watched</span>
-              : lesson.video_url && <button type="button" className="pill" disabled={isPending} onClick={finish}>I have watched this video</button>}
+              ? <span className="message-good" data-guide="lesson-watched"><Check size={16} aria-hidden="true" /> Lesson watched</span>
+              : lesson.video_url && <button type="button" className="pill" data-guide="lesson-seen" disabled={isPending} onClick={finish}>I have watched this video</button>}
             <button type="button" className="secondary pill" onClick={() => ask(`Explain the lesson “${lesson.title}” in simple words.`)}><Sparkles size={16} /> Ask about this lesson</button>
           </div>
           <FormMessage error={error} />

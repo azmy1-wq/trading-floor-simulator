@@ -68,7 +68,7 @@ export function OpenPositions({ portfolio, editable = false }: { portfolio: Port
             {portfolio.open_positions.map((item) => {
               const price = (value: number | null) => (value === null ? "None" : formatPrice(value, item.asset_class));
               return (
-                <tr key={item.id}>
+                <tr key={item.id} data-guide={`position:${item.symbol}`}>
                   <th scope="row"><span className="asset-name"><Link to={`/market/${item.symbol}`}>{item.symbol}</Link><small>{item.name}</small></span></th>
                   <td className="number">{formatQuantity(item.quantity)}</td>
                   {editable && <td className="number">{price(item.average_cost)}</td>}
@@ -78,7 +78,7 @@ export function OpenPositions({ portfolio, editable = false }: { portfolio: Port
                     {item.accrued_interest > 0 && <small className="muted">incl. {money(item.accrued_interest)} interest</small>}
                   </td>
                   <td className="number">{percent(item.value / portfolio.total_value)}</td>
-                  <td className="number"><Gain value={item.unrealised_pnl} /></td>
+                  <td className="number" data-guide={`gain:${item.symbol}`}><Gain value={item.unrealised_pnl} /></td>
                   {editable && <td className="number">{price(item.stop_loss)}</td>}
                   {editable && <td className="number">{price(item.take_profit)}</td>}
                   {editable && (

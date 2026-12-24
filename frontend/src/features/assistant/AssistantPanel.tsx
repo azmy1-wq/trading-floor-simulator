@@ -88,7 +88,7 @@ export function AssistantPanel({ question, onClose }: {
         </button>
         <button type="button" className="ghost icon" aria-label="Close the assistant" onClick={onClose}><X size={18} /></button>
       </header>
-      <div className="assistant-list" ref={list}>
+      <div className="assistant-list" data-guide="assistant-answers" ref={list}>
         {conversation.isPending && <Loading />}
         {!data && <Failure error={conversation.error} onRetry={() => void conversation.refetch()} />}
         {data?.messages.length === 0 && !pending && (
@@ -113,7 +113,7 @@ export function AssistantPanel({ question, onClose }: {
         )}
         <FormMessage error={error ?? clear.error} />
       </div>
-      <div className="assistant-chips" role="group" aria-label="Quick questions">
+      <div className="assistant-chips" data-guide="assistant-questions" role="group" aria-label="Quick questions">
         {suggestions(screen).map((words) => <button key={words} type="button" className="secondary pill small" disabled={isBusy} onClick={() => submit(words)}>{words}</button>)}
       </div>
       <form

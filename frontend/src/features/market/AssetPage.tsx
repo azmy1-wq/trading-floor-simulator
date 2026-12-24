@@ -113,7 +113,7 @@ function LastDays({ quote, marketTime }: { quote: Quote; marketTime: string }) {
 /** Name, price and change of an asset, at the top of the pages about it. */
 export function Instrument({ quote, children }: { quote: Quote; children?: React.ReactNode }) {
   return (
-    <div className="instrument">
+    <div className="instrument" data-guide="instrument">
       <h1>{quote.name} <small>{quote.symbol}</small></h1>
       <span className="price" data-testid="price">{formatPrice(quote.price, quote.asset_class)}</span>
       <span>{quote.is_trading ? <Change value={quote.change_percent} /> : "Closed today"} <span className="muted">USD per {quote.unit}</span></span>

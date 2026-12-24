@@ -24,7 +24,7 @@ function Hero({ rewards, next }: { rewards: Rewards; next: LessonSummary | undef
         <p>Short lessons, quick quizzes and a daily streak fill your demo card with promotional credit. No real money is involved.</p>
         <div className="actions">
           {next
-            ? <Link className="button pill large" to={`/learn/videos/${next.id}`}>{rewards.points > 0 ? "Continue learning" : "Start learning"}</Link>
+            ? <Link className="button pill large" data-guide="lesson-start" to={`/learn/videos/${next.id}`}>{rewards.points > 0 ? "Continue learning" : "Start learning"}</Link>
             : <a className="button pill large" href="#reward">See your reward</a>}
           <button type="button" className="secondary pill large" onClick={() => ask("What should I learn first?")}>Ask the assistant</button>
         </div>

@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { Page, Panel } from "../../lib/ui";
 import { useAuth } from "../auth/AuthContext";
+import { GuideHelp } from "../guide/GuidePanels";
 
 const WORDS: [string, string][] = [
   ["Market order", "Carried out at once, at the current price plus the spread and the slippage."],
@@ -18,6 +19,7 @@ export function HelpPage() {
   return (
     <Page title="Help" description="How the platform works, and what its words mean.">
       <div className="grid">
+        <GuideHelp />
         <Panel title="Your first trade" className="span-6">
           <ol className="steps">
             <li><div><strong><Link to="/market">Find an asset</Link></strong><span>Search, filter by category, and press the star to follow it.</span></div></li>
