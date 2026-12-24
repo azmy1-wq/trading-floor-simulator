@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { api, apiStream } from "../../lib/api";
+import { report } from "../guide/signals";
 
 export interface Message {
   id: number;
@@ -45,7 +46,10 @@ export function useAsk() {
     setError(null);
     setPending({ question, answer: "" });
     try {
-      await apiStream("/assistant/messages", { text: question, context }, (answer) => setPending({ question, answer }));
+      await apiStream("/assistant/messages", { text: question, context }, (answer) => {
+        setPending({ question, answer });
+        report("assistant");
+      });
     } catch (problem) {
       setError(problem instanceof Error ? problem : new Error("The assistant did not answer."));
     }

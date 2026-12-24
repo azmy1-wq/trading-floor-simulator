@@ -20,6 +20,7 @@ from app.modules.backtests.router import router as backtests_router
 from app.modules.cards.router import router as cards_router
 from app.modules.challenges.router import admin_router as challenges_admin_router
 from app.modules.challenges.router import router as challenges_router
+from app.modules.guide.router import router as guide_router
 from app.modules.learning.router import admin_router as learning_admin_router
 from app.modules.learning.router import router as learning_router
 from app.modules.market.live import router as live_router
@@ -60,6 +61,7 @@ api_router.include_router(market_admin_router)
 api_router.include_router(watchlist_router)
 api_router.include_router(news_router)
 api_router.include_router(onboarding_router)
+api_router.include_router(guide_router)
 api_router.include_router(portfolio_router)
 api_router.include_router(activity_router)
 api_router.include_router(orders_router)

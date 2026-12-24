@@ -8,6 +8,7 @@ import { Page, Panel, Segments } from "../../lib/ui";
 import { authApi, type Profile } from "../auth/api";
 import { useAuth } from "../auth/AuthContext";
 import { checkPassword, checkRepeated } from "../auth/checks";
+import { GuideProfile } from "../guide/GuidePanels";
 import { Strength } from "../auth/Strength";
 import { money } from "../portfolio/format";
 
@@ -104,6 +105,7 @@ export function ProfilePage() {
       <div className="grid">
         <Panel title="Profile and preferences" className="span-6"><Preferences user={user} onSaved={updateUser} /></Panel>
         <div className="stack span-6">
+          <GuideProfile />
           <Panel title="Account">
             <dl className="lines">
               <div><dt>Username</dt><dd>{user.username}</dd></div>

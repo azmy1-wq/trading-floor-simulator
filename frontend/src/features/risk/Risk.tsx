@@ -149,7 +149,7 @@ function Content({ id, marketTime }: { id: number; marketTime: string }) {
           </thead>
           <tbody>
             {rows.map(([name, value, meaning]) => (
-              <tr key={name}>
+              <tr key={name} data-guide={name.startsWith("Value at Risk") ? "risk-value" : undefined}>
                 <th scope="row">{name}</th>
                 <td>{value}</td>
                 <td className="muted">{meaning}</td>
@@ -164,7 +164,7 @@ function Content({ id, marketTime }: { id: number; marketTime: string }) {
           future can be worse than the past.
         </p>
       )}
-      <Panel title="Exposure">
+      <Panel title="Exposure" guide="risk-exposure">
         <p className="muted">“15% of 25%” means that 15% of the portfolio is used, out of 25% allowed. A purchase that would exceed a limit is refused. A price increase can exceed one: nothing is sold for you.</p>
         <div className="cards">
           <Exposures title="By asset" items={data.by_asset} />

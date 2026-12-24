@@ -40,14 +40,14 @@ export function Entries({ entries }: { entries: CardEntry[] }) {
   );
 }
 
-function Switch({ label, detail, isOn, disabled, icon, onChange }: {
-  label: string; detail: string; isOn: boolean; disabled: boolean; icon: ReactNode; onChange: (isOn: boolean) => void;
+function Switch({ guide, label, detail, isOn, disabled, icon, onChange }: {
+  guide?: string; label: string; detail: string; isOn: boolean; disabled: boolean; icon: ReactNode; onChange: (isOn: boolean) => void;
 }) {
   return (
     <div className="switch-line">
       {icon}
       <div><strong>{label}</strong><small>{detail}</small></div>
-      <button type="button" role="switch" aria-checked={isOn} aria-label={label} className="switch" disabled={disabled} onClick={() => onChange(!isOn)}><span /></button>
+      <button type="button" role="switch" aria-checked={isOn} aria-label={label} data-guide={guide} className="switch" disabled={disabled} onClick={() => onChange(!isOn)}><span /></button>
     </div>
   );
 }
@@ -58,7 +58,7 @@ function Controls({ card }: { card: DemoCard }) {
   return (
     <>
       <Switch
-        label="Freeze the card" detail={card.is_frozen ? "Every purchase is refused until you unfreeze it." : "Refuse every purchase, at once."}
+        guide="card-freeze" label="Freeze the card" detail={card.is_frozen ? "Every purchase is refused until you unfreeze it." : "Refuse every purchase, at once."}
         isOn={card.is_frozen} disabled={change.isPending} icon={<Snowflake size={18} />} onChange={(is_frozen) => set({ is_frozen })}
       />
       <Switch
@@ -119,7 +119,7 @@ function Hub({ card }: { card: DemoCard }) {
   return (
     <div className="card-hub">
       <div className="stack">
-        <section className="panel card-front" aria-label="Card and balance">
+        <section className="panel card-front" data-guide="card" aria-label="Card and balance">
           <VirtualCard card={card} secrets={secrets} />
           <div className="card-balance">
             <span>{BALANCE_LABEL}</span>

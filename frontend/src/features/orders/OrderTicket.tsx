@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { ApiError } from "../../lib/api";
 import { Field, FormMessage } from "../../lib/forms";
 import { Dialog, Segments } from "../../lib/ui";
 import type { Quote } from "../market/api";
 import { formatPrice } from "../market/format";
 import { usePortfolioChange, type Portfolio } from "../portfolio/api";
 import { formatQuantity, money } from "../portfolio/format";
+import { report } from "../guide/signals";
 import type { Order, OrderType, Preview, Side } from "./api";
 
 interface Draft {
@@ -27,6 +29,13 @@ function outcome({ status, reasons, side, quantity, symbol }: Order) {
   if (status === "filled") return { success: `Done: ${side === "buy" ? "bought" : "sold"} ${what}.` };
   if (status === "pending") return { success: `Order recorded: ${what}. It waits for your price.` };
   return { error: new Error(`Order refused. ${reasons.join(" ")}`) };
+}
+
+/** For the guide, which explains a failure in simple words. */
+function problemOf(error: Error): "closed" | "offline" | "refused" {
+  const status = error instanceof ApiError ? error.status : 0;
+  if (status === 0 || status >= 500) return "offline";
+  return status === 409 ? "closed" : "refused";
 }
 
 const TYPES = [{ id: "market", label: "Market" }, { id: "limit", label: "Limit" }] as const;
@@ -75,7 +84,13 @@ export function OrderTicket({ quote, portfolio, firstSide = "buy" }: { quote: Qu
     send.reset();
     preview.mutate(
       { path: `/${portfolio.id}/orders/preview`, method: "POST", body },
-      { onSuccess: () => setDraft({ ...body, idempotency_key: crypto.randomUUID() }) },
+      {
+        onSuccess: ({ decision }) => {
+          setDraft({ ...body, idempotency_key: crypto.randomUUID() });
+          report("order", { side, status: decision === "reject" ? "refused" : "checked" });
+        },
+        onError: (error) => report("order", { side, status: problemOf(error) }),
+      },
     );
   };
 
@@ -84,6 +99,7 @@ export function OrderTicket({ quote, portfolio, firstSide = "buy" }: { quote: Qu
     <>
       <form
         className="ticket" noValidate
+        data-guide="ticket" data-symbol={quote.symbol} data-price={quote.price} data-cash={portfolio.cash} data-held={held} data-purpose={portfolio.purpose}
         onSubmit={(event) => {
           event.preventDefault();
           review();
@@ -92,7 +108,7 @@ export function OrderTicket({ quote, portfolio, firstSide = "buy" }: { quote: Qu
         <div className="sides" role="group" aria-label="Operation">
           {(["buy", "sell"] as const).map((value) => (
             <button
-              key={value} type="button" className={value} aria-pressed={side === value}
+              key={value} type="button" data-guide={`side-${value}`} className={value} aria-pressed={side === value}
               onClick={() => {
                 edit();
                 setSide(value);
@@ -104,7 +120,7 @@ export function OrderTicket({ quote, portfolio, firstSide = "buy" }: { quote: Qu
         </div>
         <div className="field order-type">
           <Segments
-            label="Order type" value={type} options={TYPES}
+            label="Order type" guide="type" value={type} options={TYPES}
             onChange={(value) => {
               edit();
               setType(value);
@@ -114,7 +130,7 @@ export function OrderTicket({ quote, portfolio, firstSide = "buy" }: { quote: Qu
         </div>
         <div>
           <Field
-            label="Quantity" name="quantity" type="number" min="0.0001" step="any" inputMode="decimal" value={quantity} error={errors.quantity}
+            label="Quantity" data-guide="quantity" name="quantity" type="number" min="0.0001" step="any" inputMode="decimal" value={quantity} error={errors.quantity}
             hint={`In units of 1 ${quote.unit}`}
             onChange={(event) => {
               edit();
@@ -123,7 +139,7 @@ export function OrderTicket({ quote, portfolio, firstSide = "buy" }: { quote: Qu
           />
           <div className="quick" role="group" aria-label={side === "buy" ? "Part of your cash" : "Part of your position"}>
             {[0.1, 0.25, 0.5, 1].map((share) => (
-              <button key={share} type="button" className="secondary" disabled={available <= 0} onClick={() => fill(share)}>
+              <button key={share} type="button" data-guide={`part-${share * 100}`} className="secondary" disabled={available <= 0} onClick={() => fill(share)}>
                 {share === 1 ? "Max" : `${share * 100}%`}
               </button>
             ))}
@@ -145,7 +161,7 @@ export function OrderTicket({ quote, portfolio, firstSide = "buy" }: { quote: Qu
           <div className="total"><dt>Estimated value</dt><dd>{money(estimate)}</dd></div>
         </dl>
         <FormMessage error={preview.error} {...(send.data && outcome(send.data))} />
-        <button type="submit" className={`large ${side}`} disabled={preview.isPending}>
+        <button type="submit" data-guide="review" className={`large ${side}`} disabled={preview.isPending}>
           {preview.isPending ? "Checking…" : `Review: ${verb.toLowerCase()} ${quote.symbol}`}
         </button>
         <p className="muted message">Simulated order with virtual money. No real trade takes place.</p>
@@ -163,7 +179,9 @@ export function OrderTicket({ quote, portfolio, firstSide = "buy" }: { quote: Qu
               onSuccess: ({ status }) => {
                 setDraft(null);
                 if (status !== "rejected") setQuantity("");
+                report("order", { side: draft.side, status: status === "rejected" ? "refused" : status });
               },
+              onError: (failure) => report("order", { side: draft.side, status: problemOf(failure) }),
             })
           }
         />
@@ -184,7 +202,7 @@ function Confirmation({ quote, draft, plan, error, isSending, onClose, onConfirm
   const verb = draft.side === "buy" ? "Buy" : "Sell";
   return (
     <Dialog title={`${verb} ${formatQuantity(Number(draft.quantity))} ${quote.symbol}`} onClose={onClose}>
-      <p className="message"><span className={VERDICT[plan.decision].tone}>{VERDICT[plan.decision].label}</span></p>
+      <p className="message"><span data-guide="order-verdict" className={VERDICT[plan.decision].tone}>{VERDICT[plan.decision].label}</span></p>
       {plan.reasons.length > 0 && <ul>{plan.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
       <dl className="lines spaced">
         <div><dt>Order type</dt><dd>{draft.order_type === "limit" ? "Limit" : "Market"}</dd></div>
@@ -193,8 +211,8 @@ function Confirmation({ quote, draft, plan, error, isSending, onClose, onConfirm
           <dd>{formatPrice(plan.price, quote.asset_class)}</dd>
         </div>
         {plan.accrued_interest > 0 && <div><dt>Accrued interest</dt><dd>{money(plan.accrued_interest)}</dd></div>}
-        <div><dt>Amount</dt><dd>{money(plan.amount)}</dd></div>
-        <div><dt>Commission</dt><dd>{money(plan.fees)}</dd></div>
+        <div data-guide="order-amount"><dt>Amount</dt><dd>{money(plan.amount)}</dd></div>
+        <div data-guide="order-fees"><dt>Commission</dt><dd>{money(plan.fees)}</dd></div>
         <div className="total"><dt>Cash after the order</dt><dd>{money(plan.cash_after)}</dd></div>
       </dl>
       <p className="muted">
@@ -207,9 +225,9 @@ function Confirmation({ quote, draft, plan, error, isSending, onClose, onConfirm
       </p>
       <FormMessage error={error} />
       <div className="actions">
-        <button type="button" className="secondary" onClick={onClose}>{plan.decision === "reject" ? "Change the order" : "Cancel"}</button>
+        <button type="button" className="secondary" data-guide="order-cancel" onClick={onClose}>{plan.decision === "reject" ? "Change the order" : "Cancel"}</button>
         {plan.decision !== "reject" && (
-          <button type="button" className={draft.side} disabled={isSending} onClick={onConfirm}>
+          <button type="button" data-guide="order-confirm" className={draft.side} disabled={isSending} onClick={onConfirm}>
             {isSending ? "Sending…" : `Confirm the ${draft.side === "buy" ? "purchase" : "sale"}`}
           </button>
         )}

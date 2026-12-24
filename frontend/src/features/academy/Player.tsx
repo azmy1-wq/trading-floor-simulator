@@ -72,7 +72,7 @@ function Slides({ lesson, onEnd }: { lesson: VideoLesson; onEnd: () => void }) {
   const total = lengths.reduce((sum, value) => sum + value, 0);
   const past = lengths.slice(0, index).reduce((sum, value) => sum + value, 0) + Math.min(elapsed, length);
   return (
-    <div className="player">
+    <div className="player" data-guide="player">
       <div className="player-screen">
         {hasStarted ? <p key={index}>{slides[index]}</p> : (
           <button type="button" className="poster" onClick={play} aria-label={`Play: ${lesson.title}`}>
@@ -90,7 +90,7 @@ function Slides({ lesson, onEnd }: { lesson: VideoLesson; onEnd: () => void }) {
         </button>
         <button type="button" className="ghost icon" aria-label="Previous slide" disabled={index === 0} onClick={() => go(index - 1)}><SkipBack size={18} /></button>
         <button
-          type="button" className="ghost icon" aria-label={isLast ? "Finish" : "Next slide"} disabled={isOver}
+          type="button" className="ghost icon" data-guide="slide-next" aria-label={isLast ? "Finish" : "Next slide"} disabled={isOver}
           onClick={() => {
             setHasStarted(true);
             if (isLast) {
@@ -117,7 +117,7 @@ export function Player({ lesson, onEnd }: { lesson: VideoLesson; onEnd: () => vo
   if (!lesson.video_url) return <Slides lesson={lesson} onEnd={onEnd} />;
   const address = embedAddress(lesson.video_url);
   return (
-    <div className="player">
+    <div className="player" data-guide="player">
       <div className="player-screen">
         {address
           ? <iframe src={address} title={lesson.title} allow="fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />

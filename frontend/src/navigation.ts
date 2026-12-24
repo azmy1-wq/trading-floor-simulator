@@ -132,7 +132,7 @@ export function allowed(list: Section[], can: Can): Section[] {
     .filter(({ pages }) => pages.length > 0);
 }
 
-const isUnder = (path: string, address: string) => address === path || address.startsWith(`${path}/`);
+export const isUnder = (path: string, address: string) => address === path || address.startsWith(`${path}/`);
 
 export const isInside = (section: Section, address: string) =>
   section.pages.some(({ path }) => isUnder(path, address)) || (section.also ?? []).some((path) => isUnder(path, address));

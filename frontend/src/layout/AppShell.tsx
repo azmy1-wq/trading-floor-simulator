@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { AssistantProvider } from "../features/assistant/AssistantProvider";
 import { useAuth } from "../features/auth/AuthContext";
+import { Guide } from "../features/guide/Guide";
 import { useMarket, useMarketFeed } from "../features/market/api";
 import { adminSections, allowed, isInside, sections } from "../navigation";
 import { BottomBar } from "./BottomBar";
@@ -23,7 +24,7 @@ function Tabs() {
   if (!section || section.pages.length < 2) return null;
   return (
     <nav ref={nav} className="tabs" aria-label={section.label}>
-      {section.pages.map(({ path, label, end }) => <NavLink key={path} to={path} end={end}>{label}</NavLink>)}
+      {section.pages.map(({ path, label, end }) => <NavLink key={path} to={path} end={end} data-guide={`page:${path}`}>{label}</NavLink>)}
     </nav>
   );
 }
@@ -80,6 +81,7 @@ export function AppShell() {
           <BottomBar onMenu={() => setOpen(true)} />
         </div>
       </div>
+      <Guide />
     </AssistantProvider>
   );
 }

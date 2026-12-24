@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError, InvalidValueError, NotFoundError
 from app.core.permissions import Permission
 from app.modules.audit import service as audit
+from app.modules.guide import service as guide
 from app.modules.market import replay
 from app.modules.market.models import Asset, LatestQuote, MarketClock, PriceBar
 from app.modules.parameters.service import get_decimal
@@ -395,6 +396,14 @@ def finish_onboarding(session: Session, user: User, data: Onboarding, ip: str | 
     user.onboarded_at = datetime.now(UTC)
     audit.record(session, "user.onboarded", "user", user_id=user.id, entity_id=user.id, ip=ip)
     can_trade = Permission.TRADING_USE in user.permission_codes
+    # The first mission is a purchase. Only beginners are led to it at once.
+    guide.begin(
+        session,
+        user,
+        starts=can_trade and data.experience_level == "beginner",
+        language=data.language,
+        trader=data.trader,
+    )
     if can_trade and replay.get_clock(session) and not _active_portfolios(session, user):
         create_portfolio(session, user, "Main portfolio", ip)
     session.commit()

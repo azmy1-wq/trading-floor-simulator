@@ -8,6 +8,7 @@ import {
   CATEGORIES, useDeleteTest, useOverview, useRunTest, useSavedTests, useStressTest, type BadLoanModel,
   type Category, type Overview,
 } from "./api";
+import { report } from "../guide/signals";
 import { Results } from "./Results";
 
 function Choice({ checked, label, note, onChange }: {
@@ -43,7 +44,10 @@ export function ModelNote({ model }: { model: BadLoanModel }) {
 
 function NewTest({ overview }: { overview: Overview }) {
   const navigate = useNavigate();
-  const run = useRunTest((id) => void navigate(`/stress/${id}`));
+  const run = useRunTest((id) => {
+    report("stress");
+    void navigate(`/stress/${id}`);
+  });
   const [banks, setBanks] = useState(() => overview.banks.map(({ id }) => id));
   const [scenarios, setScenarios] = useState(() =>
     overview.scenarios.filter(({ is_public }) => is_public).map(({ id }) => id),
@@ -90,7 +94,7 @@ function NewTest({ overview }: { overview: Overview }) {
       <FormMessage error={run.error} />
       {!overview.model && <p role="status">The model of bad loans is being trained. This takes a minute after the first data import.</p>}
       <button
-        type="submit"
+        type="submit" data-guide="stress-run"
         disabled={run.isPending || !overview.model || banks.length === 0 || scenarios.length === 0}
       >
         {run.isPending ? "Testing…" : "Run the stress test"}
@@ -156,7 +160,7 @@ function Opened({ id }: { id: number }) {
   return (
     <>
       <ModelNote model={test.data.model} />
-      <Results key={id} test={test.data} />
+      <div data-guide="stress-result"><Results key={id} test={test.data} /></div>
       <BankTable banks={test.data.bank_details} />
     </>
   );

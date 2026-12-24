@@ -10,7 +10,7 @@ export function AssetSelect({ quotes, value, onChange, label = "Asset" }: {
   return (
     <label className="picker">
       <span>{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
+      <select data-guide="asset-picker" value={value} onChange={(event) => onChange(event.target.value)}>
         {!quotes.some(({ symbol }) => symbol === value) && <option value={value}>{value}</option>}
         {CLASSES.map(({ id, title }) => (
           <optgroup key={id} label={title}>
